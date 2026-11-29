@@ -1,0 +1,107 @@
+/* 2026-11-30 map upgrade: round road nodes, stars, the noise speakers' base and its gauge (src/map-nodes.js). */
+#app .map-page .map-node {
+  position: absolute; z-index: 2; width: 60px; height: 60px; min-width: 0; min-height: 0; padding: 0;
+  border: 0; border-radius: 50%; background: none; box-shadow: none; cursor: pointer;
+  transform: translate(-50%, -50%) scale(var(--map-unscale, 1)); transform-origin: 50% 50%;
+  touch-action: manipulation; transition: opacity .25s;
+}
+#app .map-page .map-node-disc {
+  position: absolute; inset: 4px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffbe8, #f6dc8f 62%, #d9a54a);
+  border: 3px solid #fff6d6; color: #3b2d1a;
+  box-shadow: 0 4px 0 #8a6224, 0 6px 10px #1a2a2a55, inset 0 -3px 0 #c58f3466;
+}
+#app .map-page .map-node-disc > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+#app .map-page .map-node:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#app .map-page .map-node:active .map-node-disc { translate: 0 2px; box-shadow: 0 2px 0 #8a6224, 0 3px 6px #1a2a2a55; }
+#app .map-page .map-node.is-here { opacity: .3; }
+/* Place nodes take the facility colour as a ring; finished ones carry a green check. */
+#app .map-page .map-node-place .map-node-disc { border-color: var(--place, #fff6d6); }
+#app .map-page .map-node-place.restored .map-node-disc { background: radial-gradient(circle at 35% 30%, #f2fff4, #9fe3b4 62%, #3f9c6d); color: #11402b; box-shadow: 0 4px 0 #2a6a49, 0 6px 10px #1a2a2a55; }
+#app .map-page .map-node-place.locked .map-node-disc { background: radial-gradient(circle at 35% 30%, #cdd2cc, #8f9893); border-color: #c9cfc6; color: #3a4640; box-shadow: 0 4px 0 #5b6660, 0 6px 10px #1a2a2a55; }
+#app .map-page .map-node-place.locked { cursor: help; }
+#app .map-page .map-node-place.is-next::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 4px solid #ffe27a;
+  animation: map-node-pulse 1.6s ease-out infinite;
+}
+@keyframes map-node-pulse { 0% { transform: scale(.9); opacity: .95; } 100% { transform: scale(1.45); opacity: 0; } }
+#app .map-page .map-node-stars {
+  position: absolute; left: 50%; bottom: -12px; translate: -50% 0; display: flex; gap: 1px;
+  padding: 1px 4px; border-radius: 999px; background: #1f2f3ad9; pointer-events: none;
+}
+#app .map-page .map-node-stars i { display: block; width: 15px; height: 15px; color: #6f7d86; }
+#app .map-page .map-node-stars i.lit { color: #ffd54a; }
+#app .map-page .map-node-stars svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #1f2f3a; stroke-width: 1; }
+#app .map-page .map-node-stars i.pop { animation: map-star-pop .7s cubic-bezier(.3,1.6,.5,1) both .5s; }
+@keyframes map-star-pop { 0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.5); } 100% { transform: none; } }
+/* Villain, sparkle and rest nodes are smaller discs on the road. */
+#app .map-page .map-node-villain .map-node-disc { background: radial-gradient(circle at 35% 30%, #f4e6ff, #b98ae8 62%, #6a3c9a); border-color: #ffb25c; color: #2c1440; box-shadow: 0 4px 0 #43215f, 0 6px 10px #1a2a2a55; }
+#app .map-page .map-node-treasure, #app .map-page .map-node-rest { width: 52px; height: 52px; }
+#app .map-page .map-node-treasure .map-node-disc { background: radial-gradient(circle at 35% 30%, #fffef0, #ffe680 60%, #e0a92a); color: #7a4b00; }
+#app .map-page .map-node-treasure .map-node-disc > svg { fill: #fff4a8; animation: map-node-twinkle 1.8s ease-in-out infinite; }
+#app .map-page .map-node-treasure.picked { pointer-events: none; animation: map-node-picked .7s ease-out both; }
+@keyframes map-node-twinkle { 50% { transform: scale(1.18) rotate(12deg); } }
+@keyframes map-node-picked { 40% { transform: translate(-50%, -90%) scale(calc(var(--map-unscale, 1) * 1.35)); opacity: 1; filter: brightness(1.5); } 100% { transform: translate(-50%, -160%) scale(calc(var(--map-unscale, 1) * .4)); opacity: 0; } }
+#app .map-page .map-node-rest .map-node-disc { background: radial-gradient(circle at 35% 30%, #f1fbff, #a9dcf2 62%, #4d97bf); color: #0f3c55; box-shadow: 0 4px 0 #2a5f7d, 0 6px 10px #1a2a2a55; }
+#app .map-page .map-rest-bubble {
+  position: absolute; z-index: 4; display: flex; gap: 4px; padding: 6px 10px; border-radius: 16px;
+  background: #fffdf2; border: 2px solid #4d97bf; color: #2a6f95; box-shadow: 0 3px 8px #1a2a2a55;
+  transform: translate(-50%, -100%) scale(var(--map-unscale, 1)); transform-origin: 50% 100%; pointer-events: none;
+  animation: map-bubble-in .3s ease-out both;
+}
+#app .map-page .map-rest-bubble[hidden] { display: none; }
+#app .map-page .map-rest-bubble svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+#app .map-page .map-rest-bubble svg + svg { color: #e2557a; fill: #ff9fb6; stroke: #e2557a; }
+@keyframes map-bubble-in { from { opacity: 0; translate: 0 8px; } }
+
+/* The base sits in the trees east of the town, under a purple sound shield that cracks with each speaker. */
+#app .map-page .map-base { position: absolute; z-index: 1; aspect-ratio: 420 / 512; transform: translate(-50%, -50%); pointer-events: none; }
+#app .map-page .map-base img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 4px #10182080); }
+#app .map-page .map-base-shield {
+  position: absolute; left: -14%; right: -14%; top: -10%; bottom: 2%; border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(ellipse at 50% 40%, #c48bff22, #a05cf04d 70%, #d7b4ff99);
+  border: 2px solid #e4c8ffaa; box-shadow: 0 0 18px #b77cff88, inset 0 0 20px #f0dcff66;
+  animation: map-shield-hum 2.4s ease-in-out infinite;
+}
+@keyframes map-shield-hum { 50% { opacity: .72; transform: scale(1.02); } }
+#app .map-page .map-base-cracks { position: absolute; left: -14%; top: -10%; width: 128%; height: 92%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #b77cff); }
+#app .map-page .map-base-cracks path { opacity: 0; stroke-dasharray: 60; stroke-dashoffset: 60; transition: stroke-dashoffset .6s ease-out, opacity .2s; }
+#app .map-page .map-base-cracks path.on { opacity: 1; stroke-dashoffset: 0; }
+#app .map-page .map-base[data-cracks="3"] .map-base-shield, #app .map-page .map-base[data-cracks="4"] .map-base-shield { opacity: .6; animation-duration: .9s; }
+#app .map-page .map-base.fallen .map-base-shield, #app .map-page .map-base.fallen .map-base-cracks { opacity: 0; animation: none; }
+#app .map-page .map-base.fallen img { filter: grayscale(.85) brightness(.75) drop-shadow(0 3px 2px #10182080); transform: translateY(28%) rotate(-9deg); clip-path: inset(0 0 26% 0); }
+#app .map-page .map-base.falling .map-base-shield { animation: map-shield-break .5s ease-out both; }
+#app .map-page .map-base.falling img { animation: map-base-fall 1.3s cubic-bezier(.5,0,.8,.6) both; }
+#app .map-page .map-base-dust { position: absolute; left: -20%; right: -20%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(ellipse, #e9dccbcc, #e9dccb00 70%); opacity: 0; }
+#app .map-page .map-base.falling .map-base-dust { animation: map-base-dust 1.6s ease-out .5s both; }
+@keyframes map-shield-break { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 1; transform: scale(1.12); filter: brightness(2); } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes map-base-fall { 0% { transform: none; clip-path: inset(0 0 0 0); filter: none; } 15% { transform: rotate(4deg); } 30% { transform: rotate(-4deg); } 100% { transform: translateY(28%) rotate(-9deg); clip-path: inset(0 0 26% 0); } }
+@keyframes map-base-dust { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4) translateY(-20%); } }
+
+/* Gauge: top centre, between the two header groups. */
+#app .map-page .map-base-gauge {
+  position: absolute; z-index: 12; top: max(14px, env(safe-area-inset-top)); left: 50%; translate: -50% 0;
+  display: flex; align-items: center; gap: 8px; height: 50px; padding: 4px 14px 4px 6px; border-radius: 999px;
+  background: #fff8e9f2; border: 2px solid #c6a3f0; box-shadow: 0 3px 12px #172a2340; pointer-events: none;
+}
+#app .map-page .map-base-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #5b2f86; color: #ffcf8a; }
+#app .map-page .map-base-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#app .map-page .map-base-bars { width: 92px; height: 38px; overflow: visible; }
+#app .map-page .map-base-bars rect { fill: #a65ef0; stroke: #4b2470; stroke-width: 1; transform-box: fill-box; transform-origin: 50% 100%; transition: fill .3s; }
+#app .map-page .map-base-bars rect.broken { fill: #c9c3cf; stroke: #8d8696; stroke-dasharray: 3 2; transform: scaleY(.5) skewX(-10deg); }
+#app .map-page .map-base-bars rect.snap { animation: map-bar-snap .6s ease-out; }
+@keyframes map-bar-snap { 0% { transform: none; fill: #fff36b; } 35% { transform: scaleY(1.25); fill: #fff36b; } 100% { transform: scaleY(.5) skewX(-10deg); } }
+#app .map-page .map-base-gauge.fallen { border-color: #7fd8a2; }
+#app .map-page .map-base-gauge.fallen .map-base-icon { background: #2f7f6b; color: #fff; }
+/* Help line moves under the gauge. */
+#app .map-page .map-help { top: max(72px, calc(env(safe-area-inset-top) + 64px)); }
+@media (max-width: 760px), (max-height: 560px) {
+  #app .map-page .map-base-gauge { height: 44px; top: max(10px, env(safe-area-inset-top)); gap: 5px; padding: 3px 10px 3px 4px; }
+  #app .map-page .map-base-icon { width: 34px; height: 34px; }
+  #app .map-page .map-base-bars { width: 76px; height: 32px; }
+  #app .map-page .map-node { width: 54px; height: 54px; }
+  #app .map-page .map-node-treasure, #app .map-page .map-node-rest { width: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app .map-page :is(.map-node, .map-node *, .map-node::before, .map-base, .map-base *, .map-base-gauge *, .map-rest-bubble) { animation: none !important; transition: none !important; }
+}

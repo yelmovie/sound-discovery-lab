@@ -438,6 +438,54 @@
      "recheck": "https://freesound.org/people/LegitCheese/sounds/571513 에서 CC0 확인(2026-11-17)"
     }
    ]
+  },
+  {
+   "file": "su-glockenspiel-02.mp3",
+   "use": "map timing attack: perfect-timing bonus sparkle (2026-11-30)",
+   "library_file": "sound-unit/su-glockenspiel-02.mp3",
+   "license": "CC0",
+   "derivative": false,
+   "processing": "앞뒤 무음 제거; 최대 3.0 s; 짧은 페이드; 게인 -10.1 dB(목표 -18 LUFS, 참피크 -2 dBTP 이하); 모노 44.1 kHz MP3 112 kbps; 피치·속도 변경 없음",
+   "duration_s": 3.004,
+   "sha256": "be0f8e18f48cd6a4cbe6ebca9ec5bd03d4ca796152b91bb809635300a6846982",
+   "sources": [
+    {
+     "via": "Openverse",
+     "openverse_id": "9dca035b-9a92-4244-a41b-6cc0fcd987b1",
+     "title": "glockenspiel A medium soft.wav",
+     "creator": "frubu",
+     "license": "CC0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "source_page": "https://freesound.org/people/frubu/sounds/161546",
+     "provider": "freesound",
+     "license_rechecked": true,
+     "recheck": "https://freesound.org/people/frubu/sounds/161546 에서 CC0 확인(2026-11-17)"
+    }
+   ]
+  },
+  {
+   "file": "su-drum-big-01.mp3",
+   "use": "map: the noise speakers base topples after the fifth speaker leaves (2026-11-30)",
+   "library_file": "sound-unit/su-drum-big-01.mp3",
+   "license": "CC0",
+   "derivative": false,
+   "processing": "앞뒤 무음 제거; 최대 2.0 s; 짧은 페이드; 게인 -2.7 dB(목표 -18 LUFS, 참피크 -2 dBTP 이하); 모노 44.1 kHz MP3 112 kbps; 피치·속도 변경 없음",
+   "duration_s": 1.541,
+   "sha256": "f84f2cc505b0426b7524d82f4e77f4f35fe739f2e44ac4a93a63d2abb52f0e3f",
+   "sources": [
+    {
+     "via": "Openverse",
+     "openverse_id": "13c5ca6c-9232-4048-b5b6-b816c8694b6d",
+     "title": "Drum Hit 2.wav",
+     "creator": "robertmcdonald",
+     "license": "CC0",
+     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "source_page": "https://freesound.org/people/robertmcdonald/sounds/139506",
+     "provider": "freesound",
+     "license_rechecked": true,
+     "recheck": "https://freesound.org/people/robertmcdonald/sounds/139506 에서 CC0 확인(2026-11-17)"
+    }
+   ]
   }
  ]
 }

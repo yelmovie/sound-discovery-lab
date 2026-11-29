@@ -3,6 +3,7 @@ import {mapVillainStages} from './map-villain-content.js';
 import { stages,mapReactionAssets } from './data.js';
 import { stageDone } from './model.js';
 import {paintSoundBuilding} from './map-renewal.js';
+import {mountMapNodes} from './map-nodes.js';
 import { mapLayout,worldMap,distance,nearestRoad,findRoute,walkStep,canWalk,labelNudge,directionVector,returnPosition,createDoorTracker,buildingAt } from './map-world.js';
 
 const visits=new WeakMap();
@@ -72,7 +73,7 @@ function paintMapReaction(context,atlas,point,pose,height){
 export function mountMap(canvas,state,onArrive,options={}){
   const world=worldMap,context=canvas.getContext('2d');
   canvas.width=world.width;canvas.height=world.height;context.imageSmoothingEnabled=false;
-  canvas.tabIndex=0;canvas.setAttribute('aria-label','울림도시 지도. 방향키나 W A S D로 길 위를 걷고, 길이나 건물 이름을 눌러 이동해. 문에 닿으면 들어가.');
+  canvas.tabIndex=0;canvas.setAttribute('aria-label','울림도시 지도. 동그란 점이나 건물 이름을 누르면 길을 따라 걸어가. 방향키나 W A S D로도 걸을 수 있어. 문에 닿으면 들어가.');
   const frameElement=canvas.closest('.map-world')||canvas,viewport=canvas.closest('.map-viewport')||canvas.parentElement;
   const companionButton=frameElement.querySelector?.('.map-companion');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -82,7 +83,7 @@ export function mountMap(canvas,state,onArrive,options={}){
   seenDone.set(state,completion);
   const nextStage=done.findIndex(yes=>!yes),targetStage=nextStage<0?5:nextStage;
   let position={...(visits.get(state)||world.spawn)},bird={x:position.x-38,y:position.y+12};
-  let path=[],destination=null,goal=null,chatting=null,stepCount=0,frame=0,lastTime=0,active=true,ready=false,paused=false,manualPause=false,leaving=false;
+  let path=[],destination=null,goal=null,reach=null,chatting=null,stepCount=0,frame=0,lastTime=0,active=true,ready=false,paused=false,manualPause=false,leaving=false;
   let facing='down',birdFacing='down',walkClock=0,moving=false,trail=[{...position}],travel=0;
   let scene,beforeScene,explorerSprite,birdSprite,residentSprites=[],loadedAt=0,loadVersion=0,arrivalBlocked=false;
   let viewWidth=1,viewHeight=1,worldWidth=1,worldHeight=1,camera={x:0,y:0};
@@ -104,7 +105,7 @@ export function mountMap(canvas,state,onArrive,options={}){
     return [{element,x:door.label.x/world.width,y:door.label.y/world.height,width:0,height:0,offset:''}];
   });
   function setDestination(stage){if(destination!==stage){destination=stage;options.onTravel?.(stage);}}
-  function stopRoute(){path=[];goal=null;setDestination(null);}
+  function stopRoute(){path=[];goal=null;reach=null;setDestination(null);}
   function clearInput(){pressedKeys.clear();screenDirections.clear();stopRoute();moving=false;lastTime=0;}
   const reactionAtlases={};
   if(!state.settings?.admin&&done.some(Boolean)){
@@ -114,10 +115,13 @@ export function mountMap(canvas,state,onArrive,options={}){
   }
   // 2026-11-22: 악당을 다 물리치면 성취 카드만. 파이널 영상은 소리 코어 복구(스테이지 완료) 때 한 번만 나오므로 지도 피날레는 끈다(requiredFoes 0).
   const encounters=mountMapEncounters({requiredFoes:0,host:viewport,controls:viewport.closest('.map-page')?.querySelector('.map-next-stack')??viewport,clearStage:()=>options.clearStage,stages:state.settings?.admin?[]:mapVillainStages.filter((_,i)=>done[i]),
-   progress:state.mapHits,onSave:options.onMapHit,art:{left:new URL('image/generated/map-villain-poses-left.webp',document.baseURI).href,frames:6},
+   progress:state.mapHits,onSave:patch=>{options.onMapHit?.(patch);nodes?.sync();},art:{left:new URL('image/generated/map-villain-poses-left.webp',document.baseURI).href,frames:6},
    palette:'#c9a3ff',reach:122,contact:28,tone:options.encounterTone,voice:options.villainVoice,
    blocked:()=>!ready||!active||paused||view!=='follow'||destination!==null||dragged||Boolean(options.encounterHold?.()),
    reduced:()=>reduced.matches});
+  // Round nodes, signal cables, the base gauge and stars (map-nodes.js). A node tap walks the road there.
+  let nodes=null;
+  try{nodes=mountMapNodes({frame:frameElement,page:viewport.parentElement,world,state,done,walkTo,fx:options.mapEffect,reduced:()=>reduced.matches,signal});}catch{nodes=null;}
   function updateEncounters(){
    const sx=worldWidth*zoom/world.width,sy=worldHeight*zoom/world.height;
    return encounters.update({hero:position,ally:bird,scale:sx,project:p=>({x:camera.x+p.x*sx,y:camera.y+p.y*sy})});
@@ -280,6 +284,7 @@ export function mountMap(canvas,state,onArrive,options={}){
     if(beforeScene&&!reduced.matches&&t-loadedAt<1100){
       context.save();context.globalAlpha=1-clamp((t-loadedAt)/1100,0,1);context.drawImage(beforeScene,0,0);context.restore();
     }else if(beforeScene)beforeScene=null;
+    nodes?.paintCables(context,t);
     if(path.length){context.strokeStyle='rgba(255,244,182,.8)';context.lineWidth=5;context.setLineDash([8,12]);context.beginPath();context.moveTo(position.x,position.y);path.forEach(p=>context.lineTo(p.x,p.y));context.stroke();context.setLineDash([]);}
     if(goal&&path.length){context.strokeStyle='#fff5b1';context.lineWidth=4;context.setLineDash([6,6]);context.beginPath();context.ellipse(goal.x,goal.y,20,9,0,0,Math.PI*2);context.stroke();context.setLineDash([]);}
     const residents=world.doors.flatMap(door=>door.stage<5&&done[door.stage]?[{p:{x:door.resident.x,y:door.resident.y-(reduced.matches?0:Math.abs(Math.sin(t/480+door.stage))*5)},sprite:residentSprites[door.stage],direction:'down',resident:true}]:[]);
@@ -326,7 +331,8 @@ export function mountMap(canvas,state,onArrive,options={}){
       if(intent.x||intent.y||path.length)setView('follow');
       if(intent.x||intent.y){stopRoute();position=walkStep(position,intent,dt*205,world);}
       else if(path.length){let remaining=dt*205;while(path.length&&remaining>0){const target=path[0],d=distance(position,target);if(d<=remaining){position={...target};path.shift();remaining-=d;}else{position={x:position.x+(target.x-position.x)/d*remaining,y:position.y+(target.y-position.y)/d*remaining};remaining=0;}}}
-      moving=distance(before,position)>.01;if(!path.length)goal=null;
+      moving=distance(before,position)>.01;if(!path.length){goal=null;if(reach){const reached=reach;reach=null;reached();}}
+      nodes?.update(position);
       if(moving){
         facing=faceMovement(before,position);walkClock+=dt*1000;followBird(before);leaving=false;
         const steps=Math.floor(walkClock/320);if(steps!==stepCount){stepCount=steps;options.onStep?.();}
@@ -363,6 +369,14 @@ export function mountMap(canvas,state,onArrive,options={}){
     if(paused||!Number.isInteger(stage)||stage<0||stage>5||destination===stage)return false;
     clearInput();setDestination(stage);
     if(ready)startWalk(stage);return true;
+  }
+  // Walk the roads to a map point (villain, sparkle, rest stop); onReach runs on arrival. Reduced motion jumps there.
+  function walkTo(point,onReach=null){
+    if(!ready||paused)return false;
+    clearInput();resumeFollow();
+    const route=findRoute(position,point,world);if(!route.length)return false;
+    if(reduced.matches){position={...route.at(-1)};bird={x:position.x-38,y:position.y+12};trail=[{...position}];followCamera(true);nodes?.update(position);onReach?.();return true;}
+    path=route.slice(1);goal={...route.at(-1)};reach=onReach;return true;
   }
   function startWalk(stage){
     resumeFollow();
@@ -416,5 +430,5 @@ export function mountMap(canvas,state,onArrive,options={}){
     clearInput();const road=nearestRoad(target,world);if(road&&road.distance<155){goal=canWalk(target,world)?target:{x:road.x,y:road.y};path=[...findRoute(position,road,world).slice(1),goal];}
   },{signal});
   updatePause();measure();load();frame=requestAnimationFrame(tick);
-  return {walk,direction,setView,browse(next){clearInput();cancelGesture();setView(next,next==='follow'&&view==='overview');updateNearby();},nudge(dir){if(!ready||paused)return;resumeFollow();stopRoute();position=walkStep(position,directionVector(new Set([dir])),12,world);},pause(value=true){manualPause=Boolean(value);updatePause();},destroy(){active=false;encounters.destroy();loadVersion++;if(!leaving)visits.set(state,{...position});cancelAnimationFrame(frame);events.abort();observer.disconnect();resize?.disconnect();loading.remove();bubble.remove();talk.remove();}};
+  return {walk,direction,setView,browse(next){clearInput();cancelGesture();setView(next,next==='follow'&&view==='overview');updateNearby();},nudge(dir){if(!ready||paused)return;resumeFollow();stopRoute();position=walkStep(position,directionVector(new Set([dir])),12,world);},pause(value=true){manualPause=Boolean(value);updatePause();},destroy(){active=false;encounters.destroy();nodes?.destroy();loadVersion++;if(!leaving)visits.set(state,{...position});cancelAnimationFrame(frame);events.abort();observer.disconnect();resize?.disconnect();loading.remove();bubble.remove();talk.remove();}};
 }

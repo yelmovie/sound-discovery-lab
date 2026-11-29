@@ -11,7 +11,7 @@ function layoutSpeech(host, entries){
  const sx=bounds.width/w,sy=bounds.height/h;
  const rect=r=>({l:(r.left-bounds.left)/sx,t:(r.top-bounds.top)/sy,r:(r.right-bounds.left)/sx,b:(r.bottom-bounds.top)/sy});
  const occupied=[];
- const selectors='button,a[href],details,.map-encounter-body,.map-encounter-prop,.map-encounter-meter,.villain-line,.village-sprite,.map-walker,.expedition-player,.expedition-companion,[data-map-resident],[data-hub-resident],.npc-bubble,.companion-bubble,[role="status"],.map-resident,.world-pin,.map-label,.map-node,.building-label,.map-encounter-reaction';
+ const selectors='.map-base-gauge,button,a[href],details,.map-encounter-body,.map-encounter-prop,.map-encounter-meter,.villain-line,.village-sprite,.map-walker,.expedition-player,.expedition-companion,[data-map-resident],[data-hub-resident],.npc-bubble,.companion-bubble,[role="status"],.map-resident,.world-pin,.map-label,.map-node,.building-label,.map-encounter-reaction';
  for(const part of host.ownerDocument.querySelectorAll(selectors)){
   if(visible.some(({el})=>el===part||part.contains(el))||part.closest('[hidden],[aria-hidden="true"][inert]')||part.parentElement?.closest('details:not([open])'))continue;
   const box=part.getBoundingClientRect();
@@ -40,6 +40,9 @@ function layoutSpeech(host, entries){
 }
 
 const REPEAT=380;
+// Timing ring (bonus only): a ring shrinks onto the speaker every TIMING ms; a press in the last PERFECT part of
+// the shrink earns a "완벽!" burst. Every press still counts as one hit, so three presses always win.
+const TIMING=1100,PERFECT=.24;
 // Sound timing: the drum launches at the press, the bell lands as the strike reaches the villain.
 const IMPACT=110,LEAVE=560,APPEAR_GAP=1500;
 // A hit or exit line starts this long after the swing so the fight cue is heard first.
@@ -108,16 +111,19 @@ export function mountMapEncounters({
     prop.setAttribute('viewBox','0 0 32 32');prop.classList.add('map-encounter-prop');
     const path=doc.createElementNS(prop.namespaceURI,'path');
     path.setAttribute('d',CUES[s.prop]??CUES.gear);prop.append(path);
-    el.append(actor,prop,fx,meter,bubble);layer.append(el);
+    const timing=doc.createElement('span');timing.className='map-encounter-timing';timing.hidden=true;
+    const shrink=doc.createElement('i');timing.append(shrink);
+    const perfect=doc.createElement('b');perfect.className='map-encounter-perfect';perfect.hidden=true;perfect.textContent='완벽!';
+    el.append(timing,actor,prop,fx,meter,bubble,perfect);layer.append(el);
     const say=s.lines?.filter(Boolean)??[];
-    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidUntil:0,sayIndex:0};
+    return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,timing,shrink,perfect,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidUntil:0,sayIndex:0};
   });
   const motion=view?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const still=()=>reduced()||Boolean(motion?.matches);
   const distance=(p,q)=>p?Math.hypot(p.x-q.x,p.y-q.y):Infinity;
   const paused=()=>doc.hidden||blocked()||Boolean(host.closest('[inert]'))||Boolean(doc.querySelector('dialog[open]'));
   const pose={hero:null,ally:null};
-  let current=null,lastNear=null,lastHit=-Infinity,lastTone=-Infinity,lastAppear=-Infinity,saved={},last=null,closed=false;
+  let current=null,timingFrom=0,lastNear=null,lastHit=-Infinity,lastTone=-Infinity,lastAppear=-Infinity,saved={},last=null,closed=false;
   const timers=new Set();
   const later=(fn,ms)=>{const id=(view??globalThis).setTimeout(()=>{timers.delete(id);if(!closed)fn();},ms);timers.add(id);};
 
@@ -136,7 +142,12 @@ export function mountMapEncounters({
     if(closed||!current||!last||paused())return;
     const time=view?.performance.now()??performance.now();
     if(time-lastHit<REPEAT||current.hits>=HITS||distance(last.hero,current.point)>reach)return;
-    const foe=current,n=++foe.hits;lastHit=time;
+    const foe=current,beat=((time-timingFrom)%TIMING)/TIMING,perfect=!still()&&beat>=1-PERFECT;
+    const n=++foe.hits;lastHit=time;timingFrom=time;
+    if(perfect){
+      tone('perfect',n);foe.perfect.hidden=false;foe.el.dataset.perfect='true';
+      later(()=>{foe.perfect.hidden=true;delete foe.el.dataset.perfect;},700);
+    }
     clearUntil=0;callback.hidden=true;
     if(Math.abs(foe.point.x-last.hero.x)>3)foe.facing=last.hero.x<foe.point.x?-1:1;
     const calm=still(),duration=calm?170:n===HITS?660:360;
@@ -145,6 +156,7 @@ export function mountMapEncounters({
     saved={...saved,[foe.s.id]:n};onSave({...saved});
     tone('swing',n);later(()=>tone(n===HITS?'finish':'hit',n),IMPACT);
     speak(foe, n===HITS?foe.s.finish??'앗, 물러날게!':foe.s.hit?.[n-1]??(n===1?'앗, 들켰네!':'이번 건 제법인데!'),time+(n===HITS?2750:1800),VOICE_AFTER_SFX);
+    if(perfect)live.textContent+=' 완벽한 타이밍!';
     live.textContent+=n===HITS?' 세 번 명중! 악당이 물러나요.':` ${n}번 명중. ${HITS-n}번 남았어요.`;
     if(n===HITS&&requiredFoes>0&&stages.length===requiredFoes&&stages.every(s=>(saved[s.id]??record[s.id])===HITS))finaleAt=time+2920;
     // The last villain leaves with the victory jingle; it ends before the finale music starts.
@@ -262,6 +274,12 @@ export function mountMapEncounters({
       const message=current.say[current.sayIndex++%current.say.length]??'다가왔구나!';
       speak(current,message,now+2200);
     }
+    if(current!==lastNear)timingFrom=now;
+    for(const foe of foes){
+      const show=foe===current&&!calm&&!stop;
+      if(foe.timing.hidden===show)foe.timing.hidden=!show;
+      if(show){const beat=((now-timingFrom)%TIMING)/TIMING;foe.shrink.style.transform=`scale(${(1+(1-beat)*1.3).toFixed(3)})`;foe.timing.dataset.ready=String(beat>=1-PERFECT);}
+    }
     lastNear=current;
     const hasFocus=doc.activeElement===attack;
     attack.hidden=!(syncDock()&&current);
@@ -306,6 +324,12 @@ const STYLES=`
 @keyframes map-encounter-flinch{28%{transform:scaleX(var(--encounter-face,1)) scale(.84,1.1)}56%{transform:scaleX(var(--encounter-face,1)) scale(1.06,.93)}}
 @keyframes map-encounter-ring{0%{opacity:.95;transform:scale(.55)}100%{opacity:0;transform:scale(1.75)}}
 @keyframes map-encounter-exit{0%{transform:scaleX(var(--encounter-face,1));opacity:1}34%{transform:translateY(-8px) scaleX(var(--encounter-face,1)) scale(1.1,.78);opacity:.9}100%{transform:translateY(-13px) scale(.18,.12);opacity:0}}
+.map-encounter-timing{position:absolute;left:calc(-.62 * var(--encounter-size));bottom:calc(-.08 * var(--encounter-size));width:calc(1.24 * var(--encounter-size));height:calc(1.24 * var(--encounter-size));border:4px solid #ffe27a;border-radius:50%;box-shadow:0 0 0 2px #2a1d3acc,inset 0 0 0 2px #2a1d3a99;transform:scaleY(.55);transform-origin:50% 50%}
+.map-encounter-timing i{position:absolute;inset:-4px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #2a1d3a99}
+.map-encounter-timing[data-ready="true"]{border-color:#7ff3ff;box-shadow:0 0 0 2px #2a1d3acc,0 0 14px #7ff3ff}
+.map-encounter-perfect{position:absolute;left:0;bottom:calc(var(--encounter-size) + 6px);transform:translateX(-50%);color:#fff36b;font:900 26px/1 NanumSquareNeo,system-ui;-webkit-text-stroke:2px #3a2152;paint-order:stroke;white-space:nowrap;animation:map-encounter-perfect .7s ease-out both}
+.map-encounter-foe[data-perfect="true"] .map-encounter-fx{border-color:#fff36b;box-shadow:0 0 0 6px #7ff3ff88,0 0 18px #fff36b}
+@keyframes map-encounter-perfect{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}25%{opacity:1;transform:translate(-50%,-4px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-26px) scale(1)}}
 .map-encounter-foe[data-calm="true"] *{animation:none!important}
 @media(prefers-reduced-motion:reduce){.map-encounter-foe *{animation:none!important}}
 `;

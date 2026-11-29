@@ -22,6 +22,7 @@
 | `image/generated/map-hero-reaction.webp`·`map-ally-reaction.webp`(탐험가·삐오 반응 시트) | Codex 내장 이미지 도구(`image_gen`) | 2026-11-13 16:59 UTC, 같은 세션 `rollout-2026-11-14T01-22-36-01a1d5b7…`의 `image_gen` 호출(프롬프트 키 「11」: 「the ponytailed young explorer with chestnut hair… Pio, the bright blue small bird…」, 4열×3행) → 세션의 `sheet()` 스크립트로 두 시트로 나눔, 커밋 `ca0cd4d` | 유료 요금제(생성 기록 + 사용자 확인 2026-11-21) | 세션 기록 | 확인됨(기록 + 사용자 확인) |
 | `image/generated/dialogue/pio.webp`(삐오 대화 초상 2칸) | Codex 내장 이미지 도구(`image_gen`) | 2026-11-12 12:51 UTC, Codex 세션 `rollout-2026-11-12T21-49-36-01a1cfce…`의 `image_gen.generation` `exec-a27b74b5…`(「dialogue portrait spritesheet… 2 columns by 1 row… Pio, a round sky-blue chibi sound bird…」, 참고 `bird-walk.webp`), `_scratch/npc-dialogue-plan-20261112/HANDOFF-5-16.md` 39행, 커밋 `2cdcd5a` | 유료 요금제(생성 기록 + 사용자 확인 2026-11-21) | 세션 기록 | 확인됨(기록 + 사용자 확인) |
 | `image/generated/pio-guide.svg` | 코드로 직접 그린 자체 제작 SVG | 2026-10-22 | 자체 제작물 | `docs/CREDITS.md` 「v2.1 추가 자료」 | 확인됨 |
+| `image/generated/map-noise-base.webp`(지도 방해 스피커 본거지) | Codex(GPT 이미지, gpt-imagegen 스킬), 참고: 지도 캡처·기존 악당 스프라이트 | 2026-11-30, 원본 PNG·변환 스크립트 `.work/map-upgrade-20261130/`(git 제외), `docs/MAP-UPGRADE-20261130.md` | OpenAI 이용약관상 생성물 권리는 사용자에게 귀속 | 이 문서·`docs/MAP-UPGRADE-20261130.md` | 확인됨 |
 
 ## 영상
 

@@ -48,6 +48,9 @@
 | 카드 공개(별 4~5개) | reward-03 | CogFireStudios, Achievement Happy Beeps Jingle (619838) |
 | 카드가 보관함 칸에 들어갈 때 | pickup-01 | DeltaCode, item-pickup-v1.wav (678384) |
 | 카드 5장 완성 축하 | victory-jingle-01 | el_boss, Game Success Fanfare Short (677858) |
+| 지도 타이밍 공격 「완벽!」(2026-11-30) | su-glockenspiel-02 | frubu, glockenspiel A medium soft.wav (161546) |
+| 지도 반짝이 줍기(2026-11-30) | pickup-01 | DeltaCode, item-pickup-v1.wav (678384) |
+| 방해 스피커 본거지가 무너질 때(2026-11-30) | su-drum-big-01 | robertmcdonald, Drum Hit 2.wav (139506) |
 
 마지막 악당 격퇴 때 울리던 `victory-jingle-02`는 바로 뒤에 오는 카드 소리와 겹치지 않도록 퇴장음(`su-battle-exit-01`)으로 바꿨다. 축하는 카드 5장 완성 징글이 맡고, `victory-jingle-02` 파일과 출처 기록은 그대로 둔다.
 

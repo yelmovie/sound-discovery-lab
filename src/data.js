@@ -10,7 +10,7 @@ export const titleLogo = 'image/branding/title-logo.webp';
 export const titleBackground = 'image/backgrounds/title-city.webp';
 export const props = Object.fromEntries(['core','ring','tuning-fork','fork-stand','drum','mallet','kalimba','tine','transmitter','receiver'].map(name => [name, `image/generated/${name}.png`]));
 export const mapReactionAssets={hero:'image/generated/map-hero-reaction.webp',ally:'image/generated/map-ally-reaction.webp'};
-export const villageAssets = ['image/generated/ullim-village.webp','image/generated/map-villain-poses-left.webp',...Object.values(mapReactionAssets),...['explorer-walk-lite','bird-walk-lite'].map(name => `image/generated/${name}.webp`)];
+export const villageAssets = ['image/generated/ullim-village.webp','image/generated/map-noise-base.webp','image/generated/map-villain-poses-left.webp',...Object.values(mapReactionAssets),...['explorer-walk-lite','bird-walk-lite'].map(name => `image/generated/${name}.webp`)];
 import { conceptAssets } from './concepts.js';
 // 2026-11-17: round/evidence success, pin taps, drag pick-up and slot drops use CC0 Freesound clips (media/audio/sources-20261117.json).
 // Effects sound like instruments so the whole city plays like one (CC0, media/audio/sfx/sources.json).
@@ -31,7 +31,9 @@ export const interfaceSounds={
  // Map (2026-11-19): footsteps alternate while the explorer walks; a facility or the core that has just opened gets
  // the unlock click and, 0.12 s later, the restore ding-dong. Both play beside the effect voice (audio.js layer/step).
  'step-1':{src:sfx('step-01'),gain:.18,max:.3},'step-2':{src:sfx('step-02'),gain:.18,max:.3},
- 'unlock-open':{src:'media/audio/maximize_008.ogg',gain:.2},'unlock-ding':{src:sfx('su-restore-dingdong-01'),gain:.2}
+ 'unlock-open':{src:'media/audio/maximize_008.ogg',gain:.2},'unlock-ding':{src:sfx('su-restore-dingdong-01'),gain:.2},
+ // Map upgrade (2026-11-30, map-nodes.js): layered beside the fight cues, so a voice line never cuts them.
+ perfect:{src:sfx('su-glockenspiel-02'),gain:.2,max:.9},treasure:{src:sfx('pickup-01'),gain:.24},'base-fall':{src:sfx('su-drum-big-01'),gain:.24,max:1.3}
 };
 // Suno background music supplied by the user on 2026-11-17 (originals in references/suno).
 export const backgroundMusic={main:'media/audio/bgm/main-theme.mp3',finale:'media/audio/bgm/final-theme.mp3'};
