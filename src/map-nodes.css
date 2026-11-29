@@ -1,107 +1,114 @@
-/* 2026-11-30 map upgrade: round road nodes, stars, the noise speakers' base and its gauge (src/map-nodes.js). */
+/* 2026-11-30 map upgrade (src/map-nodes.js). The pictures are sprites in image/generated/map-nodes;
+   this sheet only places them, moves them and adds light. */
+
+/* Tap and keyboard targets over the medallions that the map canvas paints. */
 #app .map-page .map-node {
-  position: absolute; z-index: 2; width: 60px; height: 60px; min-width: 0; min-height: 0; padding: 0;
-  border: 0; border-radius: 50%; background: none; box-shadow: none; cursor: pointer;
+  position: absolute; z-index: 2; width: 76px; height: 84px; min-width: 0; min-height: 0; padding: 0;
+  border: 0; border-radius: 40%; background: none; box-shadow: none; cursor: pointer;
   transform: translate(-50%, -50%) scale(var(--map-unscale, 1)); transform-origin: 50% 50%;
-  touch-action: manipulation; transition: opacity .25s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-#app .map-page .map-node-disc {
-  position: absolute; inset: 4px; display: grid; place-items: center; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fffbe8, #f6dc8f 62%, #d9a54a);
-  border: 3px solid #fff6d6; color: #3b2d1a;
-  box-shadow: 0 4px 0 #8a6224, 0 6px 10px #1a2a2a55, inset 0 -3px 0 #c58f3466;
-}
-#app .map-page .map-node-disc > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-#app .map-page .map-node:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-#app .map-page .map-node:active .map-node-disc { translate: 0 2px; box-shadow: 0 2px 0 #8a6224, 0 3px 6px #1a2a2a55; }
-#app .map-page .map-node.is-here { opacity: .3; }
-/* Place nodes take the facility colour as a ring; finished ones carry a green check. */
-#app .map-page .map-node-place .map-node-disc { border-color: var(--place, #fff6d6); }
-#app .map-page .map-node-place.restored .map-node-disc { background: radial-gradient(circle at 35% 30%, #f2fff4, #9fe3b4 62%, #3f9c6d); color: #11402b; box-shadow: 0 4px 0 #2a6a49, 0 6px 10px #1a2a2a55; }
-#app .map-page .map-node-place.locked .map-node-disc { background: radial-gradient(circle at 35% 30%, #cdd2cc, #8f9893); border-color: #c9cfc6; color: #3a4640; box-shadow: 0 4px 0 #5b6660, 0 6px 10px #1a2a2a55; }
-#app .map-page .map-node-place.locked { cursor: help; }
-#app .map-page .map-node-place.is-next::before {
-  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 4px solid #ffe27a;
-  animation: map-node-pulse 1.6s ease-out infinite;
-}
-@keyframes map-node-pulse { 0% { transform: scale(.9); opacity: .95; } 100% { transform: scale(1.45); opacity: 0; } }
-#app .map-page .map-node-stars {
-  position: absolute; left: 50%; bottom: -12px; translate: -50% 0; display: flex; gap: 1px;
-  padding: 1px 4px; border-radius: 999px; background: #1f2f3ad9; pointer-events: none;
-}
-#app .map-page .map-node-stars i { display: block; width: 15px; height: 15px; color: #6f7d86; }
-#app .map-page .map-node-stars i.lit { color: #ffd54a; }
-#app .map-page .map-node-stars svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #1f2f3a; stroke-width: 1; }
-#app .map-page .map-node-stars i.pop { animation: map-star-pop .7s cubic-bezier(.3,1.6,.5,1) both .5s; }
-@keyframes map-star-pop { 0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.5); } 100% { transform: none; } }
-/* Villain, sparkle and rest nodes are smaller discs on the road. */
-#app .map-page .map-node-villain .map-node-disc { background: radial-gradient(circle at 35% 30%, #f4e6ff, #b98ae8 62%, #6a3c9a); border-color: #ffb25c; color: #2c1440; box-shadow: 0 4px 0 #43215f, 0 6px 10px #1a2a2a55; }
-#app .map-page .map-node-treasure, #app .map-page .map-node-rest { width: 52px; height: 52px; }
-#app .map-page .map-node-treasure .map-node-disc { background: radial-gradient(circle at 35% 30%, #fffef0, #ffe680 60%, #e0a92a); color: #7a4b00; }
-#app .map-page .map-node-treasure .map-node-disc > svg { fill: #fff4a8; animation: map-node-twinkle 1.8s ease-in-out infinite; }
-#app .map-page .map-node-treasure.picked { pointer-events: none; animation: map-node-picked .7s ease-out both; }
-@keyframes map-node-twinkle { 50% { transform: scale(1.18) rotate(12deg); } }
-@keyframes map-node-picked { 40% { transform: translate(-50%, -90%) scale(calc(var(--map-unscale, 1) * 1.35)); opacity: 1; filter: brightness(1.5); } 100% { transform: translate(-50%, -160%) scale(calc(var(--map-unscale, 1) * .4)); opacity: 0; } }
-#app .map-page .map-node-rest .map-node-disc { background: radial-gradient(circle at 35% 30%, #f1fbff, #a9dcf2 62%, #4d97bf); color: #0f3c55; box-shadow: 0 4px 0 #2a5f7d, 0 6px 10px #1a2a2a55; }
+#app .map-page .map-node-place[aria-disabled="true"] { cursor: help; }
+#app .map-page .map-node:focus-visible { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17394bcc; }
+/* Name tag: one line of text above the building; the state (check, lock, stars) lives on the medallion only. */
+#app .map-page :is(.map-location, .core-marker) { padding: 5px 12px; min-height: 36px; border-radius: 999px; }
+#app .map-page :is(.map-location, .core-marker).tucked { visibility: hidden; }
 #app .map-page .map-rest-bubble {
-  position: absolute; z-index: 4; display: flex; gap: 4px; padding: 6px 10px; border-radius: 16px;
-  background: #fffdf2; border: 2px solid #4d97bf; color: #2a6f95; box-shadow: 0 3px 8px #1a2a2a55;
-  transform: translate(-50%, -100%) scale(var(--map-unscale, 1)); transform-origin: 50% 100%; pointer-events: none;
-  animation: map-bubble-in .3s ease-out both;
+  position: absolute; z-index: 4; width: 92px; height: auto; pointer-events: none;
+  transform: translate(-50%, -100%) scale(var(--map-unscale, 1)); transform-origin: 50% 100%;
+  filter: drop-shadow(0 3px 4px #1a2a2a66); animation: map-bubble-in .45s cubic-bezier(.3,1.5,.5,1) both;
 }
 #app .map-page .map-rest-bubble[hidden] { display: none; }
-#app .map-page .map-rest-bubble svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
-#app .map-page .map-rest-bubble svg + svg { color: #e2557a; fill: #ff9fb6; stroke: #e2557a; }
-@keyframes map-bubble-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes map-bubble-in { 0% { opacity: 0; transform: translate(-50%, -80%) scale(calc(var(--map-unscale, 1) * .3)); } 70% { transform: translate(-50%, -104%) scale(calc(var(--map-unscale, 1) * 1.12)); } }
 
-/* The base sits in the trees east of the town, under a purple sound shield that cracks with each speaker. */
+/* The base stands in the trees east of the town under its sound shield. */
 #app .map-page .map-base { position: absolute; z-index: 1; aspect-ratio: 420 / 512; transform: translate(-50%, -50%); pointer-events: none; }
-#app .map-page .map-base img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 6px 4px #10182080); }
-#app .map-page .map-base-shield {
-  position: absolute; left: -14%; right: -14%; top: -10%; bottom: 2%; border-radius: 50% 50% 46% 46%;
-  background: radial-gradient(ellipse at 50% 40%, #c48bff22, #a05cf04d 70%, #d7b4ff99);
-  border: 2px solid #e4c8ffaa; box-shadow: 0 0 18px #b77cff88, inset 0 0 20px #f0dcff66;
-  animation: map-shield-hum 2.4s ease-in-out infinite;
-}
-@keyframes map-shield-hum { 50% { opacity: .72; transform: scale(1.02); } }
-#app .map-page .map-base-cracks { position: absolute; left: -14%; top: -10%; width: 128%; height: 92%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #b77cff); }
-#app .map-page .map-base-cracks path { opacity: 0; stroke-dasharray: 60; stroke-dashoffset: 60; transition: stroke-dashoffset .6s ease-out, opacity .2s; }
-#app .map-page .map-base-cracks path.on { opacity: 1; stroke-dashoffset: 0; }
-#app .map-page .map-base[data-cracks="3"] .map-base-shield, #app .map-page .map-base[data-cracks="4"] .map-base-shield { opacity: .6; animation-duration: .9s; }
-#app .map-page .map-base.fallen .map-base-shield, #app .map-page .map-base.fallen .map-base-cracks { opacity: 0; animation: none; }
-#app .map-page .map-base.fallen img { filter: grayscale(.85) brightness(.75) drop-shadow(0 3px 2px #10182080); transform: translateY(28%) rotate(-9deg); clip-path: inset(0 0 26% 0); }
-#app .map-page .map-base.falling .map-base-shield { animation: map-shield-break .5s ease-out both; }
-#app .map-page .map-base.falling img { animation: map-base-fall 1.3s cubic-bezier(.5,0,.8,.6) both; }
-#app .map-page .map-base-dust { position: absolute; left: -20%; right: -20%; bottom: -6%; height: 34%; border-radius: 50%; background: radial-gradient(ellipse, #e9dccbcc, #e9dccb00 70%); opacity: 0; }
-#app .map-page .map-base.falling .map-base-dust { animation: map-base-dust 1.6s ease-out .5s both; }
-@keyframes map-shield-break { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 1; transform: scale(1.12); filter: brightness(2); } 100% { opacity: 0; transform: scale(1.4); } }
-@keyframes map-base-fall { 0% { transform: none; clip-path: inset(0 0 0 0); filter: none; } 15% { transform: rotate(4deg); } 30% { transform: rotate(-4deg); } 100% { transform: translateY(28%) rotate(-9deg); clip-path: inset(0 0 26% 0); } }
-@keyframes map-base-dust { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4) translateY(-20%); } }
+#app .map-page .map-base img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
+#app .map-page .map-base-tower { filter: drop-shadow(0 8px 5px #10182088); transform-origin: 50% 100%; }
+#app .map-page .map-base img.map-base-ruins { opacity: 0; top: 10%; height: 90%; object-position: 50% 100%; filter: saturate(.62) brightness(.88) drop-shadow(0 6px 4px #10182088); transform-origin: 50% 100%; }
+#app .map-page .map-base img.map-base-dome { left: -20%; top: -21%; width: 140%; height: 128%; object-position: 50% 100%; opacity: .92; animation: map-shield-hum 2.6s ease-in-out infinite; transform-origin: 50% 80%; }
+#app .map-page .map-base img.map-base-dome-front { opacity: .34; -webkit-mask-image: linear-gradient(#000 45%, transparent 72%); mask-image: linear-gradient(#000 45%, transparent 72%); }
+/* The cracked shield shows through a growing hole in its mask: one step per speaker driven off. */
+#app .map-page .map-base img.map-base-dome-cracked { opacity: .9; -webkit-mask-image: radial-gradient(circle at 68% 32%, #000 var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); mask-image: radial-gradient(circle at 68% 32%, #000 var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); }
+#app .map-page .map-base[data-cracks="0"] .map-base-dome-cracked { opacity: 0; }
+#app .map-page .map-base[data-cracks="1"] { --crack: 16%; }
+#app .map-page .map-base[data-cracks="2"] { --crack: 34%; }
+#app .map-page .map-base[data-cracks="3"] { --crack: 56%; }
+#app .map-page .map-base[data-cracks="4"] { --crack: 100%; }
+#app .map-page .map-base[data-cracks="3"] .map-base-dome, #app .map-page .map-base[data-cracks="4"] .map-base-dome { animation-duration: .8s; }
+#app .map-page .map-base-dust { opacity: 0; top: auto !important; bottom: -12%; height: 55% !important; }
+@keyframes map-shield-hum { 50% { filter: brightness(1.18); transform: scale(1.012); } }
+/* A hit on a speaker: the shield flashes and shudders while the new cracks open. */
+#app .map-page .map-base.struck .map-base-dome { animation: map-shield-struck .7s ease-out; }
+@keyframes map-shield-struck { 0% { filter: brightness(2.6); transform: scale(1.06); } 30% { transform: scale(.97) rotate(-1.5deg); } 55% { transform: scale(1.02) rotate(1deg); filter: brightness(1.4); } 100% { transform: none; filter: none; } }
+/* All five gone: shield bursts, the tower shudders, drops into ruins, dust rolls out. */
+#app .map-page .map-base.fallen .map-base-dome { opacity: 0; animation: none; }
+#app .map-page .map-base.fallen .map-base-tower { opacity: 0; }
+#app .map-page .map-base.fallen .map-base-ruins { opacity: 1; }
+#app .map-page .map-base.falling .map-base-dome { animation: map-shield-burst .6s ease-out both; }
+#app .map-page .map-base.falling .map-base-tower { animation: map-tower-fall 1.5s ease-in both; }
+#app .map-page .map-base.falling .map-base-ruins { animation: map-ruins-in 1.9s ease-out both; }
+#app .map-page .map-base.falling .map-base-dust { animation: map-base-dust 1.8s ease-out .95s both; }
+@keyframes map-shield-burst { 0% { opacity: .9; transform: scale(1); filter: brightness(1); } 35% { opacity: 1; transform: scale(1.1); filter: brightness(3); } 100% { opacity: 0; transform: scale(1.55); filter: brightness(1.5); } }
+@keyframes map-tower-fall { 0%, 35% { opacity: 1; transform: none; } 42% { transform: translateX(-2%) rotate(-2deg); } 50% { transform: translateX(2%) rotate(2deg); } 58% { transform: translateX(-2%) rotate(-3deg); } 66% { transform: translateX(1%) rotate(2deg); opacity: 1; } 100% { transform: translateY(14%) rotate(-7deg) scale(1, .82); opacity: 0; } }
+@keyframes map-ruins-in { 0%, 62% { opacity: 0; transform: translateY(-6%) scale(1, 1.08); } 78% { opacity: 1; transform: translateY(2%) scale(1.03, .95); } 100% { opacity: 1; transform: none; } }
+@keyframes map-base-dust { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5) translateY(-12%); } }
 
-/* Gauge: top centre, between the two header groups. */
+/* Gauge: top centre, between the two header groups. Five sound bars on a gold plaque. */
 #app .map-page .map-base-gauge {
-  position: absolute; z-index: 12; top: max(14px, env(safe-area-inset-top)); left: 50%; translate: -50% 0;
-  display: flex; align-items: center; gap: 8px; height: 50px; padding: 4px 14px 4px 6px; border-radius: 999px;
-  background: #fff8e9f2; border: 2px solid #c6a3f0; box-shadow: 0 3px 12px #172a2340; pointer-events: none;
+  position: absolute; z-index: 12; top: max(8px, env(safe-area-inset-top)); left: 50%; width: 340px; translate: -50% 0;
+  pointer-events: none; filter: drop-shadow(0 4px 6px #17262466);
 }
-#app .map-page .map-base-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #5b2f86; color: #ffcf8a; }
-#app .map-page .map-base-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-#app .map-page .map-base-bars { width: 92px; height: 38px; overflow: visible; }
-#app .map-page .map-base-bars rect { fill: #a65ef0; stroke: #4b2470; stroke-width: 1; transform-box: fill-box; transform-origin: 50% 100%; transition: fill .3s; }
-#app .map-page .map-base-bars rect.broken { fill: #c9c3cf; stroke: #8d8696; stroke-dasharray: 3 2; transform: scaleY(.5) skewX(-10deg); }
-#app .map-page .map-base-bars rect.snap { animation: map-bar-snap .6s ease-out; }
-@keyframes map-bar-snap { 0% { transform: none; fill: #fff36b; } 35% { transform: scaleY(1.25); fill: #fff36b; } 100% { transform: scaleY(.5) skewX(-10deg); } }
-#app .map-page .map-base-gauge.fallen { border-color: #7fd8a2; }
-#app .map-page .map-base-gauge.fallen .map-base-icon { background: #2f7f6b; color: #fff; }
-/* Help line moves under the gauge. */
-#app .map-page .map-help { top: max(72px, calc(env(safe-area-inset-top) + 64px)); }
-@media (max-width: 760px), (max-height: 560px) {
-  #app .map-page .map-base-gauge { height: 44px; top: max(10px, env(safe-area-inset-top)); gap: 5px; padding: 3px 10px 3px 4px; }
-  #app .map-page .map-base-icon { width: 34px; height: 34px; }
-  #app .map-page .map-base-bars { width: 76px; height: 32px; }
-  #app .map-page .map-node { width: 54px; height: 54px; }
-  #app .map-page .map-node-treasure, #app .map-page .map-node-rest { width: 48px; height: 48px; }
+#app .map-page .map-gauge-plaque { display: block; width: 100%; height: auto; }
+#app .map-page .map-gauge-bars { position: absolute; left: 30%; right: 7%; top: -4%; bottom: 21%; display: flex; align-items: flex-end; justify-content: space-between; gap: 3%; }
+#app .map-page .map-gauge-bar { position: relative; flex: 1; height: 100%; }
+#app .map-page .map-gauge-bar img { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+#app .map-page .map-gauge-bar .off, #app .map-page .map-gauge-bar .puff { opacity: 0; }
+#app .map-page .map-gauge-bar.broken .on { opacity: 0; }
+#app .map-page .map-gauge-bar.broken .off { opacity: 1; }
+/* A bar breaking: it flares and swells, snaps to the broken stone, which drops and bounces in a puff of dust. */
+#app .map-page .map-gauge-bar.snap .on { animation: map-bar-flare .42s ease-in both; transform-origin: 50% 100%; }
+#app .map-page .map-gauge-bar.snap .off { animation: map-bar-drop .55s cubic-bezier(.3,1.4,.5,1) .4s both; transform-origin: 50% 100%; }
+#app .map-page .map-gauge-bar.snap .puff { animation: map-bar-puff .7s ease-out .45s both; }
+@keyframes map-bar-flare { 0% { opacity: 1; transform: none; filter: none; } 45% { transform: scale(1.18, 1.25) rotate(-4deg); filter: brightness(2.4); } 70% { transform: scale(1.1, 1.2) rotate(4deg); filter: brightness(3); opacity: 1; } 100% { opacity: 0; transform: scale(1.25, .8); } }
+@keyframes map-bar-drop { 0% { opacity: 0; transform: translateY(-30%) scale(1.1); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes map-bar-puff { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: .9; } 100% { opacity: 0; transform: scale(1.7) translateY(-20%); } }
+#app .map-page .map-gauge-check { position: absolute; left: 15%; top: 42%; width: 15%; opacity: 0; transform: scale(.2); transition: opacity .3s .9s, transform .5s cubic-bezier(.3,1.6,.5,1) .9s; }
+#app .map-page .map-base-gauge.fallen .map-gauge-check { opacity: 1; transform: none; }
+/* The status line and the resident's talk button sit under the gauge. */
+#app .map-page .map-help { top: max(96px, calc(env(safe-area-inset-top) + 88px)); }
+/* The celebration-signal panel folds into the bottom-left corner, clear of the header, gauge and name tags. */
+#app .map-page .signal-restoration { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: calc(16px + env(safe-area-inset-left, 0px)); max-height: calc(100dvh - 110px); }
+
+/* Fight: hit lamps under the speaker, the timing ring on the ground, the perfect burst. */
+#app .map-page .map-encounter-meter { bottom: auto; top: calc(.42 * var(--encounter-size)); gap: 1px; padding: 0; border: 0; background: none; }
+#app .map-page .map-encounter-meter i { width: 22px; height: 22px; border-radius: 0; opacity: 1; background: url("/image/generated/map-nodes/pip-off.webp") center/contain no-repeat; }
+#app .map-page .map-encounter-meter i.on { background-image: url("/image/generated/map-nodes/pip-on.webp"); filter: drop-shadow(0 0 4px #ffb347); }
+#app .map-page .map-encounter-timing {
+  left: calc(-.85 * var(--encounter-size)); bottom: calc(-.85 * var(--encounter-size)); width: calc(1.7 * var(--encounter-size)); height: calc(1.7 * var(--encounter-size));
+  border: 0; border-radius: 0; box-shadow: none; background: url("/image/generated/map-nodes/ring-target.webp") center/100% 100% no-repeat; transform: scaleY(.5);
+}
+#app .map-page .map-encounter-timing i { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: url("/image/generated/map-nodes/ring-wave.webp") center/100% 100% no-repeat; }
+#app .map-page .map-encounter-timing[data-ready="true"] { border: 0; box-shadow: none; filter: brightness(1.35) drop-shadow(0 0 10px #7ff3ff); }
+#app .map-page .map-encounter-perfect { bottom: calc(var(--encounter-size) * .55); font-size: 30px; color: #fffbe0; -webkit-text-stroke: 5px #4a2468; text-shadow: 0 3px 0 #4a2468; animation: map-perfect-word .9s ease-out both; }
+#app .map-page .map-encounter-perfect::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px; background: url("/image/generated/map-nodes/burst.webp") center/contain no-repeat; animation: map-perfect-burst .9s ease-out both; }
+@keyframes map-perfect-word { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.4); } 22% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 40% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
+@keyframes map-perfect-burst { 0% { opacity: 0; transform: scale(.2) rotate(-30deg); } 20% { opacity: 1; transform: scale(1.15) rotate(0deg); } 45% { transform: scale(1) rotate(8deg); } 100% { opacity: 0; transform: scale(1.3) rotate(20deg); } }
+
+/* A card, album or dialogue window is open: the map's tags, chips and bubbles step back so they do not show through. */
+#app .map-page :is(.map-base-gauge, .map-location, .core-marker, .map-bubble, .map-help, .signal-restoration, .map-rest-bubble, .map-companion, .map-encounter-say, .map-encounter-clear, .map-next-stack) { transition: opacity .2s; }
+#app[inert] .map-page :is(.map-base-gauge, .map-location, .core-marker, .map-bubble, .map-help, .signal-restoration, .map-rest-bubble, .map-companion, .map-encounter-say, .map-encounter-clear, .map-next-stack),
+body:has(dialog[open]) #app .map-page :is(.map-base-gauge, .map-location, .core-marker, .map-bubble, .map-help, .signal-restoration, .map-rest-bubble, .map-companion, .map-encounter-say, .map-encounter-clear, .map-next-stack) { opacity: 0; pointer-events: none; }
+@media (max-width: 1100px) { #app .map-page .map-base-gauge { width: 280px; } }
+@media (max-width: 900px), (max-height: 560px) {
+  #app .map-page .map-base-gauge { width: 210px; top: max(6px, env(safe-area-inset-top)); }
+  #app .map-page .map-help { top: max(70px, calc(env(safe-area-inset-top) + 62px)); }
+  #app .map-page .map-node { width: 60px; height: 66px; }
+  /* The world is smaller here while tags keep their size: lift them clear of the medallions. */
+  #app .map-page :is(.map-location, .core-marker) { margin-top: -18px; }
+  #app .map-page .map-encounter-perfect { font-size: 24px; }
+  #app .map-page .map-encounter-perfect::before { width: 150px; height: 150px; margin: -75px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #app .map-page :is(.map-node, .map-node *, .map-node::before, .map-base, .map-base *, .map-base-gauge *, .map-rest-bubble) { animation: none !important; transition: none !important; }
+  #app .map-page :is(.map-base *, .map-base-gauge *, .map-rest-bubble, .map-encounter-perfect, .map-encounter-perfect::before) { animation: none !important; transition: none !important; }
 }

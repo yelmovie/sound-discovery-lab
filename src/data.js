@@ -10,7 +10,10 @@ export const titleLogo = 'image/branding/title-logo.webp';
 export const titleBackground = 'image/backgrounds/title-city.webp';
 export const props = Object.fromEntries(['core','ring','tuning-fork','fork-stand','drum','mallet','kalimba','tine','transmitter','receiver'].map(name => [name, `image/generated/${name}.png`]));
 export const mapReactionAssets={hero:'image/generated/map-hero-reaction.webp',ally:'image/generated/map-ally-reaction.webp'};
-export const villageAssets = ['image/generated/ullim-village.webp','image/generated/map-noise-base.webp','image/generated/map-villain-poses-left.webp',...Object.values(mapReactionAssets),...['explorer-walk-lite','bird-walk-lite'].map(name => `image/generated/${name}.webp`)];
+// Map upgrade (2026-11-30): GPT-made sprites for nodes, stars, cables, gauge, base, timing ring and attack button
+// (docs/MAP-UPGRADE-20261130.md). Words on them are drawn by code.
+export const mapNodeAssets=['medal-0','medal-1','medal-2','medal-3','medal-4','medal-core','medal-villain','medal-treasure','medal-rest','badge-check','badge-lock','star','star-off','bubble-rest','attack-button','ring-target','ring-wave','burst','pulse','connector','sparkle','pip-on','pip-off','dust','gauge-plaque','bar-1','bar-2','bar-3','bar-4','bar-5','bar-x-1','bar-x-2','bar-x-3','bar-x-4','bar-x-5','base-ruins','dome','dome-cracked'].map(name=>`image/generated/map-nodes/${name}.webp`);
+export const villageAssets = ['image/generated/ullim-village.webp','image/generated/map-noise-base.webp',...mapNodeAssets,'image/generated/map-villain-poses-left.webp',...Object.values(mapReactionAssets),...['explorer-walk-lite','bird-walk-lite'].map(name => `image/generated/${name}.webp`)];
 import { conceptAssets } from './concepts.js';
 // 2026-11-17: round/evidence success, pin taps, drag pick-up and slot drops use CC0 Freesound clips (media/audio/sources-20261117.json).
 // Effects sound like instruments so the whole city plays like one (CC0, media/audio/sfx/sources.json).

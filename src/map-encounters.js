@@ -114,7 +114,7 @@ export function mountMapEncounters({
     const timing=doc.createElement('span');timing.className='map-encounter-timing';timing.hidden=true;
     const shrink=doc.createElement('i');timing.append(shrink);
     const perfect=doc.createElement('b');perfect.className='map-encounter-perfect';perfect.hidden=true;perfect.textContent='완벽!';
-    el.append(timing,actor,prop,fx,meter,bubble,perfect);layer.append(el);
+    el.append(timing,actor,prop,fx,meter,perfect,bubble);layer.append(el);
     const say=s.lines?.filter(Boolean)??[];
     return {s,i,point:s,lastPatrolAt:null,el,actor,fx,meter,bubble,timing,shrink,perfect,say,hits:record[s.id]||0,facing:-1,poseUntil:0,saidUntil:0,sayIndex:0};
   });
@@ -249,8 +249,8 @@ export function mountMapEncounters({
       el.dataset.pose=frame===5?'exit':frame>=3?'hit':frame===2?'contact':frame===1?'mischief':'idle';
       el.dataset.hit=String(foe.hits);
       if(foe.hits===HITS)el.dataset.exited=String(now>=foe.poseUntil);
-      const marks='●'.repeat(HITS-foe.hits)+'○'.repeat(foe.hits);
-      if(foe.meter.textContent!==marks)foe.meter.textContent=marks;
+      const marks=String(HITS-foe.hits);
+      if(foe.meter.dataset.left!==marks){foe.meter.dataset.left=marks;foe.meter.innerHTML='<i class="on"></i>'.repeat(HITS-foe.hits)+'<i></i>'.repeat(foe.hits);}
       foe.bubble.hidden=now>=foe.saidUntil||stop;
     }
     if(stop){
@@ -293,7 +293,10 @@ export function mountMapEncounters({
       lastSpeechLayout=now;
       layoutSpeech(host,[{el:callback},...foes.map(foe=>({el:foe.bubble,anchor:foe.actor}))]);
     }
-    return {hero:output('hero',now),ally:output('ally',now)};
+    const ready=Boolean(current)&&current.timing.dataset.ready==='true'&&!current.timing.hidden;
+    if(attack.dataset.ready!==String(ready))attack.dataset.ready=String(ready);
+    // engaged: a fight or a villain line is on screen, so the map keeps other speech away.
+    return {hero:output('hero',now),ally:output('ally',now),engaged:Boolean(current)||!callback.hidden||foes.some(foe=>!foe.el.hidden&&!foe.bubble.hidden)};
   }
   return {update,destroy(){closed=true;for(const id of timers)(view??globalThis).clearTimeout(id);timers.clear();handles.abort();attack.remove();layer.remove();}};
 }
@@ -304,7 +307,9 @@ const STYLES=`
 .map-encounter-layer [hidden],.map-encounter-attack[hidden]{display:none!important}
 .map-encounter-foe{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .map-encounter-body{position:absolute;bottom:0;width:var(--encounter-size);height:var(--encounter-size);left:calc(-.5 * var(--encounter-size));background-repeat:no-repeat;background-position:center;background-size:contain;transform:scaleX(var(--encounter-face,1));transform-origin:50% 90%;filter:drop-shadow(0 2px 2px #17132985)}
-.map-encounter-meter{position:absolute;left:0;bottom:calc(var(--encounter-size) + 2px);transform:translateX(-50%);color:#fff;background:#251833ec;border:1px solid #ffffffa8;border-radius:9px;padding:1px 6px;font:700 18px/1.2 NanumSquareNeo,system-ui;letter-spacing:1px;white-space:nowrap}
+.map-encounter-meter{position:absolute;left:0;bottom:calc(var(--encounter-size) + 2px);transform:translateX(-50%);display:flex;gap:4px;background:#251833ec;border:1px solid #ffffffa8;border-radius:9px;padding:4px 7px;white-space:nowrap}
+.map-encounter-meter i{display:block;width:12px;height:12px;border-radius:50%;background:#fff;opacity:.3}
+.map-encounter-meter i.on{opacity:1}
 .map-encounter-foe[data-pose="exit"][data-exited="true"] > :not(.map-encounter-say){visibility:hidden}
 .map-encounter-clear{position:absolute;top:12px;left:50%;width:max-content;max-width:min(440px,calc(100% - 24px));transform:translateX(-50%);z-index:3;margin:0;padding:9px 14px;border:2px solid var(--encounter-color);border-radius:12px;background:#282138;color:white;box-shadow:0 2px 8px #16102477;text-align:center;pointer-events:none;font:700 18px/1.4 NanumSquareNeo,system-ui;word-break:keep-all}
 .map-encounter-say{position:absolute;left:0;bottom:calc(var(--encounter-size) + 32px);transform:translateX(-50%);width:max-content;max-width:min(340px,calc(100vw - 40px));word-break:keep-all;background:#fff;color:#292137;border:1px solid #514364;border-radius:10px;padding:6px 11px;text-align:center;font:700 18px/1.3 NanumSquareNeo,system-ui;box-shadow:0 2px 5px #15111950}

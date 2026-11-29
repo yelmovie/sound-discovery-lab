@@ -85,7 +85,7 @@ export function mountMap(canvas,state,onArrive,options={}){
   let position={...(visits.get(state)||world.spawn)},bird={x:position.x-38,y:position.y+12};
   let path=[],destination=null,goal=null,reach=null,chatting=null,stepCount=0,frame=0,lastTime=0,active=true,ready=false,paused=false,manualPause=false,leaving=false;
   let facing='down',birdFacing='down',walkClock=0,moving=false,trail=[{...position}],travel=0;
-  let scene,beforeScene,explorerSprite,birdSprite,residentSprites=[],loadedAt=0,loadVersion=0,arrivalBlocked=false;
+  let engaged=false,scene,beforeScene,explorerSprite,birdSprite,residentSprites=[],loadedAt=0,loadVersion=0,arrivalBlocked=false;
   let viewWidth=1,viewHeight=1,worldWidth=1,worldHeight=1,camera={x:0,y:0};
   // follow: the camera stays on the explorer. hand: dragging pans freely. overview: the whole town fits.
   // Walking always returns to follow, so a child can never lose the explorer.
@@ -102,7 +102,7 @@ export function mountMap(canvas,state,onArrive,options={}){
   const labels=[...(frameElement.querySelectorAll?.('[data-stage].map-location,[data-stage].core-marker')||[])].flatMap(element=>{
     const door=world.doors.find(d=>d.stage===Number(element.dataset.stage));if(!door)return [];
     element.style.left=`${door.label.x/world.width*100}%`;element.style.top=`${door.label.y/world.height*100}%`;
-    return [{element,x:door.label.x/world.width,y:door.label.y/world.height,width:0,height:0,offset:''}];
+    return [{element,node:door,x:door.label.x/world.width,y:door.label.y/world.height,width:0,height:0,offset:''}];
   });
   function setDestination(stage){if(destination!==stage){destination=stage;options.onTravel?.(stage);}}
   function stopRoute(){path=[];goal=null;reach=null;setDestination(null);}
@@ -121,7 +121,7 @@ export function mountMap(canvas,state,onArrive,options={}){
    reduced:()=>reduced.matches});
   // Round nodes, signal cables, the base gauge and stars (map-nodes.js). A node tap walks the road there.
   let nodes=null;
-  try{nodes=mountMapNodes({frame:frameElement,page:viewport.parentElement,world,state,done,walkTo,fx:options.mapEffect,reduced:()=>reduced.matches,signal});}catch{nodes=null;}
+  try{nodes=mountMapNodes({frame:frameElement,page:viewport.parentElement,world,state,done,walkTo,fx:options.mapEffect,reduced:()=>reduced.matches,quiet:()=>engaged||Boolean(chatting),signal});}catch{nodes=null;}
   function updateEncounters(){
    const sx=worldWidth*zoom/world.width,sy=worldHeight*zoom/world.height;
    return encounters.update({hero:position,ally:bird,scale:sx,project:p=>({x:camera.x+p.x*sx,y:camera.y+p.y*sy})});
@@ -151,6 +151,8 @@ export function mountMap(canvas,state,onArrive,options={}){
       const x=camera.x+label.x*worldWidth*zoom,y=camera.y+label.y*worldHeight*zoom;
       const [dx,dy]=labelNudge({left:x-label.width/2,right:x+label.width/2,top:y,bottom:y+label.height},area,screen),offset=`${(dx/zoom).toFixed(1)}px ${(dy/zoom).toFixed(1)}px`;
       if(offset!==label.offset){label.offset=offset;label.element.style.translate=offset;}
+      const tucked=Boolean(dx||dy)&&label.node&&Math.abs(x+dx-(camera.x+label.node.x*zoom*worldWidth/world.width))<label.width/2+46*zoom&&y+dy<camera.y+(label.node.y+34)*zoom*worldHeight/world.height&&y+dy+label.height>camera.y+(label.node.y-78)*zoom*worldHeight/world.height;
+      if(tucked!==label.tucked){label.tucked=tucked;label.element.classList.toggle('tucked',tucked);}
     }
   }
   function followCamera(immediate=false,dt=.016){
@@ -164,7 +166,7 @@ export function mountMap(canvas,state,onArrive,options={}){
     frameElement.style.transform=`translate3d(${camera.x.toFixed(2)}px,${camera.y.toFixed(2)}px,0) scale(${zoom.toFixed(4)})`;
     frameElement.style.setProperty('--map-unscale',(1/zoom).toFixed(4));
     if(companionButton){const bx=(bird.x+20)/world.width,by=(bird.y-40)/world.height,sx=camera.x+bx*width,sy=camera.y+by*height;
-      companionButton.hidden=!ready||view==='overview'||sx<22||sx>viewWidth-22||sy<44||sy>viewHeight;
+      companionButton.hidden=!ready||engaged||view==='overview'||sx<22||sx>viewWidth-22||sy<44||sy>viewHeight;
       companionButton.style.left=`${bx*100}%`;companionButton.style.top=`${by*100}%`;
     }
     placeLabels();
@@ -288,9 +290,10 @@ export function mountMap(canvas,state,onArrive,options={}){
     if(path.length){context.strokeStyle='rgba(255,244,182,.8)';context.lineWidth=5;context.setLineDash([8,12]);context.beginPath();context.moveTo(position.x,position.y);path.forEach(p=>context.lineTo(p.x,p.y));context.stroke();context.setLineDash([]);}
     if(goal&&path.length){context.strokeStyle='#fff5b1';context.lineWidth=4;context.setLineDash([6,6]);context.beginPath();context.ellipse(goal.x,goal.y,20,9,0,0,Math.PI*2);context.stroke();context.setLineDash([]);}
     const residents=world.doors.flatMap(door=>door.stage<5&&done[door.stage]?[{p:{x:door.resident.x,y:door.resident.y-(reduced.matches?0:Math.abs(Math.sin(t/480+door.stage))*5)},sprite:residentSprites[door.stage],direction:'down',resident:true}]:[]);
-    const poses=updateEncounters();
-    const characters=[...residents,{p:position,sprite:explorerSprite,direction:facing,pose:poses.hero,atlas:reactionAtlases.hero,height:83},{p:bird,sprite:birdSprite,direction:birdFacing,pose:poses.ally,atlas:reactionAtlases.ally,height:40}];
+    const poses=updateEncounters();engaged=Boolean(poses.engaged);
+    const characters=[...(nodes?.actors()??[]),...residents,{p:position,sprite:explorerSprite,direction:facing,pose:poses.hero,atlas:reactionAtlases.hero,height:83},{p:bird,sprite:birdSprite,direction:birdFacing,pose:poses.ally,atlas:reactionAtlases.ally,height:40}];
     characters.sort((a,b)=>a.p.y-b.p.y).forEach(actor=>{context.save();
+      if(actor.draw){actor.draw(context,t);context.restore();return;}
       const pose=actor.pose;if(paintMapReaction(context,actor.atlas,actor.p,pose,actor.height)){context.restore();return;}
       const p=pose?{x:actor.p.x+pose.dx,y:actor.p.y}:actor.p;
       if(pose)context.filter=pose.kind==='hurt'?'sepia(.35) saturate(1.6)':'brightness(1.18)';
@@ -303,7 +306,7 @@ export function mountMap(canvas,state,onArrive,options={}){
   }
   // Offer a resident only when the explorer stops nearby and the facility is restored.
   function updateNearby(){
-    const friend=destination===null&&view!=='overview'&&!moving?world.doors.find(d=>d.stage<5&&done[d.stage]&&distance(position,d.resident)<105)||null:null;
+    const friend=destination===null&&view!=='overview'&&!moving&&!engaged?world.doors.find(d=>d.stage<5&&done[d.stage]&&distance(position,d.resident)<105)||null:null;
     if(friend!==chatting){
       chatting=friend;bubble.hidden=!friend;talk.hidden=!friend;
       if(friend){bubble.textContent=options.residentLine?.(friend.stage)||'';options.onResidentNear?.(friend.stage);talk.textContent=options.residentLabel?.(friend.stage)||'주민과 대화하기';bubble.style.left=`${(friend.resident.x+(position.x<friend.resident.x?90:-90))/world.width*100}%`;bubble.style.top=`${(friend.resident.y-46)/world.height*100}%`;}
@@ -371,10 +374,15 @@ export function mountMap(canvas,state,onArrive,options={}){
     if(ready)startWalk(stage);return true;
   }
   // Walk the roads to a map point (villain, sparkle, rest stop); onReach runs on arrival. Reduced motion jumps there.
-  function walkTo(point,onReach=null){
+  // short: stop this far before the point (a villain is approached, not walked into).
+  function walkTo(point,onReach=null,short=0){
     if(!ready||paused)return false;
     clearInput();resumeFollow();
     const route=findRoute(position,point,world);if(!route.length)return false;
+    for(let left=short;left>0&&route.length>1;){
+      const end=route.at(-1),prior=route.at(-2),d=distance(prior,end);
+      if(d<=left){route.pop();left-=d;}else{route[route.length-1]={x:end.x+(prior.x-end.x)*left/d,y:end.y+(prior.y-end.y)*left/d};left=0;}
+    }
     if(reduced.matches){position={...route.at(-1)};bird={x:position.x-38,y:position.y+12};trail=[{...position}];followCamera(true);nodes?.update(position);onReach?.();return true;}
     path=route.slice(1);goal={...route.at(-1)};reach=onReach;return true;
   }

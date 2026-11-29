@@ -1,25 +1,25 @@
 // Mount the existing attack action beside the map hand tool.
-const icon='<svg viewBox="0 0 32 32" width="30" height="30" focusable="false" aria-hidden="true"><path d="M7 23l5.3-5.4m-3.6 8 2.2 2.2m-.5-3.8-2.6-2.6m4.6-3.9 4.2 4.1m-2.1-2.1 10.4-10.3L27 4.6l-5 2.1L11.6 17.1m-5.9-4.9h4m-2-2v4m14.9 8.3h4m-2-2v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// 2026-11-30: a large picture button (tuning fork on a purple dome). It lights up while the timing ring is in its perfect window.
 const styles=`
 [data-map-attack-toolbar]{align-items:center}
 html body button.map-attack-dock[data-map-attack-dock]:not([hidden]){
  appearance:none!important;position:relative!important;inset:auto!important;
- display:inline-grid!important;place-items:center!important;flex:0 0 56px!important;
- width:56px!important;min-width:56px!important;max-width:56px!important;
- height:56px!important;min-height:56px!important;max-height:56px!important;
- margin:0!important;padding:0!important;border:2px solid #fff2cc!important;border-radius:50%!important;
- background:#3f2c58!important;color:#fff4da!important;
- box-shadow:0 3px 0 #251635,0 1px 10px #17262464!important;
- transform:none!important;pointer-events:auto!important;touch-action:manipulation;
- cursor:pointer;vertical-align:middle;
+ display:inline-block!important;flex:0 0 92px!important;
+ width:92px!important;min-width:92px!important;max-width:92px!important;
+ height:92px!important;min-height:92px!important;max-height:92px!important;
+ margin:0 2px!important;padding:0!important;border:0!important;border-radius:50%!important;
+ background:url("/image/generated/map-nodes/attack-button.webp") center/contain no-repeat transparent!important;
+ box-shadow:none!important;filter:drop-shadow(0 4px 5px #17262488);
+ transform:none;pointer-events:auto!important;touch-action:manipulation;
+ cursor:pointer;vertical-align:middle;animation:map-attack-in .35s cubic-bezier(.3,1.5,.5,1) both;transition:transform .08s,filter .15s;
 }
 html body button.map-attack-dock[data-map-attack-dock][hidden]{display:none!important}
-html body button.map-attack-dock[data-map-attack-dock]>svg{display:block;width:30px;height:30px;pointer-events:none}
-html body button.map-attack-dock[data-map-attack-dock]:hover{background:#583c78!important}
-html body button.map-attack-dock[data-map-attack-dock]:active{background:#2e2043!important}
-html body button.map-attack-dock[data-map-attack-dock]:focus-visible{outline:3px solid #fff!important;outline-offset:3px}
-html body button.map-attack-dock[data-map-attack-dock][aria-disabled="true"]{opacity:.72}
-@media (max-width:440px){html body button.map-attack-dock[data-map-attack-dock]:not([hidden]){flex-basis:48px!important;width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important}}
+html body button.map-attack-dock[data-map-attack-dock][data-ready="true"]{filter:drop-shadow(0 0 10px #7ff3ff) drop-shadow(0 0 4px #fff) brightness(1.12)}
+html body button.map-attack-dock[data-map-attack-dock]:active{transform:scale(.9)!important;filter:brightness(1.25) drop-shadow(0 2px 3px #17262488)}
+html body button.map-attack-dock[data-map-attack-dock]:focus-visible{outline:3px solid #fff!important;outline-offset:2px}
+@keyframes map-attack-in{from{transform:scale(.3) rotate(-25deg);opacity:0}}
+@media (max-width:760px),(max-height:560px){html body button.map-attack-dock[data-map-attack-dock]:not([hidden]){flex-basis:72px!important;width:72px!important;min-width:72px!important;max-width:72px!important;height:72px!important;min-height:72px!important;max-height:72px!important}}
+@media (prefers-reduced-motion:reduce){html body button.map-attack-dock[data-map-attack-dock]{animation:none!important;transition:none!important}}
 `;
 export function dockMapAttack(button,findHand){
  const doc=button.ownerDocument;
@@ -27,7 +27,7 @@ export function dockMapAttack(button,findHand){
   const sheet=doc.createElement('style');sheet.dataset.mapAttackDockStyle='';sheet.textContent=styles;doc.head.append(sheet);
  }
  button.classList.add('map-attack-dock');button.dataset.mapAttackDock='';
- button.innerHTML=icon;button.title='공격 · 스페이스바';
+ button.title='공격 · 스페이스바';
  return ()=>{
   const hand=findHand();
   if(!hand?.isConnected||!hand.parentElement)return false;
