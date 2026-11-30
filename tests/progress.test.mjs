@@ -54,6 +54,6 @@ test('automatic collection still requires listening and correct science',()=>{
  s.work[9].targetHeard=true;assert.equal(collectReadyEvidence(s,9),true);
  s.work[16]={place:'library',situation:'reading',person:'reader'};assert.equal(collectReadyEvidence(s,16),false);
  s.work[16].heard=true;assert.equal(collectReadyEvidence(s,16),true);
- s.work[17]={solutions:['pad'],before:true,choice:0};assert.equal(collectReadyEvidence(s,17),false);
+ s.work[17]={solutions:['pad'],before:true,reason:'path',choice:0};assert.equal(collectReadyEvidence(s,17),false);
  s.work[17].after=true;s.work[17].afterKey='pad';assert.equal(collectReadyEvidence(s,17),true);
 });

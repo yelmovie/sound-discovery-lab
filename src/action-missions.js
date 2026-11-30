@@ -1,5 +1,5 @@
 // Game progress comes from the same scientific evidence used by lesson validation.
-const missions={parts:['떨림 탐지문','떨리는 부분을 찾아 문을 열어 줘.'],rhythm:['울림 징검다리','울림과 쉼으로 삐오가 건널 길을 이어 줘.'],signal:['신호 배달선','북을 치는 세기를 바꿔 신호를 보내 줘.'],sort:['소리 화물 정거장','작은 소리부터 화물을 배치해 출발시켜 줘.'],melody:['높낮이 잠금문','서로 다른 길이의 자로 소리 암호를 만들어 줘.'],mix:['두 조절 장치','길이와 세기를 따로 조절해 장치를 움직여 줘.'],sensor:['소리 연결 통로','전달 물질에 감지기를 놓아 통로를 이어 줘.'],classify:['전달 길 찾기','소리가 지나온 물질을 찾아 길을 연결해 줘.'],solutions:['조용한 길 만들기','주민의 상황에 맞게 소음을 줄여 줘.'],festival:['모두의 축제','음악·안내·주변 소리를 조절해 축제를 열어 줘.']};
+const missions={parts:['떨림 탐지문','먼저 떨리기 시작한 부분을 찾아 문을 열어 줘.'],rhythm:['울림 징검다리','울림과 쉼으로 삐오가 건널 길을 이어 줘.'],signal:['신호 배달선','북을 치는 세기를 바꿔 신호를 보내 줘.'],sort:['소리 화물 정거장','작은 소리부터 화물을 배치해 출발시켜 줘.'],melody:['높낮이 잠금문','서로 다른 길이의 자로 소리 암호를 만들어 줘.'],mix:['두 조절 장치','길이와 세기를 따로 조절해 장치를 움직여 줘.'],sensor:['소리 연결 통로','전달 물질에 감지기를 놓아 통로를 이어 줘.'],classify:['전달 길 찾기','소리가 지나온 물질을 찾아 길을 연결해 줘.'],solutions:['조용한 길 만들기','주민의 상황에 맞게 소음을 줄여 줘.'],festival:['모두의 축제','음악·안내·주변 소리를 조절해 축제를 열어 줘.']};
 export function missionStatus(id,c={},total=1){const done=Math.min(total,c.proof?.length||0);return {done,total,complete:done===total,ratio:done/total};}
 export function missionScene(id, challenge, total) {
   const mission = missions[id];

@@ -13,7 +13,7 @@ const h={button:(label)=>`<button>${label}</button>`,icon:()=>'',prop:()=>'',too
 test('parts success messages use the right subject particle', () => {
   const w={},messages=[];
   for(const answer of [1,1,0]){runChallenge('parts',w,'listen',{},sound);runChallenge('parts',w,'select',{value:answer},sound);messages.push(w.challenge.message);}
-  assert.deepEqual(messages,['맞아! 팽팽한 줄이 떨려.','맞아! 삼각형 쇠막대가 떨려.','맞아! 두드린 음판이 떨려.']);
+  assert.deepEqual(messages,['맞아! 팽팽한 줄이 먼저 떨리기 시작했어. 나무 몸통은 줄의 떨림을 받아 뒤따라 함께 울려.','맞아! 삼각형 쇠막대가 먼저 떨리기 시작했어.','맞아! 두드린 음판이 먼저 떨리기 시작했어.']);
 });
 
 test('sensor labels write 물속 as one word', () => {
@@ -25,7 +25,9 @@ test('sensor labels write 물속 as one word', () => {
 });
 
 test('stopping the fork answer says the sound stops with the vibration', () => {
-  assert.equal(lessons[legacyIndex(1)].choices[lessons[legacyIndex(1)].answer],'떨림과 함께 소리도 멈췄어.');
+  // 2026-11-30: the answer is the picture recorded after the grab; the sentence stays in the summary.
+  assert.equal(lessons[legacyIndex(1)].choices[lessons[legacyIndex(1)].answer],'잡은 뒤 그림');
+  assert.match(lessons[legacyIndex(1)].summary,/떨림이 멈추면 소리도 멈춰/);
 });
 
 test('wrong answers on pitch and transfer point back to their own evidence', () => {

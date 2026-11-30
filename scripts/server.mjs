@@ -15,7 +15,7 @@ http.createServer(async (req,res) => {
     const route = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = path.resolve(root, '.' + (route === '/' ? '/index.html' : route));
     const relative = path.relative(root, file);
-    if (relative.startsWith('..') || path.isAbsolute(relative) || !/^(index\.html$|sw\.js$|manifest\.webmanifest$|src[\\/]|image[\\/]|media[\\/])/.test(relative)) { res.writeHead(403); res.end('Forbidden'); return; }
+    if (relative.startsWith('..') || path.isAbsolute(relative) || (relative.split(path.sep).join('/') !== 'assets/ui/certificate-wax-seal-20261123.webp' && !/^(index\.html$|sw\.js$|manifest\.webmanifest$|src[\\/]|image[\\/]|media[\\/])/.test(relative))) { res.writeHead(403); res.end('Forbidden'); return; }
     if (!['GET','HEAD'].includes(req.method)) { res.writeHead(405); res.end(); return; }
     const info = await stat(file);
     if (!info.isFile()) throw new Error('Not a file');

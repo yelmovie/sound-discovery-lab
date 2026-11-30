@@ -6,7 +6,7 @@ let disposeNpc;
 import { art, rulerIllustration, badgeArt } from './illustrations.js';
 import { transferSound } from './samples.js';
 import { introFilm, finaleFilm, backgrounds, titleLogo, stages, lessons, instruments, lengths, legacyPitchTarget, media, transferCases, diagnosisFields, solutions, finalTasks, props, achievements, legacyIndex, LESSON_COUNT, stageLessons } from './data.js';
-import { STORAGE_KEY, freshState, readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute, recordEvidence, checkLesson, checkFinal, nextDiagnosisField } from './model.js';
+import { STORAGE_KEY, freshState, readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute, recordEvidence, checkLesson, checkFinal, nextDiagnosisField, reasonFits } from './model.js';
 import { SoundEngine } from './audio.js';
 import { connectRewardCards, rewardSlotsHtml, awardRewardCards, rewardCardHold } from './map-reward-cards.js';
 import { createVoice, voiceFor, voiceCue, voiceLines } from './voice.js';
@@ -272,7 +272,7 @@ function lessonCue(i,w,saved){
  }
  if(l.base===8&&w.heard){const field=nextDiagnosisField(w);if(field)return {text:hintLevels[i]?coach.text:`${field.label}${field.key==='place'?'를':'을'} ${w[field.key]?'다시 살펴보고 ':''}골라 봐.`,target:hintLevels[i]===2?'[data-action="noise-scene"]':`[data-action="diagnostic"][data-field="${field.key}"]`};}
  if(hintLevels[i])return coach;
- if(l.base===0)return {text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'관찰한 물체의 공통점을 골라 봐.',target:coach.target};
+ if(l.base===0)return coach.target.includes('predict')?coach:{text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'관찰한 물체의 공통점을 골라 봐.',target:coach.target};
  if(l.base===2)return coach;
  if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'A와 B를 번갈아 들어 봐.':'더 큰 소리가 난 실험을 골라 봐.',target:coach.target};
  if(l.base===4)return {text:arr(w.lengths).length<2?'길이 손잡이를 움직여 두 소리를 비교해 봐.':'길이가 짧아졌을 때의 소리를 골라 봐.',target:coach.target};
@@ -735,6 +735,8 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a.startsWith('challenge-')){runTrial(i,a.slice(10),b.dataset);finishInteraction(i);return;}
   if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok)feedback={kind:'hint',text:result.message};}
+  if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)])w.predict=Number(b.dataset.choice);
+  if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];lastObject=t.id;playVisualFor(1700);sound.play({frequency:t.frequency,kind:t.id,duration:1.7});}
   if(a==='fork-start'){w.started=true;playVisualFor(4000);sound.play({frequency:520,duration:4,kind:'fork'});}
   if(a==='fork-stop'){if(playingUntil<=Date.now())return;w.stopped=true;playingUntil=0;clearTimeout(liveTimer);sound.stop();}

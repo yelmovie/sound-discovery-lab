@@ -237,7 +237,6 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
  .activity-base-8>.diagnostic{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px}
  .activity-base-8 .diagnostic h3{font-size:16px;margin:0}
  .activity-base-8 .noise-story .concept-story{height:64px}
- .activity-base-8 .noise-story h3{font-size:16px}
  .activity-base-8 .noise-context{font-size:14px;justify-content:center}
  .activity-base-8 .noise-story .eyebrow{font-size:14px}
  .activity-base-8 .diagnostic legend{font-size:16px}
@@ -246,6 +245,13 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
  .activity-base-9>.solution-grid{grid-column:1;grid-row:1/3;grid-template-columns:minmax(0,1fr);gap:6px}
  .activity-base-9>.sample-pair{grid-column:2;grid-row:1;align-self:center;gap:6px}
  .activity-base-9>.answer-group{grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr)}
+ /* Reasoning and the final choice both remain operable after returning to a completed activity. */
+ .activity-base-9:has(>.reason-group){grid-template-rows:minmax(0,1fr) auto auto}
+ .activity-base-9:has(>.reason-group)>.solution-grid{grid-row:1/4}
+ .activity-base-9>.reason-group~.answer-group{grid-row:3}
+ .activity-base-9:has(>.reason-group) .sample-pair .waveform{height:24px}
+ .activity-base-9:has(>.reason-group)>.answer-group{gap:4px;padding:5px 8px}
+
  .activity-base-9 .answer-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .activity-base-9 .answer-question{font-size:16px}
  .activity-base-9 .solution-grid small{font-size:14px;margin-top:2px}
@@ -253,6 +259,8 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
  .activity-base-9 .solution-grid .concept-thumb{width:40px;height:40px}
  .activity-base-9 .solution-grid .concept-tool{padding:5px;grid-template-columns:40px minmax(0,1fr)}
  .activity-base-9 .answer-group .choice{font-size:16px}
+ .activity-base-9 :is(.solution-grid b,.sample-pair .btn,.answer-group .answer-question,.answer-group .choice){font-size:max(16px,calc(14.2px / var(--content-fit)))}
+
 }
 }
 @media(max-width:1100px){
@@ -410,6 +418,7 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
 /* Finished activity (3-second rule, 2026-11-17): the discovery sits large on the board,
    the footer keeps its hint for screen readers and shows only the check mark beside the main button. */
 .experiment-content .saved-discovery{align-self:start;height:auto;min-height:0;display:flex;align-items:center;gap:12px;margin:0;padding:12px 18px;border:2px solid #8bbfa1;border-radius:16px;background:#f0f8ecf2;color:#185d50;font-size:var(--read);font-weight:800;line-height:1.4;word-break:keep-all}
+.experiment-content>.saved-discovery>span{font-size:max(var(--read),calc(14.2px / var(--content-fit)))}
 .saved-discovery-mark{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 12px;border-radius:999px;background:#1c7958;color:#fff;font-size:max(18px,var(--read-small))}
 .saved-discovery-mark .icon{width:22px;height:22px}
 .lesson-saved #coach-hint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -419,7 +428,7 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
 @media(orientation:landscape) and (max-height:450px){.lesson-heading .learning-focus{font-size:16px}}
 /* Short landscape screens keep the board's full height: the finished-activity discovery shows in the heading instead of on the board. */
 .lesson-heading .saved-focus{display:none}
-@media(orientation:landscape) and (max-height:450px){
+@media(orientation:landscape) and (max-height:560px){
  .lesson-heading .saved-focus{display:block}
  .experiment-content>.saved-discovery{display:none}
  .experiment-content.activity-base-challenge:has(>.saved-discovery){grid-template-rows:minmax(0,1fr)}
@@ -436,3 +445,8 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
 .experiment-audio-notice p{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.35}
 @media(prefers-reduced-motion:reduce){.pulse .vibrating-part{animation:none!important}}
 @media(max-width:600px){.experiment-audio-notice{flex-wrap:wrap}.experiment-audio-notice p{flex-basis:100%}}
+
+/* Keep the story clue legible after the fit-to-viewport zoom. */
+@media(min-width:601px),(orientation:landscape){
+ .experiment-content.activity-base-8 :is(.noise-story h3,.diagnostic h3,.diagnostic legend,.diagnostic .choice){font-size:max(var(--read),calc(14.4px / var(--content-fit)))}
+}

@@ -74,7 +74,8 @@ export function mountMapNodes({frame,page,world,state,done,walkTo,fx=()=>{},redu
       node.stars=stars[node.stage];node.done=node.stars[0];
       node.stars.forEach((lit,k)=>{if(lit&&!last[node.stage][k])node.pops[k]=at+k*160;});
       const count=node.stars.filter(Boolean).length;node.el.dataset.stars=String(count);
-      node.el.setAttribute('aria-label',`${node.el.dataset.name} · 별 ${count}개 / 3개${node.locked?' · 잠김':''}`);
+      // Learning (star 1) is read apart from the two map-play stars, so a won fight never sounds like finished study.
+      node.el.setAttribute('aria-label',`${node.el.dataset.name} · 학습 ${node.stars[0]?'복구 완료':'복구 전'} · 지도 놀이 별 ${count-node.stars[0]}개 / 2개${node.locked?' · 잠김':''}`);
     }
     seenStars.set(state,stars);
   }
@@ -104,7 +105,7 @@ export function mountMapNodes({frame,page,world,state,done,walkTo,fx=()=>{},redu
   function paintBase(animate){
     const down=defeatedCount(state.mapHits),fallen=down>=5,calm=reduced();
     gauge.querySelectorAll('[data-bar]').forEach((bar,i)=>{const broken=i>=5-down;if(animate&&!calm&&broken&&!bar.classList.contains('broken'))bar.classList.add('snap');bar.classList.toggle('broken',broken);});
-    gauge.setAttribute('aria-label',fallen?'방해 스피커 본거지가 무너졌어':`방해 스피커 본거지 · 소리 막대 ${5-down}칸 남음`);
+    gauge.setAttribute('aria-label',`${fallen?'방해 스피커 본거지가 무너졌어':`방해 스피커 본거지 · 소리 막대 ${5-down}칸 남음`} · 지도 놀이 기록이야. 학습 증거와는 따로 세.`);
     gauge.classList.toggle('fallen',fallen);
     if(animate&&!calm&&base.dataset.cracks!==String(down)){base.classList.remove('struck');void base.offsetWidth;base.classList.add('struck');}
     base.dataset.cracks=String(down);

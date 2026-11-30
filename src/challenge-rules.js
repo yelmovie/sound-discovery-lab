@@ -1,7 +1,10 @@
 import {media} from './data.js';
 
+// 2026-11-30: the question is where the vibration starts (the part plucked or struck), because a ukulele's body
+// resonates too. `also` names such a part: picking it gets its own hint, and the success line explains it.
 const parts = [
-  {tool:'ukulele',art:'part-guitar',sound:'rubber',name:'우쿨렐레',answers:['나무 몸통 바닥','팽팽한 줄','줄감개 손잡이'],pins:[[73,82],[63,51],[13,16]],answer:1},
+  {tool:'ukulele',art:'part-guitar',sound:'rubber',name:'우쿨렐레',answers:['나무 몸통 바닥','팽팽한 줄','줄감개 손잡이'],pins:[[73,82],[63,51],[13,16]],answer:1,also:0,
+   alsoHint:'몸통도 뒤따라 함께 울려. 그런데 손가락으로 직접 튕긴 곳은 어디였을까? ‘다시 울리기’를 눌러 먼저 움직이는 곳을 봐.',alsoNote:' 나무 몸통은 줄의 떨림을 받아 뒤따라 함께 울려.'},
   {tool:'triangle',art:'part-triangle',sound:'fork',name:'트라이앵글',answers:['매단 끈','삼각형 쇠막대','두드리는 채'],pins:[[42,10],[25,64],[76,60]],answer:1},
   {tool:'xylophone',art:'part-xylophone',sound:'solid',name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
 ];

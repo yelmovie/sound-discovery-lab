@@ -41,7 +41,9 @@ test('all twenty observation plans are finite, finish locally and leave inputs u
 });
 
 test('legacy experiments observe instruments, compare forces and wait for the learner answer',()=>{
- const objects=experimentPlan(0);
+ // 2026-11-30: playback waits for the learner's own prediction and never picks one.
+ assert.deepEqual(experimentPlan(0).map(s=>[s.type,s.nextSelector]),[['end','[data-action="predict"]']]);
+ const objects=experimentPlan(0,{predict:1});
  assert.deepEqual(objects.filter(s=>s.type==='action').map(s=>[s.action,s.data.tool]),[['instrument','rubber'],['instrument','ruler'],['instrument','drum'],['instrument','fork']]);
  assert.equal(objects.at(-1).state,'waiting');
  assert.deepEqual(experimentPlan(1).filter(s=>s.type==='action').map(s=>s.action),['fork-start','fork-stop']);

@@ -1,5 +1,6 @@
 import {art,rulerIllustration} from './illustrations.js';
-import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex} from './data.js';
+import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
+import {reasonFits} from './model.js';
 import {liveWave,rulerKey} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
@@ -8,7 +9,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function answerChoices(i,w,button){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
- const question=lesson.base===4?'짧아질수록 소리의 높낮이는?':lesson.question;
+ const guess=lesson.predict?.choices[w.predict];
+ const question=lesson.base===4?'짧아질수록 소리의 높낮이는?':guess?`내 예측 “${guess}”와 비교해 봐. ${lesson.question}`:lesson.question;
  const labels=lesson.base===4?['높아져.','낮아져.']:lesson.base===9?['독서 방해를 줄일 수 있어.','모든 소리가 완전히 없어져.']:lesson.choices;
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
   <h2 class="answer-question" id="answer-question-${i}">${question}</h2>
@@ -24,29 +26,39 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
   const live=playingUntil>Date.now();
   if(i===0){
    const observed=instruments.find(t=>t.id===lastObject),shown=observed||instruments[0];
+   // Predict first, then ring. A save that already holds an observation (made before this step existed) goes straight on.
+   const predict=lessons[index].predict,guess=predict.choices[w.predict],predicted=Boolean(guess)||arr(w.seen).length>0;
    return `<div class="vibration-workspace observe-workspace">
     <figure class="vibration-art ${live?'pulse':''} ${arr(w.seen).includes(shown.id)?'observed':''}">${toolGraphic(shown.id)}</figure>
     <div class="vibration-controls">
      <div class="experiment-label"><span>관찰 ${arr(w.seen).length} / 4</span></div>
      <div class="instruments" role="group" aria-label="관찰할 악기">${instruments.map(t=>button(
        `${icon(arr(w.seen).includes(t.id)?'check':'play')} <b>${t.name}</b>`,'instrument',
-       `data-tool="${t.id}" aria-pressed="${observed?.id===t.id}"`,`instrument ${arr(w.seen).includes(t.id)?'observed':''}`)).join('')}</div>
-     <div class="observation-window">${observed?`<span>${observed.observation}</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>
+       `data-tool="${t.id}" aria-pressed="${observed?.id===t.id}" ${predicted?'':'disabled'}`,`instrument ${arr(w.seen).includes(t.id)?'observed':''}`)).join('')}</div>
+     ${predicted?`<div class="observation-window">${observed?`<span>${observed.observation}</span>`:guess?`<span>내 예측: ${guess} 울려서 확인해 봐.</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>`
+      :`<section class="predict-group" role="group" aria-labelledby="predict-question"><h2 class="answer-question" id="predict-question">${predict.question}</h2><div class="answer-options">${predict.choices.map((choice,k)=>button(choice,'predict',`data-choice="${k}"`,'choice')).join('')}</div></section>`}
      ${arr(w.seen).length>=2?choiceGroup(index,w):''}
     </div>
    </div>`;
   }
-  if(i===1)return `<div class="vibration-workspace fork-workspace">
+  if(i===1){
+   // Once both pictures are recorded they become the two answers: the learner points at the evidence itself.
+   const both=w.started&&w.stopped;
+   const picture=(k,label,body)=>both?button(`<b>${label}</b>${body}`,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}" aria-label="${lessons[index].choices[k]}"`,`choice evidence-card ${w.choice===k?'selected':''}`):`<div><b>${label}</b>${body}</div>`;
+   return `<div class="vibration-workspace fork-workspace">
    <figure class="vibration-art ${live?'pulse':''}">${toolGraphic('fork')}</figure>
    <div class="vibration-controls">
     ${button(live?`${icon('hand')} 잡아서 멈추기`:`${icon('play')} 소리굽쇠 울리기`,live?'fork-stop':'fork-start','id="fork-control"','btn primary fork-control')}
-    <div class="comparison">
-     <div><b>잡기 전</b>${w.started?wave(.8,5,false,live?4000:0):'<span class="wave-placeholder" aria-label="잡기 전 기록 대기"></span>'}</div>
-     <div><b>잡은 뒤</b>${w.stopped?wave(0,0,true):'<span class="wave-placeholder" aria-label="잡은 뒤 기록 대기"></span>'}</div>
-    </div>
-    ${w.started&&w.stopped?choiceGroup(index,w):''}
+    <section class="${both?'answer-group':''}" role="group" aria-labelledby="answer-question-${index}">
+     <h2 class="answer-question" id="answer-question-${index}" ${both?'':'hidden'}>${lessons[index].question}</h2>
+     <div class="comparison">
+      ${picture(0,'잡기 전',w.started?wave(.8,5,false,live?4000:0):'<span class="wave-placeholder" aria-label="잡기 전 기록 대기"></span>')}
+      ${picture(1,'잡은 뒤',w.stopped?wave(0,0,true):'<span class="wave-placeholder" aria-label="잡은 뒤 기록 대기"></span>')}
+     </div>
+    </section>
    </div>
   </div>`;
+  }
   if(i===2)return `<div class="force-lab"><button class="drum-display strike-pad ${live?'pulse':''}" data-action="hit" data-drag-kind="strike" data-force="${(live&&visualForce)||w.force||1}" aria-label="직접 두드리거나 아래로 쓸어 북 치기">${toolGraphic('drum')}<span class="tool-caption">북 치기</span></button><div class="force-control"><label for="force">치는 세기 <b id="force-value">${['','약하게','보통','세게'][w.force||1]}</b></label><input id="force" type="range" min="1" max="3" step="1" value="${w.force||1}" aria-valuetext="${['','약하게','보통','세게'][w.force||1]}"><div class="range-ticks"><span>약하게</span><span>보통</span><span>세게</span></div><div class="live-scope" id="force-scope">${live?wave((visualForce||w.force||1)/3,5,false,1000):liveWave((w.force||1)/3,5)}</div></div></div><div class="sample-pair">${['a','b'].map(k=>`<section><span class="sample-letter">${k.toUpperCase()}</span>${w[k]?wave(w[k]/3,5):'<div class="empty-wave">아직 기록이 없어</div>'}<p>${w[k]?['','약하게','보통','세게'][w[k]]:''}</p>${w[k]?button(`${k.toUpperCase()} 바꾸기`,'capture',`data-slot="${k}"`,'btn quiet'):''}</section>`).join('')}</div>`;
   if(i===3){
    const pair=state.evidence[legacyIndex(2)]?.observation;
@@ -106,7 +118,10 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
     <section>${heardAfter?wave(tools.includes('time')?0:noiseLevel(w),7,tools.includes('time')):''}
      ${button(`${icon(heardAfter?'check':'play')} 적용 후 듣기`,'noise-after',tools.length?'':'disabled','btn secondary')}
     </section>
-   </div>${w.before&&heardAfter?choiceGroup(index,w):''}`;
+   </div>${w.before&&heardAfter?`<section class="answer-group reason-group" role="group" aria-labelledby="reason-question">
+    <h2 class="answer-question" id="reason-question">소리가 줄어든 까닭은? 네가 한 일에서 골라 봐.</h2>
+    <div class="answer-options">${noiseReasons.map(r=>button(r.label,'reason',`data-reason="${r.id}" aria-pressed="${w.reason===r.id}"`,`choice ${w.reason===r.id?'selected':''}`)).join('')}</div>
+   </section>${reasonFits(w)?choiceGroup(index,w):''}`:''}`;
   }
   return '';
 }

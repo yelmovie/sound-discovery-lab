@@ -4,7 +4,7 @@ import { freshState, normalize, readState, writeState, canLesson, canRoute, chec
 import { lessons, legacyIndex, LESSON_COUNT, finalTasks, stageLessons } from '../src/data.js';
 import { runChallenge, checkChallenge, challengeRoundCount } from '../src/challenges.js';
 
-const oldWork=[{seen:['rubber','fork'],choice:0},{started:true,stopped:true,choice:1},{a:1,b:3},{heardA:true,heardB:true,pairKey:'1,3',choice:1},{lengths:[18,6],choice:0},{targetHeard:true,pattern:[18,6,12]},{media:['air','water','solid'],choice:1},{verified:{0:'air',1:'water',2:'solid'}},{heard:true,place:'library',situation:'reading',person:'reader'},{solutions:['pad'],before:true,after:true,afterKey:'pad',choice:0}];
+const oldWork=[{seen:['rubber','fork'],choice:0},{started:true,stopped:true,choice:1},{a:1,b:3},{heardA:true,heardB:true,pairKey:'1,3',choice:1},{lengths:[18,6],choice:0},{targetHeard:true,pattern:[18,6,12]},{media:['air','water','solid'],choice:1},{verified:{0:'air',1:'water',2:'solid'}},{heard:true,place:'library',situation:'reading',person:'reader'},{solutions:['pad'],before:true,after:true,afterKey:'pad',reason:'path',choice:0}];
 const sound={play(){},sequence(){},stop(){}};
 const correctFinal=()=>Object.fromEntries(finalTasks.map((t,i)=>[i,t.answer]));
 function complete(s,i,work){s.work[i]=structuredClone(work);assert.equal(recordEvidence(s,i).ok,true,'activity '+(i+1)+': '+lessons[i].title);}
@@ -64,7 +64,8 @@ test('length, melody and transfer require meaningful experiment evidence',()=>{
 test('noise comparison requires diagnosis and fresh hearing for the selected solution',()=>{
   const s=freshState(),a=legacyIndex(8),b=legacyIndex(9);s.work[b]=structuredClone(oldWork[9]);assert.equal(checkLesson(s,b).ok,false);
   complete(s,a,oldWork[8]);assert.equal(checkLesson(s,b).ok,true);s.work[b].solutions=['time'];assert.equal(checkLesson(s,b).ok,false);
-  s.work[b].afterKey='time';assert.equal(checkLesson(s,b).ok,true);s.work[b].choice=1;assert.equal(checkLesson(s,b).ok,false);
+  s.work[b].afterKey='time';assert.equal(checkLesson(s,b).ok,false,'the pad reason does not explain a time change');
+  s.work[b].reason='source';assert.equal(checkLesson(s,b).ok,true);s.work[b].choice=1;assert.equal(checkLesson(s,b).ok,false);
 });
 test('diagnosis retry points to each incorrect field after all choices are made',()=>{
   const correct={heard:true,place:'library',situation:'reading',person:'reader'};

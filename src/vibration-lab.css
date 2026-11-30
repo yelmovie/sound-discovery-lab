@@ -35,6 +35,10 @@
 .vibration-controls :is(.observation-window,.comparison) .waveform{height:clamp(32px,10cqh,76px)}
 .vibration-controls .comparison{margin:0}
 .vibration-controls .comparison>div{display:grid;gap:4px;align-content:start}
+/* 2026-11-30: the two recorded pictures are the answer buttons; the prediction sits where the observation appears. */
+.vibration-controls .comparison>.evidence-card{display:grid;gap:4px;align-content:start;min-width:0;padding:10px;text-align:center}
+.vibration-controls .comparison>.evidence-card .waveform{display:block;width:100%}
+.vibration-controls .predict-group .answer-question{margin:0 0 6px}
 .fork-workspace{--fork-ring-time:4s}
 .part-stage{position:relative;width:min(100cqw,150cqh);aspect-ratio:3/2}
 .part-stage>.part-art{width:100%;height:100%;object-fit:contain}
@@ -137,6 +141,16 @@
  .observe-workspace .answer-options{grid-template-columns:repeat(2,minmax(0,1fr))}
  .vibration-controls .answer-group .choice{padding:4px 8px}
  .vibration-controls .signal-trace{height:28px}
+}
+
+/* Keep the instrument row out of the observation and answer areas on short landscape screens. */
+@container experiment (min-width:680px) and (max-height:405px){
+ .observe-workspace .vibration-controls .instruments{
+  grid-template-columns:repeat(4,minmax(0,1fr));flex:0 0 auto;min-height:44px
+ }
+ .observe-workspace .vibration-controls .instrument{height:auto;min-height:44px}
+ .observe-workspace .vibration-controls .answer-group{padding:5px 6px;gap:4px}
+ .observe-workspace .vibration-controls .answer-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 }
 
 @container experiment (max-height:250px){

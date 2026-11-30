@@ -1,5 +1,5 @@
 import {normalizeMapHits} from './map-encounters.js';
-import { lessons, legacyLessons, legacyIndex, LESSON_COUNT, stageLessons, finalTasks, transferCases, diagnosisFields, legacyPitchTarget } from './data.js';
+import { lessons, legacyLessons, legacyIndex, LESSON_COUNT, stageLessons, finalTasks, transferCases, diagnosisFields, legacyPitchTarget, noiseReasons } from './data.js';
 import { cleanChallenge, checkChallenge } from './challenge-rules.js';
 export const STORAGE_KEY = 'ullim-city-v1';
 export const freshState = () => ({version:2,work:{},restoration:{},evidence:{},mapHits:{},settings:{muted:false,admin:false,allowAutoplay:false,bgm:true,sfx:true,experiments:true,voice:true,bgmVolume:25,sfxVolume:100},lastRoute:'home',resumeLesson:null,finalAnswers:{},restored:false,completedAt:null,previousCompletion:null});
@@ -8,9 +8,9 @@ function cleanWork(raw) {
   if (!object(raw)) return {};
   const result={};
   for(const key of ['started','stopped','heardA','heardB','targetHeard','heard','before','after']) result[key]=raw[key]===true;
-  for(const key of ['choice','force','a','b','length','currentCase']) if(Number.isInteger(raw[key]))result[key]=raw[key];
+  for(const key of ['choice','force','a','b','length','currentCase','predict']) if(Number.isInteger(raw[key]))result[key]=raw[key];
   for(const [key,allowed] of Object.entries({seen:['rubber','ruler','drum','fork'],lengths:[6,12,18],pattern:[6,12,18],media:['air','water','solid'],solutions:['pad','volume','time']})) result[key]=Array.isArray(raw[key])?raw[key].filter(x=>allowed.includes(x)).slice(0,key==='pattern'?3:10):[];
-  for(const key of ['caseChoice','place','situation','person','afterKey','pairKey']) if(typeof raw[key]==='string')result[key]=raw[key].slice(0,80);
+  for(const key of ['caseChoice','place','situation','person','afterKey','pairKey','reason']) if(typeof raw[key]==='string')result[key]=raw[key].slice(0,80);
   result.verified={};for(let k=0;k<3;k++)if(['air','water','solid'].includes(raw.verified?.[k]))result.verified[k]=raw.verified[k];
   result.challenge=cleanChallenge(raw.challenge);
   return result;
@@ -37,7 +37,8 @@ export function normalize(raw) {
       const trial={...base,work:{...base.work,[i]:observation}};
       // A saved comparison retains the precise original pair even after a later re-experiment.
       if(lessons[i].base===3 && object(e.observation.pair))trial.evidence={...base.evidence,[legacyIndex(2)]:{observation:cleanWork(e.observation.pair)}};
-      if(checkLesson(trial,i).ok){
+      // stored=true: evidence earned before a later-added step (the noise reason, 2026-11-30) stays earned.
+      if(checkLesson(trial,i,true).ok){
         if(lessons[i].base===3)observation.pair=structuredClone(trial.evidence[legacyIndex(2)].observation);
         if(lessons[i].base===9)observation.diagnosis=structuredClone(base.evidence[legacyIndex(8)].observation);
         base.evidence[i]={summary:lessons[i].summary,observation,at:typeof e.at==='string'?e.at:''};
@@ -106,7 +107,8 @@ const list = x => Array.isArray(x) ? x : [];
 export function nextDiagnosisField(work={}) {
   return diagnosisFields.find(field=>!work[field.key]) || diagnosisFields.find(field=>work[field.key]!==field.answer);
 }
-export function checkLesson(s,i) {
+export const reasonFits = w => noiseReasons.some(r=>r.id===w?.reason&&r.tools.some(t=>list(w.solutions).includes(t)));
+export function checkLesson(s,i,stored=false) {
   const w=s.work[i]||{};
   if(!lessons[i])return fail('올바른 실험을 선택해 줘.');
   if(lessons[i].challenge)return checkChallenge(lessons[i].challenge,w.challenge)?{ok:true,message:lessons[i].summary}:fail('의뢰가 아직 남았어. 손잡이를 조절하고 한 번 더 들어 보자.');
@@ -138,6 +140,7 @@ export function checkLesson(s,i) {
     if (!s.evidence[legacyIndex(8)]) return fail('먼저 소음 관리센터에서 현장을 진단해 줘.');
     if (!list(w.solutions).some(x=>['pad','volume','time'].includes(x))) return fail('진단에 맞는 해결책을 하나 이상 적용해 줘.');
     if (!(w.before && w.after) || w.afterKey!==list(w.solutions).slice().sort().join(',')) return fail('현재 해결책의 적용 전과 적용 후 소리를 모두 들어 봐.');
+    if (!stored && !reasonFits(w)) return fail(w.reason?'그 까닭은 네가 쓴 도구와 맞지 않아. 적용한 도구를 보고 적용 후 소리를 다시 들어 봐.':'소리가 줄어든 까닭을 네가 한 일에서 하나 골라 줘.');
   }
   if (legacyLessons[i]?.answer!==undefined && w.choice!==legacyLessons[i].answer) return fail(wrongChoice[i] || '관찰한 떨림과 소리를 다시 떠올려 봐. 선택을 바꾸고 다시 확인할 수 있어.');
   return {ok:true,message:current.summary};

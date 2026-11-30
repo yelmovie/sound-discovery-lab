@@ -61,8 +61,11 @@ export const stages = [
   {name:'소음 관리센터', short:'배려', color:'#ffa0a9', icon:'leaf', x:188,y:280, mission:'모두가 편안한 도서관을 만들어 줘.', reward:'상황에 맞게 소리를 다루는 힘', standards:['4과07-03'], objective:'불편한 소리를 줄이는 방법을 찾아 상황에 맞게 실천하고 필요한 소리는 살린다.', review:CURRICULUM_REVIEW, restored:'책 읽는 친구들이 편안해졌어!'}
 ];
 export const legacyLessons = [
-  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','물체의 색이 바뀌어.'], answer:0, summary:'소리가 나는 물체는 떨려.'},
-  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'떨림을 멈췄더니 소리는?', choices:['계속 같은 크기로 났어.','떨림과 함께 소리도 멈췄어.'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
+  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','북처럼 큰 물체만 떨려.'], answer:0, summary:'소리가 나는 물체는 떨려.',
+   // 2026-11-30: a prediction comes before the first ring. It has no right answer and is never graded.
+   predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.']}},
+  // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
+  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
   {title:'나만의 소리 실험 A와 B',task:'같은 북을 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 물체를 세게 치면 더 큰 소리가 나.'},
   {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],summary:'내 실험을 비교해 치는 세기와 소리 크기의 관계를 확인했어.'},
   {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.'},
@@ -100,6 +103,12 @@ export const solutions = [
   {id:'volume',label:'더 작은 세기로',detail:'북을 살살 쳐 소리 크기를 줄여.'},
   {id:'time',label:'연습 시간 바꾸기',detail:'독서 시간이 끝난 뒤에 연습해.'}
 ];
+// 2026-11-30: the learner says in plain words which of two observations made the noise smaller. A reason counts
+// only when one of its tools is among the solutions the learner really applied.
+export const noiseReasons = [
+  {id:'source',label:'북이 덜 떨리거나 쉬어서 소리가 작아졌어.',tools:['volume','time']},
+  {id:'path',label:'패드가 바닥으로 건너가는 떨림을 줄였어.',tools:['pad']}
+];
 export const finalTasks = [
   {q:'공연의 북에서 소리가 나려면?',options:['북의 막이 떨려야 해.','북을 밝게 비추면 돼.'],answer:0,hint:'북을 친 뒤 관찰한 부분과, 손으로 잡아 멈췄을 때를 떠올려 봐.'},
   {q:'같은 북으로 더 큰 시작 신호를 내려면?',options:['더 살살 두드려.','더 세게 두드려.'],answer:1,hint:'같은 북으로 기록한 A와 B에서 치는 세기와 떨림의 폭을 비교해 봐.'},
@@ -111,7 +120,7 @@ export const finalTasks = [
 // Stable source IDs keep the original ten observations readable after the upgrade.
 export const legacyIndex = n => Math.floor(n / 2) * 4 + n % 2;
 const newLessons = [
-  {challenge:'parts', title:'어디가 떨리고 있을까?', task:'처음 보는 악기를 울려 보고, 실제로 떨리는 부분을 찾아 줘.', goal:'새 악기 세 개에서 떨리는 부분 찾기', summary:'우쿨렐레의 줄, 트라이앵글의 쇠막대, 실로폰의 음판처럼 소리가 나는 부분은 떨려.'},
+  {challenge:'parts', title:'어디가 먼저 떨리기 시작할까?', task:'처음 보는 악기를 직접 튕기거나 두드려 보고, 먼저 떨리기 시작한 부분을 찾아 줘.', goal:'새 악기 세 개에서 먼저 떨리기 시작한 부분 찾기', summary:'우쿨렐레의 줄, 트라이앵글의 쇠막대, 실로폰의 음판처럼 직접 튕기거나 두드린 부분이 먼저 떨리기 시작해. 몸통은 그 떨림을 받아 함께 울려.'},
   {challenge:'rhythm', title:'울림새의 리듬 의뢰', task:'물체를 울리고 멈추며 울림새의 신호를 만들어 줘.', goal:'소리와 쉼을 섞은 신호 두 개 만들기', summary:'물체를 울리면 소리가 나고, 떨림을 멈추면 소리도 멈춰.'},
   {challenge:'signal', title:'딱 알맞은 신호를 보내 줘', task:'같은 북을 치는 세기를 바꿔 요청한 크기의 신호를 보내 줘.', goal:'다른 크기의 신호 세 개 만들기', summary:'같은 북의 소리 크기를 치는 세기로 조절했어.'},
   {challenge:'sort', title:'소리 배달 상자를 정리해 줘', task:'상자를 모두 들어 보고 작은 소리부터 차례대로 놓아 줘.', goal:'두 묶음의 소리를 크기 순서로 정렬하기', summary:'소리의 높낮이를 같게 두고 소리의 크기만 비교했어.'},
@@ -125,7 +134,7 @@ const newLessons = [
 const learningFocus = [
   ['소리가 날 때 물체의 어느 곳이 떨릴까?', '소리가 나는 물체에는 떨림이 있어.'],
   ['떨림을 멈추면 소리도 달라질까?', '떨림을 멈추면 그 물체의 소리도 멈춰.'],
-  ['처음 보는 악기는 어느 부분이 떨릴까?', '줄, 쇠막대, 음판처럼 소리가 나는 부분이 떨려.'],
+  ['직접 튕기거나 두드리면 어느 부분이 먼저 떨리기 시작할까?', '직접 튕기거나 두드린 줄, 쇠막대, 음판이 먼저 떨리기 시작해.'],
   ['울림과 쉼을 어떻게 만들 수 있을까?', '떨림을 시작하고 멈추며 신호를 만들었어.'],
   ['같은 북을 치는 세기만 바꾸면 어떨까?', '같은 북을 세게 치면 더 큰 소리가 나.'],
   ['세게 친 북과 살살 친 북은 어떻게 다를까?', '치는 세기를 바꿔 소리 크기를 비교했어.'],

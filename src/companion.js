@@ -35,6 +35,7 @@ export function coachFor(state,index,level=0,saved){
  const oneStep=[1,2,7,9,17,18].includes(index);
  let text=hints[hintOrder[index]][Math.min(oneStep?1:2,Math.max(0,level))],target='';
  if(ready)return {text:(saved??Boolean(state.evidence[index]))?'증거가 노트에 담겼어! 다음 활동으로 가자.':'발견을 다 모았어! 증거를 확인하고 다음으로 가자.',target:(saved??Boolean(state.evidence[index]))?'[data-action="continue"]':'[data-action="submit"]',ready};
+ if(l.base===0&&!(w.seen||[]).length&&!l.predict.choices[w.predict])return {text:'울리기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어.',target:'[data-action="predict"]',ready};
  if(l.base===0){const next=instruments.find(t=>!(w.seen||[]).includes(t.id));target=(w.seen||[]).length<2&&next?`[data-tool="${next.id}"]`:level===2?'[data-action="instrument"]':'.answer-group .choice';}
  if(l.base===1)target=!w.started||!w.stopped?'[data-action="fork-start"]':'.answer-group .choice';
  if(l.base===2){
@@ -72,7 +73,7 @@ export function coachFor(state,index,level=0,saved){
    if(level===0)text=adjustment.text;
    if(l.challenge==='mix'&&level===2)target='[data-action="challenge-check"]';
   }
-  if(l.challenge==='parts'&&level===0)text=c.heard?'그림을 보고 떨리는 부분을 골라 봐.':'‘울려 보기’를 눌러 그림과 소리를 살펴봐.';
+  if(l.challenge==='parts'&&level===0)text=c.heard?'직접 튕기거나 두드렸을 때 먼저 떨리기 시작한 부분을 골라 봐.':'‘울려 보기’를 눌러 그림과 소리를 살펴봐.';
   if(l.challenge==='melody'&&!c.heard)text='목표 듣기를 눌러. 음마다 높이가 어떻게 바뀌는지 들어 봐.';
   if(l.challenge==='solutions'&&level===0)text='현장 그림을 보고 알맞은 도구를 눌러 봐. 적용 전과 후 소리가 이어서 나와.';
  }
@@ -80,5 +81,6 @@ export function coachFor(state,index,level=0,saved){
  if(level===0&&l.base===0&&(w.seen||[]).length>=2)text='관찰한 물체의 공통점을 아래에서 골라 봐.';
  if(l.base===5&&!w.targetHeard&&level===0)text='목표 신호 듣기를 눌러. 음마다 높이가 어떻게 바뀌는지 들어 봐.';
  if(l.base===9&&!(w.solutions||[]).length&&level===0)text=w.before?'해결 방법 하나를 고르고 적용 후 듣기를 눌러 봐.':'적용 전 듣기를 눌러 지금 들리는 소리를 기억해 봐.';
+ if(l.base===9&&level===0&&w.before&&w.after&&(w.solutions||[]).length)text=w.reason?'바꾼 뒤 독서 시간이 어떻게 됐는지 골라 봐.':'소리가 줄어든 까닭을 네가 한 일에서 골라 봐.';
  return {text,target,ready};
 }

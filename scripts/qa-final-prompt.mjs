@@ -51,6 +51,9 @@ let failure=null;
 try{
  // The settings are deliberately changed through the UI. Instrument observation is still unscored until the science answer.
  let {context,page}=await open('parts');await start(page);
+ // 2026-11-30: no object rings before the learner's own prediction.
+ assert.equal(await page.locator('[data-action="instrument"]:disabled').count(),instruments.length);
+ await page.locator('[data-action="predict"][data-choice="1"]').click();
  for(const instrument of instruments){
   await page.locator(`[data-action="instrument"][data-tool="${instrument.id}"]`).click();
   assert.match(await page.locator('.observation-window').textContent(),new RegExp(instrument.observation));

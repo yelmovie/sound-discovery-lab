@@ -6,7 +6,7 @@ const evidenceFields = [
   ['seen','choice'], ['started','stopped','choice'], ['a','b'],
   ['heardA','heardB','pairKey','choice'], ['lengths','choice'], ['targetHeard','pattern'],
   ['media','choice'], ['verified'], ['heard','place','situation','person'],
-  ['solutions','before','after','afterKey','choice']
+  ['solutions','before','after','afterKey','reason','choice']
 ];
 function snapshot(value) {
   if (Array.isArray(value)) return value.map(snapshot);

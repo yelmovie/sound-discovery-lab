@@ -14,6 +14,10 @@ const subject = word => (word.charCodeAt(word.length-1)-0xac00)%28 ? '이' : '�
 const inside = m => m.id==='water' ? '물속' : `${m.label} 속`;
 const forceName = n => ['','작게','보통 크기로','크게'][n];
 const pitchName = n => lengths.find(x=>x.value===n)?.pitch || '낮음';
+const strength = ['','약하게','보통','세게'];
+const ripples = length => length===6?9:length===12?6:3;
+// The same ruler heard twice with one thing changed: 'pitch' keeps the force and swaps the length, 'force' keeps the length.
+const comparePair = (kind,c) => kind==='pitch'?[[18,c.force||1],[6,c.force||1]]:kind==='force'?[[c.length||18,1],[c.length||18,3]]:null;
 function resetRound(c){const proof=c.proof||[];for(const k of Object.keys(c))delete c[k];c.proof=proof;}
 function award(id,c,proof,message){c.proof=[...(c.proof||[]),proof];resetRound(c);c.message=message;c.kind='success';return true;}
 
@@ -47,7 +51,7 @@ export function challengeView(id,w,h) {
      <figcaption>${p.name}</figcaption>
     </figure><div class="vibration-controls">
      ${control(`${icon('play')} ${c.heard?'다시 울리기':'울려 보기'}`,'listen',`aria-label="${p.name} ${c.heard?'다시 울리기':'울려 보기'}"`,'btn primary')}
-     ${c.heard?`<div class="labelled-choices" role="group" aria-label="떨리는 부분 고르기">
+     ${c.heard?`<div class="labelled-choices" role="group" aria-label="직접 튕기거나 두드려 먼저 떨리기 시작한 부분 고르기">
       ${p.answers.map((x,n)=>choose(`<span class="answer-marker">${n+1}</span>${x}`,n,c.selected)).join('')}
      </div>`:''}
     </div>`;
@@ -86,7 +90,10 @@ export function challengeView(id,w,h) {
         `data-value="${length.value}" data-drag-kind="note" aria-label="${length.value} 센티미터 자" ${c.heard?'':'disabled'}`,'length-card key')).join('')}
     </div>`;
   }else if(id==='mix'){
-    const t=mixes[k];body=`<div class="request-card sound-order"><h2><span>높낮이 <b>${pitchName(t.length)}</b></span><span>크기 <b>${forceName(t.force)}</b></span></h2></div><div class="mix-preview"><div class="mix-device">${rulerKey(c.length||18)}</div><div class="live-scope challenge-live-wave">${liveWave((c.force||1)/3,c.length===6?9:c.length===12?6:3)}</div></div><div class="mixer-controls slider-mixer"><section class="mixer-channel pitch-channel" role="group" aria-label="높낮이 조절"><h3 class="mixer-title">길이 <output data-param-output="length">${c.length||18} cm</output></h3><input id="mix-length" type="range" min="6" max="18" step="6" value="${c.length||18}" data-challenge-param="length" aria-label="떨리는 길이"><div class="range-ticks"><span>짧게</span><span>길게</span></div></section><section class="mixer-channel volume-channel" role="group" aria-label="소리 크기 조절"><h3 class="mixer-title">세기 <output data-param-output="force">${['','약하게','보통','세게'][c.force||1]}</output></h3><input id="mix-force" type="range" min="1" max="3" value="${c.force||1}" data-challenge-param="force" aria-label="튕기는 세기"><div class="range-ticks"><span>약하게</span><span>세게</span></div></section></div>${control(`${icon('play')} 연주하기`,'check','','btn primary')}`;
+    const t=mixes[k],pair=comparePair(c.compare,c);body=`<div class="request-card sound-order"><h2><span>높낮이 <b>${pitchName(t.length)}</b></span><span>크기 <b>${forceName(t.force)}</b></span></h2></div><div class="mix-preview"><div class="mix-device">${rulerKey(c.length||18)}</div>${pair
+      // A still picture of what was just heard, for a room where the sound cannot be heard. It never moves or blinks.
+      ?`<div class="mix-compare" role="img" aria-label="${pair.map(([length,force])=>`${length} 센티미터를 ${strength[force]}`).join(', 그다음 ')} 튕긴 떨림 그림">${pair.map(([length,force])=>`<figure>${wave(force/3,ripples(length))}<figcaption>${length} cm · ${strength[force]}</figcaption></figure>`).join('')}</div>`
+      :`<div class="live-scope challenge-live-wave">${liveWave((c.force||1)/3,ripples(c.length))}</div>`}</div><div class="mixer-controls slider-mixer"><section class="mixer-channel pitch-channel" role="group" aria-label="높낮이 조절"><h3 class="mixer-title">길이 <output data-param-output="length">${c.length||18} cm</output></h3><input id="mix-length" type="range" min="6" max="18" step="6" value="${c.length||18}" data-challenge-param="length" aria-label="떨리는 길이"><div class="range-ticks"><span>짧게</span><span>길게</span></div></section><section class="mixer-channel volume-channel" role="group" aria-label="소리 크기 조절"><h3 class="mixer-title">세기 <output data-param-output="force">${['','약하게','보통','세게'][c.force||1]}</output></h3><input id="mix-force" type="range" min="1" max="3" value="${c.force||1}" data-challenge-param="force" aria-label="튕기는 세기"><div class="range-ticks"><span>약하게</span><span>세게</span></div></section></div><div class="mix-compare-actions" role="group" aria-label="같은 자로 한 가지만 바꿔 다시 듣기">${control(`${icon('play')} 길이만 바꿔 듣기`,'compare',`data-value="pitch" aria-pressed="${c.compare==='pitch'}" aria-label="세기는 그대로, 길이만 바꿔 듣기"`,'btn quiet')}${control(`${icon('play')} 세기만 바꿔 듣기`,'compare',`data-value="force" aria-pressed="${c.compare==='force'}" aria-label="길이는 그대로, 세기만 바꿔 듣기"`,'btn quiet')}</div>${control(`${icon('play')} 연주하기`,'check','','btn primary')}`;
   }else if(id==='sensor'){
     const m=sensorScenes[k];body=`<div class="scene-question"><figure class="scene-figure">${art(m.art,m.text,'scene-art')}</figure><div class="scene-copy"><h2>${m.title}</h2><p>${m.text}</p><button class="sensor-grip" data-drag-kind="sensor" aria-label="감지기 잡아 옮기기">${prop('receiver','옮길 감지기')}</button></div></div><div class="sensor-zones medium-drop">${media.map(x=>control(`${icon(x.id)}<b>${x.label}</b><span class="sensor-indicator">${c.zone===x.id?prop('receiver','놓은 감지기'):'＋'}</span>`,'zone',`data-value="${x.id}" data-drop-kind="sensor" aria-pressed="${c.zone===x.id}"`,`sensor-zone ${x.id} ${c.zone===x.id?'selected':''}`)).join('')}</div>`;
   }else if(id==='classify'){
@@ -138,9 +145,9 @@ export function runChallenge(id,w,action,data={},sound) {
     const p=parts[k];
     if(action==='listen'){c.heard=true;sound.play({frequency:p.sound==='fork'?520:230,kind:p.sound,level:.5});return;}
     if(action!=='select'||!Number.isInteger(n)||!p.answers[n])return;
-    if(!c.heard)return wrong('먼저 ‘울려 보기’를 눌러 떨리는 곳을 관찰해 봐.');
+    if(!c.heard)return wrong('먼저 ‘울려 보기’를 눌러 어디가 먼저 떨리기 시작하는지 관찰해 봐.');
     c.selected=n;
-    return n===p.answer?finish(`맞아! ${p.answers[p.answer]}${subject(p.answers[p.answer])} 떨려.`):wrong('‘다시 울리기’를 눌러. 고른 부분과 다른 부분이 어떻게 움직이는지 비교해 봐.');
+    return n===p.answer?finish(`맞아! ${p.answers[p.answer]}${subject(p.answers[p.answer])} 먼저 떨리기 시작했어.${p.alsoNote||''}`):wrong(n===p.also?p.alsoHint:'‘다시 울리기’를 눌러. 직접 튕기거나 두드린 곳이 어디인지, 어디가 먼저 움직이는지 비교해 봐.');
   }
   if(id==='rhythm'){
     if(!['ring','rest'].includes(action))return;
@@ -197,6 +204,13 @@ export function runChallenge(id,w,action,data={},sound) {
   }
 
   if(id==='mix'){
+    // Listening again never answers the request: no proof, no change to the two sliders.
+    if(action==='compare'){
+      const pair=comparePair(v,c);if(!pair)return;
+      c.compare=v;sound.sequence(pair.map(([length,force])=>({frequency:lengths.find(l=>l.value===length).frequency,level:force/3})));
+      c.message=v==='pitch'?'세기는 그대로 두고 긴 자, 짧은 자를 차례로 들었어. 무엇이 달라졌어?':'길이는 그대로 두고 약하게, 세게 차례로 들었어. 무엇이 달라졌어?';return;
+    }
+    delete c.compare;
     if(action==='length'){if([6,12,18].includes(n))c.length=n;return;}
     if(action==='force'){if([1,2,3].includes(n))c.force=n;return;}
     if(action!=='check')return;

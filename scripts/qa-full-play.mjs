@@ -122,6 +122,8 @@ async function playLesson(i){
    await roundWait(i,k+1);await record(`lesson-${i}-round-${k}-awarded`,{shot:k===plans[id].length-1});
   }
  }else{
+  // 2026-11-30: the first observation opens with the learner's own prediction; playback waits for it.
+  if(i===0&&await page.locator('[data-action="predict"]').count())await action('predict','[data-choice="1"]');
   await autoplay(i,`lesson-${i}-auto`);
   if(i===0){await choices(i,1);assert.equal(Boolean((await saved()).evidence?.[i]),false);await choices(i,0);}
   if(i===1)await choices(i,1);
@@ -134,7 +136,7 @@ async function playLesson(i){
   if(i===12)await choices(i,1);
   if(i===13){for(let k=0;k<3;k++){await page.waitForTimeout(560);await action('case-choice',`[data-medium="${['air','water','solid'][k]}"]`);const text=await page.locator('#coach-hint').textContent();if(/물를/.test(text)){issues.push({severity:'copy',label:'lesson13 water grammar',text,lastAction});console.log('COPY '+JSON.stringify({lesson:i,text}));}await record(`lesson-${i}-case-${k}`);}}
   if(i===16){await action('diagnostic','[data-field="place"][data-value="library"]');await record('diagnosis-place');await action('diagnostic','[data-field="situation"][data-value="reading"]');await record('diagnosis-situation');await action('diagnostic','[data-field="person"][data-value="drummer"]');await record('diagnosis-wrong-person',{shot:true});const hint=await page.locator('#coach-hint').textContent();const target=await page.locator('.next-target,.next-choice-group').evaluateAll(es=>es.map(e=>({text:e.textContent,person:Boolean(e.matches('[data-field="person"]')||e.querySelector('[data-field="person"]'))})));assert.ok(target.some(e=>e.person)||/다시|틀|불편한 사람|영향/.test(hint),`Wrong person received unrelated cue: ${JSON.stringify({hint,target})}`);await action('diagnostic','[data-field="person"][data-value="reader"]');}
-  if(i===17){await action('solution','[data-solution="pad"]');await record('lesson-17-pad');await action('noise-after');await choices(i,0);}
+  if(i===17){await action('solution','[data-solution="pad"]');await record('lesson-17-pad');await action('noise-after');await action('reason','[data-reason="source"]');assert.equal(Boolean((await saved()).evidence?.[i]),false,'a reason for an unused tool does not pass');await action('reason','[data-reason="path"]');await choices(i,0);}
  }
  await evidence(i);
 }
