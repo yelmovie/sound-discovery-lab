@@ -4,7 +4,7 @@ import { transferSound } from './samples.js';
 import { lengths, media } from './data.js';
 import { liveWave, rulerKey } from './manipulations.js';
 
-import {sensorScenes,parts,rhythms,signals,sortOrders,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge} from './challenge-rules.js';
+import {sensorScenes,parts,rhythms,signals,sortOrders,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
 import {alignProof} from './challenge-rules.js';
 
@@ -18,8 +18,32 @@ const strength = ['','약하게','보통','세게'];
 const ripples = length => length===6?9:length===12?6:3;
 // The same ruler heard twice with one thing changed: 'pitch' keeps the force and swaps the length, 'force' keeps the length.
 const comparePair = (kind,c) => kind==='pitch'?[[18,c.force||1],[6,c.force||1]]:kind==='force'?[[c.length||18,1],[c.length||18,3]]:null;
-function resetRound(c){const proof=c.proof||[];for(const k of Object.keys(c))delete c[k];c.proof=proof;}
+// Round feedback that is never saved (2026-12-01): misses, options already tried, the friend's reaction, the round
+// just solved. It lives beside the saved object, so the stored fields stay exactly as before.
+const transient=new WeakMap();
+const fleeting=c=>{let t=transient.get(c);if(!t)transient.set(c,t={});return t;};
+/** Misses so far in the open round (0 after a reload or a new round). */
+export const challengeMisses=c=>transient.get(c)?.miss||0;
+function resetRound(c){transient.delete(c);const proof=c.proof||[];for(const k of Object.keys(c))delete c[k];c.proof=proof;}
 function award(id,c,proof,message){c.proof=[...(c.proof||[]),proof];resetRound(c);c.message=message;c.kind='success';return true;}
+
+const strengthArt=n=>`<img class="strength-art" src="/image/generated/activity/strength-${n}.webp" alt="" draggable="false">`;
+// What the learner did in each round, shown again when the request is finished (pictures already in the app).
+function recap(id,{beat,prop}){
+  const medium=m=>media.find(x=>x.id===m).label,pic=name=>art(name,'','recap-art');
+  return ({
+    parts:()=>parts.map(p=>[pic(p.art),`${p.name} · ${p.answers[p.answer]}`]),
+    rhythm:()=>rhythms.map(r=>[`<span class="recap-signal">${r.map((label,n)=>beat(label,n,true)).join('')}</span>`,r.join(' · ')]),
+    signal:()=>signals.map(t=>[strengthArt(t.target),`${t.name} · ${['','살살','보통','세게'][t.target]}`]),
+    sort:()=>['작은 소리','중간 소리','큰 소리'].map((label,n)=>[strengthArt(n+1),label]),
+    melody:()=>melodies.map(m=>[pitchScore(m,true),m.map(length=>`${length} cm`).join(' → ')]),
+    mix:()=>mixes.map(t=>[rulerKey(t.length),`${t.length} cm · ${strength[t.force]}`]),
+    sensor:()=>sensorScenes.map(m=>[pic(m.art),`${m.title} · ${medium(m.id)}`]),
+    classify:()=>situations.map(st=>[pic(st.art),medium(st.answer)]),
+    solutions:()=>cases.map(t=>[pic(t.art),solutionTools.find(tool=>tool.id===t.answer).name]),
+    festival:()=>[[pic('care-volume'),'음악은 조금 작게'],[prop?.('transmitter','')||'','안내 방송은 잘 들리게'],[pic('care-pad'),'의자에는 패드']]
+  }[id]||(()=>[]))();
+}
 
 export function pitchScore(sequence, heard) {
   const points=sequence.map((length,index)=>[24+index*48,length===6?10:length===12?24:38]);
@@ -36,13 +60,22 @@ export function pitchScore(sequence, heard) {
 export function challengeView(id,w,h) {
   const c=alignProof(id,w.challenge||{}),k=roundOf(id,c),done=checkChallenge(id,c);
   const {button:b,icon,toolGraphic,prop,wave}=h;
-  const round=c.proof?.length||0;
+  const round=c.proof?.length||0,x=transient.get(w.challenge)||{};
   const control=(text,action,attrs='',cls='btn secondary')=>b(text,`challenge-${action}`,`data-round="${round}" ${attrs}`,cls);
-  const choose=(text,value,selected)=>control(text,'select',`data-value="${value}" aria-pressed="${selected===value}"`,`choice ${selected===value?'selected':''}`);
+  // After the third miss the options already tried are dimmed and cannot be pressed (half worked out together).
+  const ruled=value=>x.miss>=3&&(x.tried||[]).includes(String(value));
+  const out=value=>ruled(value)?'disabled aria-disabled="true"':'',dim=value=>ruled(value)?'ruled-out':'';
+  const choose=(text,value,selected)=>control(text,'select',`data-value="${value}" aria-pressed="${selected===value}" ${out(value)}`,`choice ${selected===value?'selected':''} ${dim(value)}`);
+  const check=alt=>`<img class="right-mark" src="/image/generated/map-nodes/badge-check.webp" alt="${alt}" draggable="false">`;
   const scene=missionScene(id,c,challengeRoundCount(id));
   const object=tool=>`<span class="challenge-object-art">${toolGraphic(tool)}</span>`;
   const beat=(label,n,played)=>`<span class="signal-tile ${played?'filled':''} ${label==='쉼'?'is-rest':''}" role="img" aria-label="${n+1}번째 ${label}${played?', 연주했어':''}"><svg class="signal-trace" viewBox="0 0 72 30" aria-hidden="true"><path d="${label==='쉼'?'M4 15H68':'M4 15H12L18 5L26 25L34 5L42 25L50 5L58 15H68'}"/></svg></span>`;
-  if(done)return `<div class="challenge-shell challenge-complete round-success" data-challenge="${id}" data-round="${round}">${scene}${h.summary?`<p class="challenge-summary">${h.summary}</p>`:''}<div class="challenge-complete-actions">${control('다시 도전','replay','','btn quiet')}</div></div>`;
+  if(done)return `<div class="challenge-shell challenge-complete round-success" data-challenge="${id}" data-round="${round}">${scene}
+   <section class="challenge-recap" aria-label="해결한 의뢰 돌아보기">
+    <header class="recap-head"><img class="recap-pio" src="/image/generated/concepts/pio-fly.webp" alt="" draggable="false"><div><h2>주민의 의뢰를 모두 해결했어!</h2>${h.summary?`<p class="challenge-summary">${h.summary}</p>`:''}</div></header>
+    <ul class="recap-list recap-${id}">${recap(id,{beat,prop}).map(([picture,label])=>`<li><span class="recap-pic">${picture}</span><span class="recap-label">${label}</span></li>`).join('')}</ul>
+   </section>
+   <div class="challenge-complete-actions">${control('다시 도전','replay','','btn quiet')}</div></div>`;
   let body='';
   if(id==='parts'){
     const p=parts[k],live=h.playingUntil>Date.now();
@@ -66,9 +99,21 @@ export function challengeView(id,w,h) {
     </div>`;
   }else if(id==='signal'){
     // Swiping down the drum sets how hard it is hit; the meter shows the same three strengths for a tap or keyboard.
-    const t=signals[k],live=h.playingUntil>Date.now(),force=(live&&h.visualForce)||c.force||1;body=`<div class="request-card"><h2>${t.name}에게 ${forceName(t.target)} 보내 줘</h2></div><div class="signal-lab swipe-lab" data-swipe="${c.force||0}"><button class="challenge-object strike-pad swipe-pad ${live?'pulse':''}" data-force="${force}" data-action="challenge-strike" data-drag-kind="strike" data-strike-action="challenge-strike" aria-label="북을 아래로 쓸어 치기. 길게 쓸수록 세게 쳐져.">${object('drum')}<span class="swipe-hint" aria-hidden="true"><i></i>아래로 쓸어 치기</span></button><div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[3,2,1].map(n=>control(`<span class="swipe-bar" style="--n:${n}" aria-hidden="true"></span><b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}"`,`swipe-step ${c.force===n?'selected':''}`)).join('')}</div><div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}</div></div>`;
+    const t=signals[k],live=h.playingUntil>Date.now(),force=(live&&h.visualForce)||c.force||1;
+    const spot=n=>{const [sx,sy,sr,bx,by]=signals[n].spot;return `--sx:${sx}%;--sy:${sy}%;--sr:${sr}cqw;--bx:${bx}%;--by:${by}%`;};
+    const happy=c.kind==='success'&&Number.isInteger(x.last)&&signals[x.last];
+    body=`<div class="request-card"><h2>${t.name}에게 ${forceName(t.target)} 보내 줘</h2></div><div class="signal-lab swipe-lab" data-swipe="${c.force||0}">
+     <figure class="signal-friends" style="${spot(k)}">
+      <img class="friends-art" src="/image/generated/activity/signal-friends.webp" alt="경기장에 가까이, 가운데, 멀리 서 있는 세 친구" draggable="false">
+      <span class="friend-spot" aria-hidden="true"></span>
+      ${x.reaction?`<img class="friend-react" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'잘 못 들은 친구':'깜짝 놀란 친구'}" draggable="false">`:''}
+      ${happy?`<img class="friend-react is-happy" style="${spot(x.last)}" src="/image/generated/activity/react-ok.webp" alt="알맞게 들은 친구" draggable="false">`:''}
+     </figure>
+     <button class="challenge-object strike-pad swipe-pad ${live?'pulse':''}" data-force="${force}" data-action="challenge-strike" data-drag-kind="strike" data-strike-action="challenge-strike" aria-label="북을 아래로 쓸어 치기. 길게 쓸수록 세게 쳐져.">${object('drum')}<span class="swipe-hint" aria-hidden="true"><i></i>아래로 쓸어 치기</span></button>
+     <div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}" ${out(n)}`,`swipe-step ${c.force===n?'selected':''} ${dim(n)}`)).join('')}</div>
+     <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}</div></div>`;
   }else if(id==='sort'){
-    body=`<div class="sort-cards">${sortOrders[k].map((v,n)=>`<div class="sound-parcel ${c.selected===n?'selected':''}">${control(`${art('sound-parcel','','concept-thumb')}<b class="parcel-title">${icon('play')} 상자 ${'ABC'[n]}${(c.listened||[]).includes(n)?' ✓':''}</b>`,'parcel',`data-value="${n}" data-drag-kind="parcel" aria-pressed="${c.selected===n}" aria-label="상자 ${'ABC'[n]} 듣고 옮기기"`,'drag-handle')}</div>`).join('')}</div><div class="sort-slots">${[0,1,2].map(n=>control(`<span class="slot-level" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=n?'on':''}"></i>`).join('')}</span><b>${c.slots?.[n]!=null?`상자 ${'ABC'[c.slots[n]]}`:'＋'}</b><span>${['작은 소리','중간 소리','큰 소리'][n]}</span>`,'slot',`data-value="${n}" data-drop-kind="parcel" aria-label="${['작은 소리','중간 소리','큰 소리'][n]} 칸${c.slots?.[n]!=null?`, 상자 ${'ABC'[c.slots[n]]}`:', 비어 있음'}"`,`sort-slot ${c.slots?.[n]!=null?'filled':''}`)).join('')}</div>`;
+    const live=h.playingUntil>Date.now();body=`<div class="sort-cards">${sortOrders[k].map((v,n)=>`<div class="sound-parcel ${c.selected===n?'selected':''} ${live&&c.selected===n?'is-ringing':''}" style="--amp:${v}">${control(`${art('sound-parcel','','concept-thumb')}<b class="parcel-title">${icon('play')} 상자 ${'ABC'[n]}${(c.listened||[]).includes(n)?' ✓':''}</b>`,'parcel',`data-value="${n}" data-drag-kind="parcel" aria-pressed="${c.selected===n}" aria-label="상자 ${'ABC'[n]} 듣고 옮기기"`,'drag-handle')}</div>`).join('')}</div><div class="sort-slots">${[0,1,2].map(n=>control(`<span class="slot-level" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=n?'on':''}"></i>`).join('')}</span><b>${c.slots?.[n]!=null?`상자 ${'ABC'[c.slots[n]]}`:'＋'}</b><span>${['작은 소리','중간 소리','큰 소리'][n]}</span>${x.miss>=3&&c.slots?.[n]!=null&&sortOrders[k][c.slots[n]]===n+1?check('자리가 맞아'):''}`,'slot',`data-value="${n}" data-drop-kind="parcel" aria-label="${['작은 소리','중간 소리','큰 소리'][n]} 칸${c.slots?.[n]!=null?`, 상자 ${'ABC'[c.slots[n]]}`:', 비어 있음'}"`,`sort-slot ${c.slots?.[n]!=null?'filled':''}`)).join('')}</div>`;
   }else if(id==='melody'){
     // Compose by moving rulers into the melody slots; tapping a ruler fills the next empty slot.
     const sequence=c.sequence||[], target=melodies[k];
@@ -95,28 +140,28 @@ export function challengeView(id,w,h) {
       ?`<div class="mix-compare" role="img" aria-label="${pair.map(([length,force])=>`${length} 센티미터를 ${strength[force]}`).join(', 그다음 ')} 튕긴 떨림 그림">${pair.map(([length,force])=>`<figure>${wave(force/3,ripples(length))}<figcaption>${length} cm · ${strength[force]}</figcaption></figure>`).join('')}</div>`
       :`<div class="live-scope challenge-live-wave">${liveWave((c.force||1)/3,ripples(c.length))}</div>`}</div><div class="mixer-controls slider-mixer"><section class="mixer-channel pitch-channel" role="group" aria-label="높낮이 조절"><h3 class="mixer-title">길이 <output data-param-output="length">${c.length||18} cm</output></h3><input id="mix-length" type="range" min="6" max="18" step="6" value="${c.length||18}" data-challenge-param="length" aria-label="떨리는 길이"><div class="range-ticks"><span>짧게</span><span>길게</span></div></section><section class="mixer-channel volume-channel" role="group" aria-label="소리 크기 조절"><h3 class="mixer-title">세기 <output data-param-output="force">${['','약하게','보통','세게'][c.force||1]}</output></h3><input id="mix-force" type="range" min="1" max="3" value="${c.force||1}" data-challenge-param="force" aria-label="튕기는 세기"><div class="range-ticks"><span>약하게</span><span>세게</span></div></section></div><div class="mix-compare-actions" role="group" aria-label="같은 자로 한 가지만 바꿔 다시 듣기">${control(`${icon('play')} 길이만 바꿔 듣기`,'compare',`data-value="pitch" aria-pressed="${c.compare==='pitch'}" aria-label="세기는 그대로, 길이만 바꿔 듣기"`,'btn quiet')}${control(`${icon('play')} 세기만 바꿔 듣기`,'compare',`data-value="force" aria-pressed="${c.compare==='force'}" aria-label="길이는 그대로, 세기만 바꿔 듣기"`,'btn quiet')}</div>${control(`${icon('play')} 연주하기`,'check','','btn primary')}`;
   }else if(id==='sensor'){
-    const m=sensorScenes[k];body=`<div class="scene-question"><figure class="scene-figure">${art(m.art,m.text,'scene-art')}</figure><div class="scene-copy"><h2>${m.title}</h2><p>${m.text}</p><button class="sensor-grip" data-drag-kind="sensor" aria-label="감지기 잡아 옮기기">${prop('receiver','옮길 감지기')}</button></div></div><div class="sensor-zones medium-drop">${media.map(x=>control(`${icon(x.id)}<b>${x.label}</b><span class="sensor-indicator">${c.zone===x.id?prop('receiver','놓은 감지기'):'＋'}</span>`,'zone',`data-value="${x.id}" data-drop-kind="sensor" aria-pressed="${c.zone===x.id}"`,`sensor-zone ${x.id} ${c.zone===x.id?'selected':''}`)).join('')}</div>`;
+    const m=sensorScenes[k];body=`<div class="scene-question"><figure class="scene-figure">${art(m.art,m.text,'scene-art')}</figure><div class="scene-copy"><h2>${m.title}</h2><p>${m.text}</p><button class="sensor-grip" data-drag-kind="sensor" aria-label="감지기 잡아 옮기기">${prop('receiver','옮길 감지기')}</button></div></div><div class="sensor-zones medium-drop">${media.map(x=>control(`${icon(x.id)}<b>${x.label}</b><span class="sensor-indicator">${c.zone===x.id?prop('receiver','놓은 감지기'):'＋'}</span>`,'zone',`data-value="${x.id}" data-drop-kind="sensor" aria-pressed="${c.zone===x.id}" ${out(x.id)}`,`sensor-zone ${x.id} ${c.zone===x.id?'selected':''} ${dim(x.id)}`)).join('')}</div>`;
   }else if(id==='classify'){
-    const st=situations[k];body=`<div class="scene-question case-story path-source" data-drag-kind="path" aria-label="이야기를 전달 물질로 이어 보기"><figure class="scene-figure">${art(st.art,st.text,'scene-art')}</figure><div class="scene-copy"><p>${st.text}</p><div class="sound-path-mini" aria-hidden="true"><span>${icon('volume')} 소리</span><i>→</i><b>주된 전달 물질?</b><i>→</i><span>${icon('ear')} 듣는 곳</span></div></div></div><div class="medium-choices">${media.map(m=>control(`${icon(m.id)}<span>${m.label}</span>`,'zone',`data-value="${m.id}" data-drop-kind="path" aria-pressed="${c.zone===m.id}"`,`choice ${c.zone===m.id?'selected':''}`)).join('')}</div>`;
+    const st=situations[k];body=`<div class="scene-question case-story path-source" data-drag-kind="path" aria-label="이야기를 전달 물질로 이어 보기"><figure class="scene-figure">${art(st.art,st.text,'scene-art')}</figure><div class="scene-copy"><p>${st.text}</p><div class="sound-path-mini" aria-hidden="true"><span>${icon('volume')} 소리</span><i>→</i><b>무엇을 지나왔을까?</b><i>→</i><span>${icon('ear')} 듣는 곳</span></div></div></div><div class="medium-choices">${media.map(m=>control(`${icon(m.id)}<span>${m.label}</span>`,'zone',`data-value="${m.id}" data-drop-kind="path" aria-pressed="${c.zone===m.id}" ${out(m.id)}`,`choice ${c.zone===m.id?'selected':''} ${dim(m.id)}`)).join('')}</div>`;
   }else if(id==='solutions'){
-    const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${solutionTools.map(t=>control(`${art(`care-${t.id}`,'','concept-thumb')}<b>${t.name}${c.solution===t.id?' ✓':''}</b>`,'solution',`data-value="${t.id}" data-drag-kind="solution" aria-pressed="${c.solution===t.id}"`,`solution ${c.solution===t.id?'selected':''}`)).join('')}</div>`;
+    const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${solutionTools.map(t=>control(`${art(`care-${t.id}`,'','concept-thumb')}<b>${t.name}${c.solution===t.id?' ✓':''}</b>`,'solution',`data-value="${t.id}" data-drag-kind="solution" aria-pressed="${c.solution===t.id}" ${out(t.id)}`,`solution ${c.solution===t.id?'selected':''} ${dim(t.id)}`)).join('')}</div>`;
   }else if(id==='festival'){
-    const music=c.music??3,announcement=c.announcement??1;
+    const music=c.music??3,announcement=c.announcement??1,marks=festivalMarks(c),ticks='<div class="range-ticks"><span>끔</span><span>작게</span><span>보통</span><span>크게</span></div>';
     body=`<div class="mixer-controls festival-controls slider-mixer">
       <section class="mixer-channel" role="group" aria-labelledby="music-request">
-        <h3 class="mixer-title" id="music-request">음악이 조금 작으면 좋겠어</h3>
+        <h3 class="mixer-title" id="music-request">음악이 조금 작으면 좋겠어${marks.music?check('해결했어'):''}</h3>
         ${art('care-volume','음악 스피커','concept-thumb')}
-        <input id="festival-music" type="range" min="0" max="3" value="${music}" data-challenge-param="music" aria-label="음악 크기">
+        <input id="festival-music" type="range" min="0" max="3" value="${music}" data-challenge-param="music" aria-label="음악 크기">${ticks}
         <output data-param-output="music">${['끔','작게','보통','크게'][music]}</output>
       </section>
       <section class="mixer-channel" role="group" aria-labelledby="announcement-request">
-        <h3 class="mixer-title" id="announcement-request">안내 방송이 잘 들려야 해</h3>
+        <h3 class="mixer-title" id="announcement-request">안내 방송이 잘 들려야 해${marks.announcement?check('해결했어'):''}</h3>
         ${prop('transmitter','안내 방송 장치')}
-        <input id="festival-announcement" type="range" min="0" max="3" value="${announcement}" data-challenge-param="announcement" aria-label="안내 방송 크기">
+        <input id="festival-announcement" type="range" min="0" max="3" value="${announcement}" data-challenge-param="announcement" aria-label="안내 방송 크기">${ticks}
         <output data-param-output="announcement">${['끔','작게','보통','크게'][announcement]}</output>
       </section>
       <section class="mixer-channel" role="group" aria-labelledby="chair-request">
-        <h3 class="mixer-title" id="chair-request">의자 끄는 소리가 불편해</h3>
+        <h3 class="mixer-title" id="chair-request">의자 끄는 소리가 불편해${marks.pads?check('해결했어'):''}</h3>
         ${art(c.pads?'care-pad':'care-scene-chair',c.pads?'패드를 붙인 의자 다리':'의자를 끄는 이웃 교실','concept-thumb')}
         ${control(c.pads?'패드 떼기':'패드 붙이기','pads',`aria-pressed="${!!c.pads}"`,`choice ${c.pads?'selected':''}`)}
         ${control(`${icon('play')} 전체 듣기`,'preview','','btn secondary')}
@@ -135,9 +180,14 @@ export function runChallenge(id,w,action,data={},sound) {
   if(data.round!==undefined&&Number(data.round)!==(c.proof?.length||0))return;
   if(action==='replay'){w.challenge={};sound.stop();return;}
   if(checkChallenge(id,c)||action==='check'&&id!=='mix')return;
-  c.message='';c.kind='';
-  const wrong=message=>{c.message=message;c.kind='hint';return false;};
-  const finish=message=>award(id,c,expectedProof[id][k],message);
+  c.message='';c.kind='';delete fleeting(c).last;delete fleeting(c).reaction;
+  // 2026-12-01: a miss gets three steps (where to look again → what to compare → half worked out together), counted
+  // per round and never saved. note() is a how-to line and does not count. Neither names the answer.
+  const note=message=>{c.message=message;c.kind='hint';return false;};
+  const x=fleeting(c);
+  const wrong=(...steps)=>{x.miss=(x.miss||0)+1;return note(steps[Math.min(steps.length,x.miss)-1]);};
+  const tried=value=>{x.tried=[...new Set([...(x.tried||[]),String(value)])];};
+  const finish=message=>{const ok=award(id,c,expectedProof[id][k],message);fleeting(c).last=k;return ok;};
   const tone=(length=12,force=1)=>sound.play({frequency:lengths.find(l=>l.value===length)?.frequency||390,level:force/3,duration:.8});
   if(action==='clear'&&['rhythm','melody'].includes(id)){c.sequence=[];c.sounding=false;sound.stop();return;}
 
@@ -145,20 +195,26 @@ export function runChallenge(id,w,action,data={},sound) {
     const p=parts[k];
     if(action==='listen'){c.heard=true;sound.play({frequency:p.sound==='fork'?520:230,kind:p.sound,level:.5});return;}
     if(action!=='select'||!Number.isInteger(n)||!p.answers[n])return;
-    if(!c.heard)return wrong('먼저 ‘울려 보기’를 눌러 어디가 먼저 떨리기 시작하는지 관찰해 봐.');
+    if(!c.heard)return note('먼저 ‘울려 보기’를 눌러 어디가 먼저 떨리기 시작하는지 관찰해 봐.');
     c.selected=n;
-    return n===p.answer?finish(`맞아! ${p.answers[p.answer]}${subject(p.answers[p.answer])} 먼저 떨리기 시작했어.${p.alsoNote||''}`):wrong(n===p.also?p.alsoHint:'‘다시 울리기’를 눌러. 직접 튕기거나 두드린 곳이 어디인지, 어디가 먼저 움직이는지 비교해 봐.');
+    if(n===p.answer)return finish(`맞아! ${p.answers[p.answer]}${subject(p.answers[p.answer])} 먼저 떨리기 시작했어.${p.alsoNote||''}`);
+    tried(n);
+    return wrong(n===p.also?p.alsoHint:'‘다시 울리기’를 눌러. 직접 튕기거나 두드린 곳이 어디인지, 어디가 먼저 움직이는지 비교해 봐.',
+     '소리가 나는 동안 번호가 붙은 세 곳을 비교해 봐. 가만히 있는 곳과 흔들리는 곳이 달라.',
+     '지금까지 고른 곳은 흐리게 해 뒀어. 남은 곳을 ‘다시 울리기’로 확인하고 골라 봐.');
   }
   if(id==='rhythm'){
     if(!['ring','rest'].includes(action))return;
     if((c.sequence||[]).length>=rhythms[k].length){c.sequence=[];c.sounding=false;}
-    if(action==='rest'&&!c.sounding)return wrong('먼저 울려야 떨림을 멈출 수 있어.');
+    if(action==='rest'&&!c.sounding)return note('먼저 울려야 떨림을 멈출 수 있어.');
     const attempted=action==='ring'?'울림':'쉼',position=(c.sequence||[]).length;
-    if(attempted!==rhythms[k][position]){return wrong('목표 신호와 내 신호의 같은 자리를 비교해 봐. 앞서 만든 신호는 그대로야.');}
+    if(attempted!==rhythms[k][position]){return wrong('목표 신호와 내 신호의 같은 자리를 비교해 봐. 앞서 만든 신호는 그대로야.',
+     `목표 신호를 왼쪽부터 세어 봐. 지금은 ${position+1}번째 칸 차례야.`,
+     `${position+1}번째 칸은 ${rhythms[k][position]==='울림'?'물결치는 선이야. 물결은 떨리고 있다는 뜻이야.':'평평한 선이야. 평평한 선은 떨림이 멈췄다는 뜻이야.'} 어느 단추를 눌러야 할까?`);}
     c.sounding=action==='ring';c.sequence=[...(c.sequence||[]),attempted];
     if(c.sounding)sound.play({frequency:520,kind:'fork',duration:c.sequence.length===rhythms[k].length?.65:4});else sound.stop();
     if(c.sequence.length<rhythms[k].length)return;
-    return c.sequence.join(',')===rhythms[k].join(',')?finish('울림과 쉼의 신호가 도착했어!'):wrong('목표와 다른 박이 있어. 울리기를 누르면 처음부터 다시 연주해.');
+    return c.sequence.join(',')===rhythms[k].join(',')?finish('신호가 도착했어! 울리면 소리가 나고, 잡아서 떨림을 멈추면 소리도 멈췄지.'):note('목표와 다른 칸이 있어. 울리기를 누르면 처음부터 다시 연주해.');
   }
   if(id==='signal'){
     if(action==='force'){if([1,2,3].includes(n))c.force=n;return;}
@@ -166,7 +222,12 @@ export function runChallenge(id,w,action,data={},sound) {
     if(v!==undefined&&![1,2,3].includes(n))return;
     c.force=v===undefined?c.force||1:n;
     sound.play({kind:'drum',frequency:150,level:c.force/3,duration:.7});
-    return c.force===signals[k].target?finish('요청한 크기의 신호가 도착했어!'):wrong('세기를 바꾸고 북을 다시 쳐 줘. 높낮이는 그대로야.');
+    const t=signals[k];
+    if(c.force===t.target)return finish(`${t.name}에게 딱 알맞게 들렸어! ${['','살살 치니 작은','보통으로 치니 중간','세게 치니 큰'][t.target]} 소리가 났지.`);
+    // The friend's reaction tells what happened; it does not tell which strength to use.
+    x.reaction=c.force<t.target?'quiet':'loud';tried(c.force);
+    const seen=x.reaction==='quiet'?`${t.name}${subject(t.name)} 잘 못 들었대. 소리가 너무 작았나 봐.`:`${t.name}${subject(t.name)} 깜짝 놀랐어. 소리가 너무 컸나 봐.`;
+    return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 이미 쳐 본 세기는 흐리게 해 뒀어. 남은 세기로 쳐 봐.`);
   }
   if(id==='sort'){
     if(['parcel','select'].includes(action)){
@@ -175,15 +236,20 @@ export function runChallenge(id,w,action,data={},sound) {
       sound.play({kind:'drum',frequency:150,level:sortOrders[k][n]/3});
     }else if(action==='slot'){
       if(![0,1,2].includes(n))return;
-      if(![0,1,2].includes(c.selected))return wrong('먼저 상자를 눌러 듣고, 놓을 칸을 골라 줘.');
+      if(![0,1,2].includes(c.selected))return note('먼저 상자를 눌러 듣고, 놓을 칸을 골라 줘.');
       c.slots??=[];
       const previous=c.slots.indexOf(c.selected),replaced=c.slots[n];
       if(previous>=0)c.slots[previous]=replaced??null;
       c.slots[n]=c.selected;c.selected=undefined;
     }else return;
     if(![0,1,2].every(slot=>[0,1,2].includes(c.slots?.[slot])))return;
-    if(new Set(c.listened||[]).size!==3)return wrong('아직 듣지 않은 상자도 눌러 들어 봐.');
-    return [0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1)?finish('작은 소리부터 순서대로 배달했어!'):wrong('크기 순서를 다시 들어 봐. 상자를 옮기면 서로 자리가 바뀌어.');
+    if(new Set(c.listened||[]).size!==3)return note('아직 듣지 않은 상자도 눌러 들어 봐.');
+    // Listening again is not an answer: a wrong order counts as a miss only when a parcel lands in a slot.
+    if(action!=='slot'&&![0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1))return;
+    return [0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1)?finish('작은 소리부터 큰 소리까지 순서대로 놓았어! 크게 떨린 상자일수록 큰 소리가 났지.')
+     :wrong('크기 순서를 다시 들어 봐. 상자를 누르면 소리가 클수록 상자가 크게 떨려.',
+      '가장 작게 떨리는 상자를 먼저 찾아 「작은 소리」 칸에 놓아 봐.',
+      '자리가 맞은 상자에 표시를 해 뒀어. 표시가 없는 상자끼리 자리를 바꿔 봐.');
   }
   if(id==='melody'){
     if(action==='listen'){c.heard=true;sound.sequence(melodies[k].map(length=>({frequency:lengths.find(l=>l.value===length).frequency,level:.5})));return;}
@@ -193,14 +259,20 @@ export function runChallenge(id,w,action,data={},sound) {
       c.sequence=[...c.sequence];c.sequence[n]=0;while(c.sequence.length&&!(c.sequence.at(-1)>0))c.sequence.pop();return;
     }
     if(action!=='note'||![6,12,18].includes(n))return;
-    if(!c.heard)return wrong('목표 멜로디를 먼저 듣고 만들어 줘.');
+    if(!c.heard)return note('목표 멜로디를 먼저 듣고 만들어 줘.');
     const slot=Number(data.slot),seq=[...(c.sequence||[])];
     if(Number.isInteger(slot)&&slot>=0&&slot<size){while(seq.length<slot)seq.push(0);seq[slot]=n;c.sequence=seq;}
     else if(full(seq))c.sequence=[n];
     else{const gap=seq.findIndex(x=>!(x>0));if(gap>=0)seq[gap]=n;else seq.push(n);c.sequence=seq;}
     tone(n,1.5);
     if(!full(c.sequence))return;
-    return c.sequence.join(',')===melodies[k].join(',')?finish('멜로디 편지가 도착했어!'):wrong('목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐.');
+    if(c.sequence.join(',')===melodies[k].join(','))return finish('멜로디 편지가 도착했어! 짧은 자는 높은 소리, 긴 자는 낮은 소리를 냈지.');
+    wrong('목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐.',
+     '목표 그림에서 점이 높을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐.',
+     '목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐.');
+    // Third miss: the slots that already match stay, the rest are emptied.
+    if(x.miss>=3)c.sequence=c.sequence.map((length,index)=>length===melodies[k][index]?length:0);
+    return false;
   }
 
   if(id==='mix'){
@@ -215,24 +287,35 @@ export function runChallenge(id,w,action,data={},sound) {
     if(action==='force'){if([1,2,3].includes(n))c.force=n;return;}
     if(action!=='check')return;
     tone(c.length||18,c.force||1);
-    return (c.length||18)===mixes[k].length&&(c.force||1)===mixes[k].force?finish('높낮이와 크기를 따로 조절했어!'):wrong('길이는 높낮이, 튕기는 세기는 크기를 바꿔. 두 조건을 나누어 살펴봐.');
+    const pitchOff=(c.length||18)!==mixes[k].length,forceOff=(c.force||1)!==mixes[k].force;
+    if(!pitchOff&&!forceOff)return finish(`주문한 소리가 났어! 길이를 ${mixes[k].length} cm로 하니 ${pitchName(mixes[k].length)==='높음'?'높은':pitchName(mixes[k].length)==='낮음'?'낮은':'중간'} 소리, ${strength[mixes[k].force]} 튕기니 ${['','작은','중간','큰'][mixes[k].force]} 소리가 됐지.`);
+    return wrong('주문 카드와 방금 낸 소리를 비교해 봐. 높낮이와 크기 가운데 무엇이 달랐어?',
+     '‘길이만 바꿔 듣기’와 ‘세기만 바꿔 듣기’를 눌러 봐. 어느 쪽이 높낮이를 바꾸는지 들어 봐.',
+     `${pitchOff&&forceOff?'높낮이와 크기가 모두 주문과 달라.':pitchOff?'크기는 맞았어. 높낮이가 주문과 달라.':'높낮이는 맞았어. 크기가 주문과 달라.'} 그 소리를 바꾸는 손잡이를 찾아 움직여 봐.`);
   }
   if(id==='sensor'||id==='classify'){
     if(action!=='zone'||!media.some(m=>m.id===v))return;
-    c.zone=v;const expected=id==='sensor'?sensorScenes[k].id:situations[k].answer;
-    if(v!==expected)return wrong(id==='sensor'?'그림에서 소리가 난 곳과 듣는 곳 사이에 무엇이 있는지 찾아봐.':'소리를 내는 곳과 듣는 곳 사이에 있는 물질을 다시 살펴봐.');
+    c.zone=v;const scene=id==='sensor'?sensorScenes[k]:situations[k],expected=id==='sensor'?scene.id:scene.answer;
+    if(v!==expected){tried(v);return wrong(id==='sensor'?'그림에서 소리가 난 곳과 듣는 곳 사이에 무엇이 있는지 찾아봐.':'소리를 내는 곳과 듣는 곳 사이에 있는 물질을 다시 살펴봐.',
+     '그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?',
+     '지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.');}
     sound.play(transferSound(expected));
-    return finish(`${media.find(m=>m.id===expected).label}${expected==='water'?'을':'를'} 통해 소리가 도착했어!`);
+    return finish(`${media.find(m=>m.id===expected).label}${expected==='water'?'을':'를'} 통해 소리가 도착했어! ${scene.why}`);
   }
   if(id==='solutions'){
     const loud={kind:'drum',frequency:160,level:.7};
     if(action==='before'){c.before=true;sound.sequence([loud,loud]);return;}
     if(action!=='solution'||!solutionTools.some(tool=>tool.id===v))return;
     // One choice plays the before → after pair, so the comparison stays without three separate presses.
-    c.solution=v;c.before=true;c.after=true;c.afterKey=v;
-    const right=v===cases[k].answer,after={...loud,level:right?(v==='time'?0:.2):.7};
+    c.solution=v;c.before=true;
+    // A tool that does not fit is not applied: only the 'before' sound plays and the reason is told.
+    if(v!==cases[k].answer){
+     c.after=false;tried(v);sound.sequence([loud,loud]);const why=cases[k].no[v];
+     return wrong(`${why} 다른 도구를 골라 봐.`,`${why} 그림에서 소리를 내는 것이 무엇인지, 무엇을 바꿀 수 있는지 살펴봐.`,`${why} 지금까지 고른 도구는 흐리게 해 뒀어. 남은 도구 가운데에서 골라 봐.`);
+    }
+    c.after=true;c.afterKey=v;const after={...loud,level:v==='time'?0:.2};
     sound.sequence([loud,loud,after,after]);
-    return right?finish(v==='time'?'적용 후: 독서 시간에는 조용해! 북 연습은 약속한 다음 시간에 해.':`적용 후 소리가 줄었어! ${cases[k].why}`):wrong('적용 전과 후 소리가 똑같이 커. 누가, 언제, 어디에서 불편한지 보고 다른 도구를 골라 봐.');
+    return finish(`${v==='time'?'독서 시간이 조용해졌어!':'적용 후 소리가 줄었어!'} ${cases[k].why}`);
   }
   if(id==='festival'){
     if(action==='preview'){sound.sequence([{kind:'music',frequency:220,level:(c.music??3)/5},{kind:'fork',frequency:660,level:(c.announcement??1)/5},{kind:'drum',frequency:140,level:c.pads?.07:.4}]);return;}
@@ -241,7 +324,8 @@ export function runChallenge(id,w,action,data={},sound) {
       c[action]=n;sound.play({kind:action==='music'?'music':'fork',frequency:action==='music'?220:660,level:n/5,duration:.6});
     }else if(action==='pads'){c.pads=!c.pads;sound.play({kind:'drum',frequency:140,level:c.pads?.07:.4});}
     else return;
-    if((c.music??3)<=1&&(c.announcement??1)>=2&&c.pads===true)return finish('필요한 안내도 들리고, 조용히 읽을 수도 있어!');
-    c.message='전체 듣기를 눌러 지금 소리를 확인해. 아직 표시가 안 된 주민 요청과 비교해 봐.';
+    const marks=festivalMarks(c);
+    if(marks.music&&marks.announcement&&marks.pads)return finish('음악은 조금 줄이고, 안내 방송은 잘 들리고, 의자 끄는 소리도 줄었어!');
+    c.message=(c.music??3)===0?'음악이 꺼지면 축제가 심심해. 조금만 줄여 봐.':'체크가 켜지지 않은 요청을 다시 읽어 봐. ‘전체 듣기’로 지금 소리를 들을 수 있어.';
   }
 }

@@ -20,8 +20,9 @@ test('finding a vibrating part requires observation and awards on the answer its
 
 test('rhythm ends on its last beat without cutting off the final experimental note',()=>{
   const t=trial('rhythm');
-  t.act('ring');t.act('ring');t.act('ring');assert.equal(count(t),0);
-  assert.match(t.w.challenge.message,/그대로/);
+  t.act('ring');t.act('ring');assert.match(t.w.challenge.message,/그대로/);
+  // 2026-12-01: the second miss in a row goes one step further without naming the button.
+  t.act('ring');assert.equal(count(t),0);assert.match(t.w.challenge.message,/2번째 칸/);assert.doesNotMatch(t.w.challenge.message,/쉼을 눌러/);
   t.act('ring');assert.deepEqual(t.w.challenge.sequence,['울림']);
   t.act('rest');t.events.length=0;t.act('ring');
   assert.equal(count(t),1);
@@ -88,7 +89,9 @@ test('one tool choice plays the before and after pair, and only the fitting tool
   t.act('before');assert.equal(count(t),0,'listening alone never awards');
   assert.deepEqual(t.events.at(-1),['sequence',[loud,loud]]);
   t.events.length=0;t.act('solution','volume');assert.equal(count(t),0);assert.equal(t.w.challenge.kind,'hint');
-  assert.deepEqual(t.events,[['sequence',[loud,loud,loud,loud]]],'a wrong tool keeps the after sound loud');
+  // 2026-12-01: a tool that does not fit the scene is not applied: only the 'before' pair plays and the reason is told.
+  assert.deepEqual(t.events,[['sequence',[loud,loud]]],'a tool that does not fit plays no fake after sound');
+  assert.match(t.w.challenge.message,/손잡이가 없어/);assert.doesNotMatch(t.w.challenge.message,/패드/);
   t.events.length=0;t.act('solution','pad');assert.equal(count(t),1);
   assert.deepEqual(t.events,[['sequence',[loud,loud,{...loud,level:.2},{...loud,level:.2}]]],'the fitting tool makes the after sound quieter');
   t.act('solution','time');assert.equal(count(t),1,'the next request needs its own tool');

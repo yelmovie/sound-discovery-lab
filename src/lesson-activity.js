@@ -11,18 +11,18 @@ function answerChoices(i,w,button){
  if(!lesson.choices)return '';
  const guess=lesson.predict?.choices[w.predict];
  const question=lesson.base===4?'짧아질수록 소리의 높낮이는?':guess?`내 예측 “${guess}”와 비교해 봐. ${lesson.question}`:lesson.question;
- const labels=lesson.base===4?['높아져.','낮아져.']:lesson.base===9?['독서 방해를 줄일 수 있어.','모든 소리가 완전히 없어져.']:lesson.choices;
+ const labels=lesson.base===4?['높아져.','낮아져.']:lesson.choices;
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
   <h2 class="answer-question" id="answer-question-${i}">${question}</h2>
   <div class="answer-options">${labels.map((choice,k)=>button(choice,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}"`,`choice ${w.choice===k?'selected':''}`)).join('')}</div>
  </section>`;
 }
-export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce}){
+export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,caseTry=()=>({miss:0,tried:[]})}){
  const choiceGroup=(i,w)=>answerChoices(i,w,button);
  const diagnostic=(...args)=>diagnosticChoices(button,...args);
  const missing=(...args)=>missingRecord(button,icon,...args);
   const i=lessons[index].base;
-  if(lessons[index].challenge)return challengeView(lessons[index].challenge,w,{button,icon,prop,toolGraphic,wave,playingUntil,previewVisual,visualForce});
+  if(lessons[index].challenge)return challengeView(lessons[index].challenge,w,{button,icon,prop,toolGraphic,wave,playingUntil,previewVisual,visualForce,summary:lessons[index].summary});
   const live=playingUntil>Date.now();
   if(i===0){
    const observed=instruments.find(t=>t.id===lastObject),shown=observed||instruments[0];
@@ -31,12 +31,12 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
    return `<div class="vibration-workspace observe-workspace">
     <figure class="vibration-art ${live?'pulse':''} ${arr(w.seen).includes(shown.id)?'observed':''}">${toolGraphic(shown.id)}</figure>
     <div class="vibration-controls">
+     ${predicted?'':`<section class="answer-group predict-group" role="group" aria-labelledby="predict-question"><h2 class="answer-question" id="predict-question">${predict.question}</h2><div class="answer-options">${predict.choices.map((choice,k)=>button(choice,'predict',`data-choice="${k}"`,'choice')).join('')}</div></section>`}
      <div class="experiment-label"><span>관찰 ${arr(w.seen).length} / 4</span></div>
-     <div class="instruments" role="group" aria-label="관찰할 악기">${instruments.map(t=>button(
+     <div class="instruments ${predicted?'':'is-waiting'}" role="group" aria-label="관찰할 악기">${instruments.map(t=>button(
        `${icon(arr(w.seen).includes(t.id)?'check':'play')} <b>${t.name}</b>`,'instrument',
        `data-tool="${t.id}" aria-pressed="${observed?.id===t.id}" ${predicted?'':'disabled'}`,`instrument ${arr(w.seen).includes(t.id)?'observed':''}`)).join('')}</div>
-     ${predicted?`<div class="observation-window">${observed?`<span>${observed.observation}</span>`:guess?`<span>내 예측: ${guess} 울려서 확인해 봐.</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>`
-      :`<section class="predict-group" role="group" aria-labelledby="predict-question"><h2 class="answer-question" id="predict-question">${predict.question}</h2><div class="answer-options">${predict.choices.map((choice,k)=>button(choice,'predict',`data-choice="${k}"`,'choice')).join('')}</div></section>`}
+     ${predicted?`<div class="observation-window">${observed?`<span>${observed.observation}</span>`:guess?`<span>내 예측: ${guess} 울려서 확인해 봐.</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>`:''}
      ${arr(w.seen).length>=2?choiceGroup(index,w):''}
     </div>
    </div>`;
@@ -67,7 +67,8 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
    return `<div class="experiment-label"><span>같은 북 · 다른 세기</span></div><div class="sample-pair large">
     ${['a','b'].map(key=>{
      const heard=heardPair&&w[key==='a'?'heardA':'heardB'];
-     return `<section>
+     return `<section class="${heard?'is-heard':''}">
+      <div class="sample-drum" data-force="${heard?pair[key]:0}"><span class="sample-letter">${key.toUpperCase()}</span>${prop('drum','')}${heard?`<b>${['','약하게','보통','세게'][pair[key]]} 쳤어</b>`:''}</div>
       ${heard?wave(pair[key]/3,5):'<span class="wave-placeholder" aria-label="아직 듣지 않은 기록"></span>'}
       ${button(`${icon(heard?'check':'play')} 실험 ${key.toUpperCase()} 듣기`,'sample-play',`data-slot="${key}"`,'btn secondary')}
      </section>`;
@@ -99,7 +100,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
     ${art(['case-door','case-underwater','case-table'][k],t.title,'scene-art')}
    </figure><div class="scene-copy"><p>${t.text}</p></div></div>
    <div class="medium-choices" role="group" aria-label="소리가 지나온 물질">
-    ${media.map(m=>button(`${icon(m.id)} ${m.label}`,'case-choice',`data-medium="${m.id}" aria-pressed="${w.caseChoice===m.id}"`,`choice ${w.caseChoice===m.id?'selected':''}`)).join('')}
+    ${media.map(m=>{const tries=caseTry(k),ruled=tries.miss>=3&&tries.tried.includes(m.id);return button(`${icon(m.id)} ${m.label}`,'case-choice',`data-medium="${m.id}" aria-pressed="${w.caseChoice===m.id}" ${ruled?'disabled aria-disabled="true"':''}`,`choice ${w.caseChoice===m.id?'selected':''} ${ruled?'ruled-out':''}`);}).join('')}
    </div>`;
   }
   if(i===8)return `<div class="noise-story illustrated-noise">
@@ -110,7 +111,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
   if(i===9){
    if(!state.evidence[legacyIndex(8)])return missing(8,'어떤 친구가 불편한지 먼저 살펴봐.');
    const tools=arr(w.solutions),heardAfter=w.after&&w.afterKey===tools.slice().sort().join(',');
-   return `<div class="solution-grid" role="group" aria-label="해결 도구">
+   return `<figure class="noise-scene-figure">${art('library-noise','도서관에서 책 읽는 친구와 열린 문 밖 복도의 북 연습','concept-story')}</figure><div class="solution-grid" role="group" aria-label="해결 도구">
     ${solutions.map(s=>button(`${art(s.id==='pad'?'drum-pad':`care-${s.id}`,'','concept-thumb')}<b>${s.label}</b>`,'solution',
      `data-solution="${s.id}" aria-pressed="${tools.includes(s.id)}"`,`solution concept-tool ${tools.includes(s.id)?'selected':''}`)).join('')}
    </div><div class="sample-pair compact">

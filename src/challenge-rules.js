@@ -9,27 +9,30 @@ const parts = [
   {tool:'xylophone',art:'part-xylophone',sound:'solid',name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
 ];
 const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','쉼','울림']];
-const signals = [{name:'가까운 친구',target:1},{name:'멀리 있는 친구',target:3},{name:'가운데 줄 친구',target:2}];
+// spot: that friend in image/generated/activity/signal-friends.webp, in % of the picture — spotlight centre x, y and
+// radius (of the width), then where the reaction bubble sits (x, y).
+const signals = [{name:'가까운 친구',target:1,spot:[23,52,27,43,22]},{name:'멀리 있는 친구',target:3,spot:[81.5,46,11,81.5,21]},{name:'가운데 친구',target:2,spot:[58,54,17,58,13]}];
 const sortOrders = [[2,1,3],[3,2,1]];
 const melodies = [[6,12,18],[12,6,18,12]];
 const mixes = [{length:6,force:1},{length:18,force:3},{length:6,force:3}];
+// 2026-12-01: `no` says why a tool does not fit that scene. A wrong tool is never played as a fake 'after' sound.
 // Sensor scenes are new places, not a replay of the observation activity's three set-ups.
 const sensorScenes = [
-  {id:'air',art:'sensor-whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.'},
-  {id:'water',art:'sensor-dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.'},
-  {id:'solid',art:'sensor-wall',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.'}
+  {id:'air',art:'sensor-whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.',why:'호루라기와 친구들 사이에는 공기가 있었지.'},
+  {id:'water',art:'sensor-dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',why:'돌고래와 마이크가 모두 물속에 있었지.'},
+  {id:'solid',art:'sensor-wall',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.',why:'단단한 벽이 못에서 귀까지 이어져 있었지.'}
 ];
 const situations = [
-  {text:'작은 음악회에서 친구의 노랫소리가 관객의 귀에 들려.',answer:'air',art:'classify-concert'},
-  {text:'물속 마이크로 강바닥 돌이 부딪치는 소리를 들었어.',answer:'water',art:'classify-river'},
-  {text:'철봉 한쪽을 톡톡 두드리니, 반대쪽 철봉에 귀를 댄 친구가 들었어.',answer:'solid',art:'classify-ironbar'},
-  {text:'종이컵 전화기의 팽팽한 실을 따라 소리가 전해졌어. 실은 어떤 물질일까?',answer:'solid',art:'string-telephone'}
+  {text:'작은 음악회에서 친구의 노랫소리가 관객의 귀에 들려.',answer:'air',art:'classify-concert',why:'노래하는 친구와 관객 사이에는 공기가 있었지.'},
+  {text:'물속 마이크로 강바닥 돌이 부딪치는 소리를 들었어.',answer:'water',art:'classify-river',why:'돌과 마이크가 모두 물속에 있었지.'},
+  {text:'철봉 한쪽을 톡톡 두드리니, 반대쪽 철봉에 귀를 댄 친구가 들었어.',answer:'solid',art:'classify-ironbar',why:'철봉은 단단한 고체야. 철봉이 귀까지 이어져 있었지.'},
+  {text:'종이컵 전화기의 팽팽한 실을 따라 소리가 전해졌어. 실은 어떤 물질일까?',answer:'solid',art:'string-telephone',why:'팽팽한 실도 고체야. 실이 두 컵을 이어 주었지.'}
 ];
 const cases = [
-  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',answer:'pad',why:'의자 다리에 패드를 붙여 바닥에 긁히며 나는 소리를 줄였어.'},
-  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',answer:'volume',why:'음악의 음량을 줄여 발표가 잘 들리게 했어.'},
-  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',why:'서로의 시간을 맞추면 두 활동을 모두 할 수 있어.'},
-  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',answer:'place',why:'응원 장소를 교실에서 떨어진 곳으로 옮겼어.'}
+  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',answer:'pad',why:'의자 다리에 패드를 붙이니 바닥에 긁히는 소리가 줄었지.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
+  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',answer:'volume',why:'음악 소리를 줄이니 발표하는 말이 잘 들렸지.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'스피커는 복도 벽에 붙어 있어 옮길 수 없어.'}},
+  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',why:'시간을 나누니 북 연습도, 조용한 독서도 모두 할 수 있었지.',no:{pad:'패드는 바닥으로 가는 떨림만 줄여. 북소리는 그대로 들려.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북을 칠 수 있는 방은 여기 하나뿐이야.'}},
+  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',answer:'place',why:'교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
 ];
 const solutionTools = [{id:'pad',name:'패드 붙이기'},{id:'volume',name:'음량 줄이기'},{id:'time',name:'시간 바꾸기'},{id:'place',name:'장소 옮기기'}];
 const expectedProof = {
@@ -39,6 +42,8 @@ const expectedProof = {
   sensor:sensorScenes.map(m=>m.id),classify:situations.map(s=>s.answer),
   solutions:cases.map(c=>c.answer),festival:['balanced']
 };
+// 2026-12-01: which resident requests are met. Music must stay on (a little quieter), not off.
+export const festivalMarks=(c={})=>({music:[1,2].includes(c.music??3),announcement:(c.announcement??1)>=2,pads:c.pads===true});
 export const challengeRoundCount = id => expectedProof[id]?.length || 0;
 export function cleanChallenge(raw) {
   if(!raw || typeof raw!=='object' || Array.isArray(raw))return {};
@@ -69,7 +74,7 @@ function roundOf(id,c){return Math.min(c.proof?.length||0,challengeRoundCount(id
 // Guidance reads the same request as validation, without changing an answer.
 export function adjustmentCue(id, c = {}) {
   if (id === 'signal') {
-    return { text: '요청한 크기를 읽고 북을 아래로 쓸어 쳐 봐. 쓸어내린 길이에 따라 소리가 어떻게 달라지는지 들어 봐.', target: '.swipe-pad' };
+    return { text: '불빛을 받은 친구에게 알맞은 크기로 신호를 보내 줘. 북을 아래로 쓸어 치면 돼.', target: '.swipe-pad' };
   }
   if (id === 'mix') {
     if (c.length === undefined) {

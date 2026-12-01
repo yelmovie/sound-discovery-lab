@@ -92,3 +92,17 @@
 ## 2026-11-23 로컬 수정 대조
 
 신규 외부 자산은 없다. 기존 이미지 위 SVG 표시·실험음 토글·실패 안내·최종 근거 힌트만 보완했고, `CREDITS.md`의 오래된 배경음·글꼴·3D 설명을 현재 장부에 맞췄다. 위 사용자 확인 상태나 실제 증빙 대기 항목을 임의로 완료 처리하지 않았다. 생성 기간 요금제 화면 사본과 저장소 밖 원본의 실제 확보는 기존처럼 별도 필요하다. 이번 변경은 로컬 커밋까지이며 운영 배포가 아니다.
+
+
+## 세부 활동 고도화 그림 · 2026-12-01
+
+| 파일 | 제작 도구·소재 | 원본·프롬프트 | 상태 |
+|---|---|---|---|
+| `image/generated/activity/ruler-blade.webp` (1200×88) | Codex 기본 imagegen(GPT 이미지, `gpt-imagegen` 스킬). 눈금 있는 청록 플라스틱 자, 글자·숫자 없음. 참고 그림: 기존 `concepts/ruler-base.webp` | 2026-12-01. 원본 `.work/activity-polish-20261201/ruler.png`(sha256 aec45ed3e7e3e191…), 프롬프트 `gen-all.sh` | 생성 도구·외장 파일 직접 확인. 요금제 증빙은 기존 대기 항목과 같음 |
+| `image/generated/activity/signal-friends.webp` (1280×720) | 같은 도구. 경기장에 가까이·가운데·멀리 선 세 어린이(가상의 인물). 참고 그림: 기존 `care-scene-chair.webp`, 볼륨 경기장 배경 | 원본 `friends.png`(1b732ae1be6177e2…) | 위와 같음 |
+| `image/generated/activity/react-quiet·react-ok·react-loud.webp`, `strength-1·2·3.webp` (각 220px) | 같은 도구. 반응 말풍선 3개와 북채 세기 그림 3개를 한 장으로 받아 잘랐다(`slice.mjs`) | 원본 `ui.png`(9b69af24e76b5fec…) | 위와 같음 |
+| `image/backgrounds/noise-center-20261201.jpg` (1672×941) | 같은 도구. 소음 관리센터 독서 라운지 배경, 사람·글자 없음. 참고 그림: 기존 배경 025 | 원본 `center-bg.png`(65b4e6ae3e0ebc8d…) | 위와 같음 |
+
+- 변환(자르기·크기·webp/jpg)은 `.work/activity-polish-20261201/convert.mjs`. 원본 PNG는 git 제외 폴더에 둔다. 내장 드라이브의 생성 임시 원본 4개는 화면 적용을 확인한 뒤 2026-12-01에 지웠다(`gpt-image.sh -l`에 11번 항목 0개).
+- 활동 17~20의 배경이었던 `chatgpt_generated_025_e972cdea3c.jpg`·`026_f04b11de8f.jpg`는 더 쓰지 않는다(파일은 저장소에 그대로 둠, 빌드에는 포함되지 않음).
+- 새 효과음 파일은 없다. Suno 효과음 8개(호루라기·돌고래·의자 끌기·응원, 각 2개)를 2026-12-01에 만들었으나(Premier Plan, 생성 8크레딧) 내려받기에 다운로드 크레딧이 들어 사용자 승인 전이라 앱에 넣지 않았다. 클립 ID는 `docs/ACTIVITY-POLISH-20261201.md`.

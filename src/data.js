@@ -5,6 +5,8 @@ export const backgrounds = [
   '017_53e4619e94','018_99f70fe2eb','019_4e1f52e30a','020_c5bbc97e3d','021_3dc9c418f5',
   '022_13fc18d100','023_890a4c0418','024_d5aa1da920','025_e972cdea3c','026_f04b11de8f'
 ].map(id => `image/backgrounds/chatgpt_generated_${id}.jpg`);
+// 2026-12-01: the noise care centre activities (17~20) play in the centre's reading lounge, not a living room.
+backgrounds[8]=backgrounds[9]='image/backgrounds/noise-center-20261201.jpg';
 export const characters = 'image/characters/chatgpt_generated_028_ee0700142c.jpg';
 export const titleLogo = 'image/branding/title-logo.webp';
 export const titleBackground = 'image/backgrounds/title-city.webp';
@@ -45,11 +47,13 @@ export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer
 // Meshy 3D models (2026-11-21) for the parts of the run stage that never move: the gate arch and the drum bodies (docs/MESHY-3D-RUN-STAGE-20261121.md).
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
+// Activity polish (2026-12-01): GPT-made pictures for the activity screens (docs/ACTIVITY-POLISH-20261201.md).
+export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade'].map(name=>`image/generated/activity/${name}.webp`);
 export const rewardCardAssets=[0,1,2,3,4].flatMap(n=>['card','thumb'].map(kind=>`image/generated/reward-cards/${kind}-${n+1}-${n}.webp`));
 // Opening film (2026-11-21): Google Flow Veo 3.1 clips cut together with the app's recorded Pio lines (docs/RIGHTS-LEDGER-20261121.md).
 export const introFilm = { src: 'media/intro/intro-ullim.mp4', poster: 'media/intro/intro-ullim.jpg', seconds: 25 };
 export const finaleFilm = { src: 'media/finale/final-ullim.mp4', poster: 'media/finale/final-ullim.jpg', seconds: 29 };
-export const assets = [...new Set(['image/certificate-frame-20261122.webp',...[introFilm,finaleFilm].flatMap(f=>Object.values(f).filter(v=>typeof v==='string')),'media/fonts/NanumSquareNeoTTF-bRg.woff2','media/fonts/NanumSquareNeoTTF-cBd.woff2','media/fonts/NanumSquareNeoTTF-dEb.woff2','media/fonts/NanumSquareNeo-OFL.txt',...voiceAssets,...recordedAudioAssets, ...conceptArtAssets,...backgrounds, characters, titleLogo, titleBackground, ...Object.values(props), ...villageAssets, ...runStageAssets, ...runStageModels, ...rewardCardAssets, 'image/generated/pio-guide.svg','image/generated/dialogue/pio.webp',...conceptAssets,...Object.values(interfaceSounds).map(c=>c.src),'media/audio/sfx/sources.json',...Object.values(backgroundMusic),'media/audio/sources-20261117.json','media/audio/License.txt','media/audio/sources.json','media/concepts/manifest.json'])];
+export const assets = [...new Set(['image/certificate-frame-20261122.webp',...[introFilm,finaleFilm].flatMap(f=>Object.values(f).filter(v=>typeof v==='string')),'media/fonts/NanumSquareNeoTTF-bRg.woff2','media/fonts/NanumSquareNeoTTF-cBd.woff2','media/fonts/NanumSquareNeoTTF-dEb.woff2','media/fonts/NanumSquareNeo-OFL.txt',...voiceAssets,...recordedAudioAssets, ...conceptArtAssets,...backgrounds, characters, titleLogo, titleBackground, ...Object.values(props), ...villageAssets, ...runStageAssets, ...runStageModels, ...rewardCardAssets, ...activityAssets, 'image/generated/pio-guide.svg','image/generated/dialogue/pio.webp',...conceptAssets,...Object.values(interfaceSounds).map(c=>c.src),'media/audio/sfx/sources.json',...Object.values(backgroundMusic),'media/audio/sources-20261117.json','media/audio/License.txt','media/audio/sources.json','media/concepts/manifest.json'])];
 export { APP_VERSION } from './version.js';
 // Curriculum link per facility. Teacher review is still pending, so needsReview stays true until a reviewer signs off.
 export const CURRICULUM_REVIEW = Object.freeze({needsReview:true, source:'2022 개정 과학과 교육과정 3~4학년군 (7) 소리의 성질', reviewer:null, reviewedAt:null});
@@ -66,14 +70,14 @@ export const legacyLessons = [
    predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.']}},
   // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
   {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
-  {title:'나만의 소리 실험 A와 B',task:'같은 북을 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 물체를 세게 치면 더 큰 소리가 나.'},
-  {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],summary:'내 실험을 비교해 치는 세기와 소리 크기의 관계를 확인했어.'},
+  {title:'나만의 소리 실험 A와 B',task:'같은 북을 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳐서 두 소리 A와 B를 담았어.'},
+  {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],summary:'더 세게 친 쪽이 더 크게 떨렸고 소리도 더 컸어.'},
   {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.'},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
   {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.'},
   {title:'새로운 곳에서도 통할까?',task:'상황을 읽고 주로 어떤 물질을 통해 소리가 전해지는지 확인해 봐.',goal:'새 상황 3개에 전달 원리 적용하기',summary:'목소리는 공기, 물속 돌 소리는 물, 탁자의 두드림은 고체로 전달돼.'},
   {title:'누구에게 불편한 소리일까?',task:'동아리의 북소리 때문에 책 읽기가 어려워졌어. 현장 정보를 살펴봐.',goal:'위치 · 상황 · 영향을 받는 사람 연결하기',summary:'도서관 옆 복도의 북소리가 독서 중인 친구들의 집중을 방해했어.'},
-  {title:'소리도, 친구도 배려해 줘',task:'살펴본 상황에 맞게 해결책을 적용하고 독서 시간의 소리를 비교해 봐.',goal:'해결책 적용 → 전후 소리 듣기 → 효과 설명',question:'바꾼 뒤 독서 시간에는?',choices:['소리의 영향을 줄여 책 읽기가 편해져.','언제나 모든 소리가 완전히 없어져.'],answer:0,summary:'장소와 상황에 맞는 해결책으로 소리의 불편함을 줄일 수 있어.'}
+  {title:'소리도, 친구도 배려해 줘',task:'살펴본 상황에 맞게 해결책을 적용하고 독서 시간의 소리를 비교해 봐.',goal:'해결책 적용 → 전후 소리 듣기 → 효과 설명',question:'바꾼 뒤 독서 시간에는?',choices:['독서를 방해하는 소리가 줄어.','북소리가 영영 사라져.'],answer:0,summary:'장소와 상황에 맞는 해결책으로 소리의 불편함을 줄일 수 있어.'}
 ];
 export const instruments = [
   {id:'rubber',name:'고무줄',action:'튕기기',frequency:330,part:'고무줄',observation:'팽팽한 고무줄이 주로 떨려.'},
@@ -89,9 +93,9 @@ export const media = [
   {id:'solid',label:'고체',source:'탁자 두드림',receiver:'탁자에 댄 감지기',detail:'탁자의 떨림이 고체인 탁자를 따라 전해져.'}
 ];
 export const transferCases = [
-  {title:'문 밖에서 친구가 불러',text:'열린 문 밖 친구의 목소리가 귀에 들려. 사이에 있는 것은?',answer:'air'},
-  {title:'물속에서 돌을 톡톡',text:'물속 돌 두 개를 부딪칠 때, 물속 감지기에 소리가 전해져.',answer:'water'},
-  {title:'탁자에 귀를 대 봐',text:'탁자 한쪽을 살짝 두드렸더니, 탁자에 댄 귀로 들렸어.',answer:'solid'}
+  {title:'문 밖에서 친구가 불러',text:'열린 문 밖 친구의 목소리가 귀에 들려. 사이에 있는 것은?',answer:'air',why:'두 친구 사이에는 공기가 있었지.'},
+  {title:'물속에서 돌을 톡톡',text:'물속 돌 두 개를 부딪칠 때, 물속 감지기에 소리가 전해져.',answer:'water',why:'돌과 감지기가 모두 물속에 있었지.'},
+  {title:'탁자에 귀를 대 봐',text:'탁자 한쪽을 살짝 두드렸더니, 탁자에 댄 귀로 들렸어.',answer:'solid',why:'단단한 탁자가 손에서 귀까지 이어져 있었지.'}
 ];
 export const diagnosisFields = [
   {key:'place',label:'소리가 나는 위치',answer:'library',options:[['library','도서관 옆 복도'],['field','운동장 반대편']]},
@@ -136,8 +140,8 @@ const learningFocus = [
   ['떨림을 멈추면 소리도 달라질까?', '떨림을 멈추면 그 물체의 소리도 멈춰.'],
   ['직접 튕기거나 두드리면 어느 부분이 먼저 떨리기 시작할까?', '직접 튕기거나 두드린 줄, 쇠막대, 음판이 먼저 떨리기 시작해.'],
   ['울림과 쉼을 어떻게 만들 수 있을까?', '떨림을 시작하고 멈추며 신호를 만들었어.'],
-  ['같은 북을 치는 세기만 바꾸면 어떨까?', '같은 북을 세게 치면 더 큰 소리가 나.'],
-  ['세게 친 북과 살살 친 북은 어떻게 다를까?', '치는 세기를 바꿔 소리 크기를 비교했어.'],
+  ['같은 북을 치는 세기만 바꾸면 어떨까?', '같은 북을 세기만 바꿔 두 소리를 담았어.'],
+  ['세게 친 북과 살살 친 북은 어떻게 다를까?', '같은 북을 세게 치면 더 큰 소리가 나.'],
   ['친구에게 알맞은 소리 크기는 얼마일까?', '치는 세기로 소리 크기를 조절했어.'],
   ['높낮이가 같은 세 소리의 크기는 어떨까?', '높낮이가 같아도 소리 크기는 다를 수 있어.'],
   ['같은 자의 떨리는 길이만 바꾸면 어떨까?', '같은 자는 떨리는 부분이 짧을수록 높은 소리가 나.'],

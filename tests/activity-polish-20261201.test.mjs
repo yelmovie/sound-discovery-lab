@@ -1,0 +1,93 @@
+// Activity polish 2026-12-01: a miss gets three steps that never name the answer, a tool that does not fit is not
+// played as a fake result, the festival keeps its music on, and none of this adds a saved field.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runChallenge, challengeView, cleanChallenge, checkChallenge } from '../src/challenges.js';
+import { cases, solutionTools, sensorScenes, situations, signals, festivalMarks } from '../src/challenge-rules.js';
+import { lessons, legacyLessons, legacyIndex, media, transferCases } from '../src/data.js';
+import { wrongStep } from '../src/model.js';
+
+const button=(label,action,attrs='',cls='btn')=>`<button class="${cls}" data-action="${action}" ${attrs}>${label}</button>`;
+const h={button,icon:()=>'',prop:()=>'',toolGraphic:()=>'',wave:()=>'',playingUntil:0};
+function trial(id){
+  const w={},events=[];
+  const sound={play:o=>events.push(['play',o]),sequence:n=>events.push(['sequence',n]),stop:()=>events.push(['stop'])};
+  return {w,events,act:(action,value)=>runChallenge(id,w,action,{value},sound),view:()=>challengeView(id,w,h)};
+}
+const count=t=>t.w.challenge?.proof?.length||0;
+const label=id=>media.find(m=>m.id===id).label;
+
+test('a wrong answer walks through three different steps and never names the answer',()=>{
+  const t=trial('sensor'),answer=label(sensorScenes[0].id),seen=[];
+  for(const zone of ['water','solid','water']){t.act('zone',zone);seen.push(t.w.challenge.message);assert.equal(count(t),0);}
+  assert.equal(new Set(seen).size,3,'three steps');
+  for(const line of seen)assert.ok(!line.includes(answer),line);
+  // Third miss: what was already tried is dimmed and cannot be pressed; the answer stays open.
+  const html=t.view();
+  assert.match(html,/data-value="water"[^>]*disabled/);assert.match(html,/data-value="solid"[^>]*disabled/);
+  assert.doesNotMatch(html,/data-value="air"[^>]*disabled/);
+  t.act('zone','air');assert.equal(count(t),1);assert.ok(t.w.challenge.message.includes(sensorScenes[0].why),'the success line recalls the evidence');
+  assert.doesNotMatch(t.view(),/disabled/,'a new round starts clean');
+});
+
+test('round feedback is kept beside the saved object, not in it',()=>{
+  const t=trial('classify');t.act('zone','solid');t.act('zone','water');t.act('zone','solid');
+  const saved=JSON.parse(JSON.stringify(t.w.challenge));
+  assert.deepEqual(Object.keys(saved).filter(key=>!(key in cleanChallenge(saved))),['message','kind']);
+});
+
+test('every scene explains why each other tool does not fit, without naming the fitting one',()=>{
+  for(const scene of cases){
+    const fitting=solutionTools.find(tool=>tool.id===scene.answer).name;
+    for(const tool of solutionTools.filter(tool=>tool.id!==scene.answer)){
+      assert.equal(typeof scene.no[tool.id],'string',`${scene.title} / ${tool.id}`);
+      assert.ok(!scene.no[tool.id].includes(fitting),scene.no[tool.id]);
+    }
+  }
+});
+
+test('the festival is solved with the music a little quieter, not switched off',()=>{
+  const t=trial('festival');
+  t.act('pads');t.act('announcement',3);t.act('music',0);
+  assert.equal(count(t),0,'music off does not meet "a little quieter"');assert.match(t.w.challenge.message,/심심/);
+  assert.deepEqual(festivalMarks(t.w.challenge),{music:false,announcement:true,pads:true});
+  assert.equal((t.view().match(/class="right-mark"/g)||[]).length,2,'met requests show a check');
+  t.act('music',2);assert.equal(count(t),1);assert.equal(checkChallenge('festival',t.w.challenge),true);
+});
+
+test('a signal miss reports the friend\'s reaction, not the strength to use',()=>{
+  const t=trial('signal');
+  t.act('strike',3);assert.equal(count(t),0);assert.match(t.w.challenge.message,/깜짝/);assert.doesNotMatch(t.w.challenge.message,/살살|짧게/);
+  assert.match(t.view(),/react-loud/);
+  t.act('strike',1);assert.equal(count(t),1);assert.match(t.view(),/react-ok/);
+  t.act('strike',1);assert.equal(count(t),1);assert.match(t.w.challenge.message,/못 들었/);
+  for(const s of signals)assert.equal(s.spot.length,5);
+});
+
+test('choice questions have three steps and the closing line of 5 no longer answers 6',()=>{
+  for(const [base,lesson] of legacyLessons.entries()){
+    if(lesson.answer===undefined&&base!==3)continue;
+    const i=legacyIndex(base),steps=[1,2,3,4].map(miss=>wrongStep(i,miss));
+    assert.equal(new Set(steps.slice(0,3)).size,3,`activity ${i+1}`);assert.equal(steps[3],steps[2]);
+    if(lesson.answer!==undefined)for(const step of steps)assert.ok(!step.includes(lesson.choices[lesson.answer]),step);
+  }
+  assert.doesNotMatch(lessons[legacyIndex(2)].discovery+lessons[legacyIndex(2)].summary,/큰 소리/);
+  assert.match(lessons[legacyIndex(3)].discovery,/세게 치면 더 큰 소리/);
+  for(const scene of [...transferCases,...sensorScenes,...situations])assert.equal(typeof scene.why,'string');
+});
+
+test('a finished request shows what was done in each round',()=>{
+  const html=challengeView('solutions',{challenge:{proof:cases.map(c=>c.answer)}},{...h,summary:lessons[18].summary});
+  assert.match(html,/주민의 의뢰를 모두 해결했어!/);assert.equal((html.match(/class="recap-pic"/g)||[]).length,cases.length);
+  assert.ok(html.includes(lessons[18].summary));
+});
+
+test('listening to a parcel again is never counted as a wrong answer',()=>{
+  const t=trial('sort');
+  for(const n of [0,1,2]){t.act('parcel',n);t.act('slot',n);}
+  const first=t.w.challenge.message;assert.equal(count(t),0);
+  for(const n of [0,1,2,0,1])t.act('parcel',n);
+  t.act('parcel',0);t.act('slot',2);
+  assert.notEqual(t.w.challenge.message,first,'the second placement is the second step, not the fourth');
+  assert.doesNotMatch(t.w.challenge.message,/표시를 해 뒀어/);
+});
