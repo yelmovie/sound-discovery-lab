@@ -26,8 +26,7 @@
 .experiment-content>.guess-first{grid-column:1/-1}
 .guess-first .guess-art{margin:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;height:100%;padding:12px;border-radius:22px;background:#e6f4ec}
 .guess-first .guess-art>:is(img,svg,span,div){max-width:100%;max-height:min(52dvh,420px);width:auto;height:auto;object-fit:contain}
-.guess-first .guess-art>.prop-assembly{display:block;width:min(100%,440px);height:auto;max-height:none}
-.guess-first .guess-art>.prop-assembly svg{display:block;width:100%;height:auto;max-height:min(48dvh,380px)}
+.guess-first .guess-art>.prop-assembly{width:min(100%,420px);max-width:420px;height:clamp(150px,40dvh,330px);max-height:none}
 .guess-first .guess-art>.illustrated-ruler{width:min(100%,480px);max-width:480px;height:150px;max-height:none}
 .guess-first .predict-group{margin:0;padding:16px 18px;gap:10px}
 .guess-first .answer-options{display:grid;gap:8px}
