@@ -156,6 +156,17 @@ async function playMelody(name, size, touch) {
   await choose(0, [...melodies[0]].reverse());
   assert.match(await line(page), /다른 발판이 있어/); assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0);
   note(`${name}: a wrong melody returns to the section start without proof`);
+  if (!touch) {
+    // 2026-12-01: a third wrong melody keeps only the rows that already match; the run then goes on from the first open
+    // row and can still finish the round (the loop below plays it).
+    const wrongMelody = [...melodies[0]].reverse();
+    for (let n = 0; n < 2; n++) { await go.walkTo(padAt('melody', 'round-0')); await choose(0, wrongMelody); }
+    const kept = (await saved(page)).work[i].challenge;
+    assert.deepEqual(kept.sequence, melodies[0].map((length, n) => length === wrongMelody[n] ? length : 0), 'only matching rows stay after the third miss');
+    assert.equal(kept.proof?.length || 0, 0);
+    await page.screenshot({ path: path.join(out, `${name}-third-miss.png`) });
+    note(`${name}: three wrong melodies keep the matching row only; the round is still finished from there`);
+  }
   for (const [round, notes] of melodies.entries()) {
     await go.walkTo(padAt('melody', `round-${round}`));
     if (!(await saved(page)).work[i].challenge.heard) await page.locator('.run-unit').click();

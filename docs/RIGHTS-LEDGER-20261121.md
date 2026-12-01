@@ -105,4 +105,7 @@
 
 - 변환(자르기·크기·webp/jpg)은 `.work/activity-polish-20261201/convert.mjs`. 원본 PNG는 git 제외 폴더에 둔다. 내장 드라이브의 생성 임시 원본 4개는 화면 적용을 확인한 뒤 2026-12-01에 지웠다(`gpt-image.sh -l`에 11번 항목 0개).
 - 활동 17~20의 배경이었던 `chatgpt_generated_025_e972cdea3c.jpg`·`026_f04b11de8f.jpg`는 더 쓰지 않는다(파일은 저장소에 그대로 둠, 빌드에는 포함되지 않음).
-- 효과음(2026-12-01 저녁 추가): Suno `sounds-create`로 8개(호루라기·돌고래·의자 끌기·응원, 각 2개)를 만들고(Premier Plan 연간, 계정 조회로 확인. 생성 8크레딧), 사용자 승인(「내려받아 넣어」) 뒤 종류별 1개씩 4개를 wav로 내려받아 `media/audio/experiments/whistle.ogg`·`dolphin.ogg`·`chair.ogg`·`cheer.ogg`로 가공했다. 클립 ID·프롬프트·자른 구간·해시는 `media/audio/experiments/sources.json`, 원본 wav는 `.work/activity-polish-20261201/suno/`(git 제외). 상태: 생성 도구·요금제 이름은 계정 조회로 확인, 요금제 화면 사본은 기존 Suno 항목과 같이 자료 대기. 실제 스피커 청취는 하지 않았다.
+- 효과음(2026-12-01 저녁~밤): 전달·소음 장면의 대상 소리 10개를 `media/audio/experiments/`에 넣었다. 상세(작성자·주소·구간·해시)는 `media/audio/experiments/sources.json`.
+  - 픽사베이 9개(`hammer·sing·hey·stones·metal·dolphin·cheer·chair·phone.ogg`): Pixabay Content License. 사용자 지시(「픽사베이에서 저작권없는 소리 가져오고」)로 어사이드가 후보 24개의 페이지·작성자·라이선스 줄·음원 주소를 수집했고, 음원은 외장 SSD로 직접 받아 이어샷으로 골랐다. 라이선스 요약 문구는 어사이드가 사용자 브라우저에서 읽어 온 인용이고, 직접 받아 대조하려 했으나 HTTP 403으로 막혀 다시 읽지 못했다. **CC0가 아니다**(단독 재배포·판매 금지 조건). 상태: 출처·라이선스 표기 확인, 원문 재확인은 사용자 확인 대기.
+  - Suno 1개(`whistle.ogg`): `sounds-create`, Premier Plan 연간(계정 조회). 같은 날 Suno로 만든 돌고래·의자·응원 3개는 이어샷 판정이 나빠(돌고래 z +1.2, 응원은 비명으로 읽힘) 픽사베이 녹음으로 바꿨고 앱에서 쓰지 않는다(원본 wav는 `.work/activity-polish-20261201/suno/`).
+  - 음성 2줄 다시 만듦(`el-hint-6-1.mp3`, `el-hint-6-3.mp3`): ElevenLabs Creator, 같은 목소리(Aria)·`eleven_v4`, flow `uqEp86hXBxu6Rw6Wr89D`. 기록은 `docs/VOICE-FILL-20261118.json`.

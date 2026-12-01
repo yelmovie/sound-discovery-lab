@@ -115,9 +115,13 @@ test('after three wrong melodies the 3D run can still finish the round',async()=
 test('a scene with its own recording plays it, and before/after differ only in level',async()=>{
   const {instrumentSamples}=await import('../src/samples.js');
   const {stat}=await import('node:fs/promises');
-  for(const scene of [...sensorScenes,...cases].filter(scene=>scene.sound)){
+  // every transfer and noise scene now has the recording of what its picture shows (the table tap and the drum keep theirs)
+  assert.deepEqual([...sensorScenes,...situations].map(scene=>scene.sound),['whistle','dolphin','hammer','sing','stones','metal','phone']);
+  assert.deepEqual(cases.map(scene=>scene.sound),['chair','music',undefined,'cheer']);assert.deepEqual(transferCases.map(scene=>scene.sound),['hey','stones',undefined]);
+  for(const scene of [...sensorScenes,...situations,...cases,...transferCases].filter(scene=>scene.sound)){
     const spec=instrumentSamples[scene.sound];assert.ok(spec,scene.sound);assert.equal(spec.pitch,false,'never re-pitched');
     assert.ok((await stat(new URL('..'+spec.src,import.meta.url))).size>4000,spec.src);
+    assert.ok((spec.gain??1)>0&&(spec.gain??1)*.6<=1.2,'level stays in range');
   }
   const t=trial('sensor');t.act('zone','air');assert.deepEqual(t.events.at(-1),['play',{kind:'whistle',level:.4,duration:1.5}]);
   const s=trial('solutions');s.act('solution','pad');
