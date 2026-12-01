@@ -133,3 +133,6 @@
 }
 /* 12 · the ruler and the two compared waves always sit on paper, so their captions read on any scene and size. */
 .challenge-shell[data-challenge="mix"] .mix-preview{border-radius:16px;background:var(--paper)}
+
+/* 1 · every object stands on the same card, rung or not (the card used to appear only after ringing). */
+.observe-workspace .vibration-art{background:rgb(230 246 231);border-radius:18px}

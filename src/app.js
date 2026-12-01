@@ -740,7 +740,13 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   feedback=null;
   if(a==='strike')strikeAndCapture(w,Number(b.dataset.value)||1);
   if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
-  if(a.startsWith('challenge-')){runTrial(i,a.slice(10),b.dataset);finishInteraction(i);return;}
+  if(a.startsWith('challenge-')){
+   const solved=w.challenge?.proof?.length||0;runTrial(i,a.slice(10),b.dataset);
+   // A tap that solves a round lets go of the button: its focus ring would sit on the same choice in the next round.
+   // A keyboard press (detail 0) keeps its place.
+   if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
+   finishInteraction(i);return;
+  }
   if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;feedback={kind:'hint',text:wrongStep(i,misses[i])||result.message};}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)])w.predict=Number(b.dataset.choice);
   if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
