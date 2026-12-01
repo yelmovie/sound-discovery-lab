@@ -47,12 +47,14 @@ test('legacy experiments observe instruments, compare forces and wait for the le
  assert.deepEqual(objects.filter(s=>s.type==='action').map(s=>[s.action,s.data.tool]),[['instrument','rubber'],['instrument','ruler'],['instrument','drum'],['instrument','fork']]);
  assert.equal(objects.at(-1).state,'waiting');
  assert.deepEqual(experimentPlan(1).filter(s=>s.type==='action').map(s=>s.action),['fork-start','fork-stop']);
- const force=experimentPlan(4);
+ // 2026-12-01: facilities 2~5 open with a prediction too; playback waits for it the same way.
+ for(const i of [4,8,12,16])assert.deepEqual(experimentPlan(i).map(s=>[s.type,s.nextSelector]),[['end','[data-action="predict"]']]);
+ const force=experimentPlan(4,{predict:0});
  assert.deepEqual(force.slice(0,-1).map(s=>s.type==='range'?[s.type,s.id,s.value]:[s.type,s.action]),[['range','force',1],['action','hit'],['range','force',3],['action','hit']]);
  assert.equal(force.at(-1).state,'complete');
- assert.deepEqual(experimentPlan(8).filter(s=>s.type==='range').map(s=>s.value),[18,12,6]);
+ assert.deepEqual(experimentPlan(8,{predict:0}).filter(s=>s.type==='range').map(s=>s.value),[18,12,6]);
  assert.deepEqual(experimentPlan(9).filter(s=>s.type==='action').map(s=>s.action),['target']);
- assert.deepEqual(experimentPlan(12).filter(s=>s.type==='action').map(s=>s.data.medium),['air','water','solid']);
+ assert.deepEqual(experimentPlan(12,{predict:0}).filter(s=>s.type==='action').map(s=>s.data.medium),['air','water','solid']);
 });
 
 test('dependent comparisons explain missing evidence and never manufacture it',()=>{

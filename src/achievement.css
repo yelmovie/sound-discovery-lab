@@ -1,0 +1,36 @@
+/* 나의 성취 기록 (2026-12-01): three goals with a medal and plain words, the per-activity table folded for the teacher,
+   and the kept record beside "다시 도전". Level is never told by colour alone: medal picture + words. */
+.record-goals{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.record-goal{display:flex;align-items:center;gap:16px;padding:10px 16px;border:2px solid var(--line);border-radius:18px;background:#fff}
+.record-medal{flex:none;width:72px;height:auto}
+.record-text{display:grid;gap:2px;min-width:0}
+.record-level{font-size:var(--read);color:var(--ink)}
+.record-goal-text{margin:0;font-size:var(--read-small);line-height:1.4;word-break:keep-all}
+.record-count,.record-note{font-size:var(--read-small);color:var(--muted)}
+.record-tip{margin:10px 0 0;font-size:var(--read-small)}
+.record-detail{margin-top:12px}
+.record-detail summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:var(--read-small);font-weight:700;color:var(--teal)}
+.record-table{width:100%;border-collapse:collapse;font-size:var(--read-small)}
+.record-table :is(th,td){border:1px solid var(--line);padding:6px 8px;text-align:left;word-break:keep-all}
+.record-table tbody th{font-weight:400}
+.record-print-frame{position:fixed;left:-300vw;top:0;width:210mm;height:297mm;border:0}
+.notebook-summary .btn.record-open{margin-left:auto}
+.notebook-summary .btn.record-open+.btn{margin-left:0}
+.my-record{display:flex;align-items:center;gap:10px;margin:0;padding:6px 14px 6px 8px;border-radius:16px;background:var(--paper);font-size:var(--read-small);line-height:1.3;color:var(--ink)}
+.my-record .record-medal{width:44px}
+.my-record>span{display:grid}
+.challenge-complete-actions{align-items:center;flex-wrap:wrap}
+@media(max-height:520px){.record-goal{padding:6px 12px}.record-medal{width:52px}.my-record{padding:3px 10px 3px 6px}.my-record .record-medal{width:34px}}
+/* Prediction first (facilities 2~5): the thing about to be tried on the left, the question and three answers beside it. */
+.guess-first{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(12px,2vw,28px);align-items:center;width:min(100%,1040px);margin:auto;min-height:0;height:100%}
+.experiment-content>.guess-first{grid-column:1/-1}
+.guess-first .guess-art{margin:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;height:100%;padding:12px;border-radius:22px;background:#e6f4ec}
+.guess-first .guess-art>:is(img,svg,span,div){max-width:100%;max-height:min(52dvh,420px);width:auto;height:auto;object-fit:contain}
+.guess-first .guess-art>.prop-assembly{display:block;width:min(100%,440px);height:auto;max-height:none}
+.guess-first .guess-art>.prop-assembly svg{display:block;width:100%;height:auto;max-height:min(48dvh,380px)}
+.guess-first .guess-art>.illustrated-ruler{width:min(100%,480px);max-width:480px;height:150px;max-height:none}
+.guess-first .predict-group{margin:0;padding:16px 18px;gap:10px}
+.guess-first .answer-options{display:grid;gap:8px}
+.guess-first .choice{min-height:56px}
+@media(max-height:520px){.guess-first .guess-art{padding:4px}.guess-first .guess-art>:is(img,svg,span,div){max-height:44dvh}.guess-first .predict-group{padding:8px 12px;gap:6px}.guess-first .choice{min-height:48px}}
+@media(orientation:portrait) and (max-width:700px){.guess-first{grid-template-columns:1fr;height:auto}.guess-first .guess-art>:is(img,svg,span,div){max-height:26dvh}}

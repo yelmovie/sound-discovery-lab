@@ -136,3 +136,15 @@
 
 /* 1 · every object stands on the same card, rung or not (the card used to appear only after ringing). */
 .observe-workspace .vibration-art{background:rgb(230 246 231);border-radius:18px}
+
+/* Score-120 (2026-12-01, docs/SCORE-120-20261201.md) · the four step tabs above every activity reach 48px at every size. */
+.lesson-page .lesson-heading .chapter{min-height:48px;min-width:48px}
+/* The picture check beside a box already heard and a tool already chosen (was the text glyph ✓). */
+.mini-check{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-left:4px}
+/* Phone held upright: a turn-the-screen notice that can be closed, never a block. */
+.rotate-notice{display:none}
+@media (orientation:portrait) and (max-width:700px){
+ .rotate-notice{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#123c50f2;color:#fff;text-align:center}
+ .rotate-notice img{width:min(46vw,200px);height:auto}
+ .rotate-notice p{margin:0;font-size:22px;font-weight:800;line-height:1.45;word-break:keep-all}
+}

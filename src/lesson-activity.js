@@ -1,6 +1,6 @@
 import {art,rulerIllustration} from './illustrations.js';
 import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
-import {reasonFits} from './model.js';
+import {reasonFits,needsGuess} from './model.js';
 import {liveWave,rulerKey} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
@@ -10,20 +10,26 @@ function answerChoices(i,w,button){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
  const guess=lesson.predict?.choices[w.predict];
- const question=lesson.base===4?'짧아질수록 소리의 높낮이는?':guess?`내 예측 “${guess}”와 비교해 봐. ${lesson.question}`:lesson.question;
+ const question=lesson.base===4?`${guess?`내 예측 “${guess}”와 비교해 봐. `:''}짧아질수록 소리의 높낮이는?`:guess?`내 예측 “${guess}”와 비교해 봐. ${lesson.question}`:lesson.question;
  const labels=lesson.base===4?['높아져.','낮아져.']:lesson.choices;
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
   <h2 class="answer-question" id="answer-question-${i}">${question}</h2>
   <div class="answer-options">${labels.map((choice,k)=>button(choice,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}"`,`choice ${w.choice===k?'selected':''}`)).join('')}</div>
  </section>`;
 }
-export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,caseTry=()=>({miss:0,tried:[]})}){
+export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record='',caseTry=()=>({miss:0,tried:[]})}){
  const choiceGroup=(i,w)=>answerChoices(i,w,button);
  const diagnostic=(...args)=>diagnosticChoices(button,...args);
  const missing=(...args)=>missingRecord(button,icon,...args);
   const i=lessons[index].base;
-  if(lessons[index].challenge)return challengeView(lessons[index].challenge,w,{button,icon,prop,toolGraphic,wave,playingUntil,previewVisual,visualForce,summary:lessons[index].summary});
+  if(lessons[index].challenge)return challengeView(lessons[index].challenge,w,{button,icon,prop,toolGraphic,wave,playingUntil,previewVisual,visualForce,record,summary:lessons[index].summary});
   const live=playingUntil>Date.now();
+  // 2026-12-01: facilities 2~5 open with a prediction beside the thing about to be tried. Nothing rings before it.
+  if(needsGuess(index,w,Boolean(state.evidence[index]))){
+   const predict=lessons[index].predict,picture={2:()=>toolGraphic('drum'),4:()=>rulerIllustration(18),6:()=>art('travel-water'),8:()=>toolGraphic('drum')}[i]();
+   return `<div class="guess-first"><figure class="guess-art">${picture}</figure>
+    <section class="answer-group predict-group" role="group" aria-labelledby="predict-question"><h2 class="answer-question" id="predict-question">${predict.question}</h2><div class="answer-options">${predict.choices.map((choice,k)=>button(choice,'predict',`data-choice="${k}"`,'choice')).join('')}</div></section></div>`;
+  }
   if(i===0){
    const observed=instruments.find(t=>t.id===lastObject),shown=observed||instruments[0];
    // Predict first, then ring. A save that already holds an observation (made before this step existed) goes straight on.

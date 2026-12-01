@@ -1,8 +1,9 @@
 import {normalizeMapHits} from './map-encounters.js';
 import { lessons, legacyLessons, legacyIndex, LESSON_COUNT, stageLessons, finalTasks, transferCases, diagnosisFields, legacyPitchTarget, noiseReasons } from './data.js';
 import { cleanChallenge, checkChallenge } from './challenge-rules.js';
+import { cleanAchievement } from './achievement.js';
 export const STORAGE_KEY = 'ullim-city-v1';
-export const freshState = () => ({version:2,work:{},restoration:{},evidence:{},mapHits:{},settings:{muted:false,admin:false,allowAutoplay:false,bgm:true,sfx:true,experiments:true,voice:true,bgmVolume:25,sfxVolume:100},lastRoute:'home',resumeLesson:null,finalAnswers:{},restored:false,completedAt:null,previousCompletion:null});
+export const freshState = () => ({version:2,work:{},restoration:{},evidence:{},achievement:{},mapHits:{},settings:{muted:false,admin:false,allowAutoplay:false,bgm:true,sfx:true,experiments:true,voice:true,bgmVolume:25,sfxVolume:100},lastRoute:'home',resumeLesson:null,finalAnswers:{},restored:false,completedAt:null,previousCompletion:null});
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 function cleanWork(raw) {
   if (!object(raw)) return {};
@@ -45,6 +46,8 @@ export function normalize(raw) {
       }
     }
   }
+  // New key 2026-12-01: misses and help steps per activity. A save without it opens as before.
+  base.achievement = cleanAchievement(raw.achievement);
   base.finalAnswers = Object.fromEntries(finalTasks.flatMap((t,i)=>Number.isInteger(raw.finalAnswers?.[i])&&raw.finalAnswers[i]>=0&&raw.finalAnswers[i]<t.options.length?[[i,raw.finalAnswers[i]]]:[]));
   base.restored = raw.restored===true && evidenceCount(base)===LESSON_COUNT && checkFinal(base).ok;
   base.completedAt = base.restored && typeof raw.completedAt==='string' && Number.isFinite(Date.parse(raw.completedAt)) ? raw.completedAt : null;
@@ -107,6 +110,10 @@ const list = x => Array.isArray(x) ? x : [];
 export function nextDiagnosisField(work={}) {
   return diagnosisFields.find(field=>!work[field.key]) || diagnosisFields.find(field=>work[field.key]!==field.answer);
 }
+// 2026-12-01: the first activity of facilities 2~5 waits for a prediction. Work begun (or finished) before this step
+// existed goes straight on; the first facility keeps its own gate in lesson-activity.js.
+const begun={2:w=>w.a||w.b,4:w=>list(w.lengths).length,6:w=>list(w.media).length,8:w=>w.heard||w.place||w.situation||w.person};
+export const needsGuess = (i,w={},done=false) => {const l=lessons[i];return Boolean(l?.predict&&begun[l.base]&&!done&&!l.predict.choices[w.predict]&&!begun[l.base](w));};
 export const reasonFits = w => noiseReasons.some(r=>r.id===w?.reason&&r.tools.some(t=>list(w.solutions).includes(t)));
 export function checkLesson(s,i,stored=false) {
   const w=s.work[i]||{};

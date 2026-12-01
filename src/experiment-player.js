@@ -2,6 +2,7 @@ import { lessons, instruments, lengths, media, legacyIndex } from './data.js';
 import { checkChallenge, cases } from './challenge-rules.js';
 import { transferSound } from './samples.js';
 import { rhythmControls } from './companion.js';
+import { needsGuess } from './model.js';
 
 export const EXPERIMENT_SPEEDS=Object.freeze([.5,1,1.5,2]);
 const actionSelector=(action,data={})=>`[data-action="${action}"]${Object.entries(data).filter(([key])=>key!=='round').map(([key,value])=>`[data-${key}="${value}"]`).join('')}`;
@@ -18,6 +19,7 @@ export function experimentPlan(index,work={},evidence={}){
  const lesson=lessons[index];if(!Number.isInteger(index)||!lesson)return [];
  const w=work&&typeof work==='object'?work:{},records=evidence&&typeof evidence==='object'?evidence:{};
  if(lesson.challenge)return challengePlan(lesson.challenge,w.challenge||{});
+ if(needsGuess(index,w,Boolean(records[index])))return [end('해 보기 전에 먼저 예측을 하나 골라 봐.','[data-action="predict"]')];
  switch(lesson.base){
   // The prediction is the learner's own: playback waits for it and never picks one.
   case 0:if(!(Array.isArray(w.seen)&&w.seen.length)&&!lesson.predict.choices[w.predict])return [end('울리기 전에 먼저 예측을 하나 골라 봐.','[data-action="predict"]')];

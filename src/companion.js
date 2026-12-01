@@ -1,5 +1,5 @@
 import { lessons, instruments, media, legacyIndex } from './data.js';
-import { checkLesson } from './model.js';
+import { checkLesson, needsGuess } from './model.js';
 import { adjustmentCue } from './challenge-rules.js';
 
 export const rhythmControls='[data-action="challenge-ring"], [data-action="challenge-rest"]';
@@ -35,6 +35,7 @@ export function coachFor(state,index,level=0,saved){
  const oneStep=[1,2,7,9,17,18].includes(index);
  let text=hints[hintOrder[index]][Math.min(oneStep?1:2,Math.max(0,level))],target='';
  if(ready)return {text:(saved??Boolean(state.evidence[index]))?'증거가 노트에 담겼어! 다음 활동으로 가자.':'발견을 다 모았어! 증거를 확인하고 다음으로 가자.',target:(saved??Boolean(state.evidence[index]))?'[data-action="continue"]':'[data-action="submit"]',ready};
+ if(needsGuess(index,w,Boolean(state.evidence[index])))return {text:'해 보기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어.',target:'[data-action="predict"]',ready};
  if(l.base===0&&!(w.seen||[]).length&&!l.predict.choices[w.predict])return {text:'울리기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어.',target:'[data-action="predict"]',ready};
  if(l.base===0){const next=instruments.find(t=>!(w.seen||[]).includes(t.id));target=(w.seen||[]).length<2&&next?`[data-tool="${next.id}"]`:level===2?'[data-action="instrument"]':'.answer-group .choice';}
  if(l.base===1)target=!w.started||!w.stopped?'[data-action="fork-start"]':'.answer-group .choice';

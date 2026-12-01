@@ -5,7 +5,7 @@ import { portraitMarkup, openNpcScene } from './npc-scene.js';
 let disposeNpc;
 import { art, rulerIllustration, badgeArt } from './illustrations.js';
 import { transferSound } from './samples.js';
-import { introFilm, finaleFilm, backgrounds, titleLogo, stages, lessons, instruments, lengths, legacyPitchTarget, media, transferCases, diagnosisFields, solutions, finalTasks, props, achievements, legacyIndex, LESSON_COUNT, stageLessons } from './data.js';
+import { introFilm, finaleFilm, backgrounds, titleLogo, stages, lessons, instruments, lengths, legacyPitchTarget, media, mediumMiss, transferCases, diagnosisFields, solutions, finalTasks, props, achievements, legacyIndex, LESSON_COUNT, stageLessons } from './data.js';
 import { STORAGE_KEY, freshState, readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute, recordEvidence, checkLesson, checkFinal, nextDiagnosisField, reasonFits, wrongStep } from './model.js';
 import { SoundEngine } from './audio.js';
 import { connectRewardCards, rewardSlotsHtml, awardRewardCards, rewardCardHold } from './map-reward-cards.js';
@@ -15,6 +15,8 @@ import { APP_VERSION } from './version.js';
 import { concepts, conceptView, conceptTerms, emphasize } from './concepts.js';
 import { coachFor } from './companion.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
+import { noteHelp, closeRun, openRun } from './achievement.js';
+import { recordView, recordPrintDocument, recordChip } from './achievement-view.js';
 
 const app=document.querySelector('#app'),modalRoot=document.querySelector('#modal-root');
 let storage;try{storage=window.localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
@@ -137,7 +139,9 @@ function work(i){return state.work[i]??=( {} );}
 function setWork(i,patch){Object.assign(work(i),patch);save();}
 function finishInteraction(i){
  // The evidence chime waits for the experiment sound (and, if it is still playing then, for its end) so it never masks it.
- if(collectReadyEvidence(state,i)){feedback=null;delete misses[i];const here=route,wait=lessons[i].challenge==='solutions'?2700:700;sound.chime('success',wait,()=>route===here);}
+ if(collectReadyEvidence(state,i)){closeRun(state,i);feedback=null;delete misses[i];const here=route,wait=lessons[i].challenge==='solutions'?2700:700;sound.chime('success',wait,()=>route===here);}
+ // A replay that ends with the same proof keeps the evidence as it was; its run is still closed and compared.
+ else if(state.achievement?.[i]?.run&&evidenceMatches(state,i))closeRun(state,i);
  save();updateView();
 }
 function runTrial(i,action,data){
@@ -146,9 +150,10 @@ function runTrial(i,action,data){
  const strikeForce=Number(data.value)||w.challenge?.force||1,missed=challengeMisses?.(w.challenge)||0;
  if(data.round!==undefined&&Number(data.round)!==before)return;
  if(id==='parts'&&action==='select')void sound.effect('pin');
+ if(action==='replay'&&state.evidence[i])openRun(state,i);
  runChallenge(id,w,action,data,sound);
  // A miss gets the soft retry cue; it stays out of the way while an experiment sound is being compared.
- if((challengeMisses?.(w.challenge)||0)>missed)void sound.effect('retry',{polite:true});
+ if((challengeMisses?.(w.challenge)||0)>missed){noteHelp(state,i,challengeMisses(w.challenge));void sound.effect('retry',{polite:true});}
  if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(950);
  if(id==='signal'&&action==='strike')playVisualFor(900,strikeForce);
  if(id==='sort'&&['parcel','select'].includes(action))playVisualFor(900);
@@ -264,6 +269,7 @@ function stagePicture(stage){return art(badgeArt[stage],`${achievements[stage].n
 function lessonCue(i,w,saved){
  const coach=coachFor(state,i,hintLevels[i]||0,saved),l=lessons[i];
  if(saved)return {text:i%4===3?'네 활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
+ if(coach.target==='[data-action="predict"]')return coach;
  if(l.challenge){
   const c=w.challenge||{};if(coach.target==='[data-action="challenge-clear"]')return coach;let target=coach.target;
   if(!hintLevels[i]&&c.kind==='hint'&&l.challenge==='solutions'&&c.before&&c.after)target='[data-action="challenge-solution"]';
@@ -308,7 +314,7 @@ function lessonPage(i){
    <div class="experiment-board" role="region" aria-label="${esc(s.name)} · ${esc(l.phase)} 실험대">
     <div class="experiment-content activity-base-${l.base??'challenge'}">
      ${saved?`<p class="saved-discovery">${icon('check')} <span>${emphasize(l.discovery,conceptTerms[l.stage])}</span></p>`:''}
-     ${activity(i,display,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,caseTry:k=>caseTry(i,k)})}
+     ${activity(i,display,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record:saved?recordChip(state,i):'',caseTry:k=>caseTry(i,k)})}
     </div>
    </div>
   </section>
@@ -594,7 +600,7 @@ function closeModal(focus=true){voice.stop();modalRoot.querySelector('video')?.p
 function showSettings(){const paragraphs=items=>items.map(x=>`<p>${esc(x)}</p>`).join('');const toggle=(label,key,action='sound-setting')=>`<div class="setting-row"><b>${label}</b><button class="switch ${state.settings[key]?'on':''}" role="switch" aria-checked="${state.settings[key]}" aria-label="${label}" data-action="${action}" data-key="${key}"><span></span></button></div>`;openModal(`<div data-science-settings class="science-settings-body"><div class="science-settings-audio">${toggle('배경 음악','bgm')}<div class="setting-row"><label for="bgm-volume">배경 음악 크기 <output id="bgm-value">${state.settings.bgmVolume}</output></label><input id="bgm-volume" type="range" min="0" max="100" step="5" value="${state.settings.bgmVolume}" ${state.settings.bgm?'':'disabled'}></div>${toggle('효과음','sfx')}<div class="setting-row"><label for="sfx-volume">효과음 크기 <output id="sfx-value">${state.settings.sfxVolume}</output></label><input id="sfx-volume" type="range" min="0" max="100" step="5" value="${state.settings.sfxVolume}" ${state.settings.sfx?'':'disabled'}></div>${toggle('실험 소리','experiments')}${toggle('목소리','voice')}</div><div class="settings-shortcuts science-settings-actions">${button('이 탐험을 하는 이유 다시 보기','story','','btn secondary settings-story')}<div class="settings-voice science-settings-full">${button('안내 목소리 듣기','guide-voice','aria-haspopup="dialog"','btn secondary')}<small>AI 생성 음성</small></div><p class="settings-progress">지금 기록 · 증거 ${evidenceCount(state)} / ${LESSON_COUNT} · 복구 배지 ${stages.filter((_,i)=>stageDone(state,i)).length} / 5</p>${state.restored?button('엔딩 다시 보기','ending','','btn quiet')+button('인증서 받기','certificate','','btn quiet'):''}</div><details><summary>앱 정보 · 배움과 보상</summary><p><b>탐험 목적</b> ${copy.purpose}</p><p><b>미션 보상</b> ${copy.reward}</p><p><b>남는 배움</b> ${copy.learning}</p><p>울림도시 대작전 v${APP_VERSION} · ${copy.signature}</p></details><details><summary>학생용 가이드</summary>${paragraphs([...copy.student,'방해 스피커 악당이 가까이 있을 때 원형 버튼이나 스페이스바로 공격해요.'])}</details><details><summary>교사용 가이드</summary>${paragraphs(copy.teacher)}<details><summary>성취기준</summary><p>${copy.curriculumIntro}</p>${paragraphs(copy.standards)}</details><details><summary>교사용 도구</summary>${toggle('실험 자동재생 허용','allowAutoplay','allow-autoplay')}<p>허용하면 이 브라우저의 활동 화면에 자동재생 버튼이 보여요.</p><p>버튼 하나로 모든 활동과 마무리를 열어요. 시연 중 조작·정답·완료 기록은 학생 기록에 저장하지 않아요.</p><p>열린 동안 화면 왼쪽 아래 ← → 버튼(키보드 방향키)으로 활동을 하나씩 넘기고, 오른쪽 아래 ‘다음 스테이지’로 다음 시설까지 바로 건너뛸 수 있어요.</p>${button(state.settings.admin?'모두 열림 · 다시 누르면 닫기':'모든 단계 한 번에 열기','admin',`aria-pressed="${state.settings.admin}"`,'btn secondary wide')}<p>수업 시연용이에요. 다시 누르거나 새로고침하면 학생의 원래 진행으로 돌아가요.</p></details></details><details><summary>이미지·소리·저작권 고지</summary>${paragraphs(copy.credits)}<details><summary>자료 출처 모아 보기</summary>${paragraphs(copy.sources)}</details>${paragraphs(copy.copyright)}</details></div>`,'설정',`${button('탐험 기록 초기화','reset-confirm','','btn danger')}${button('닫기','close','','btn primary')}`,'settings');}
 function notebook(stage=route.startsWith('lesson/')?lessons[Number(route.split('/')[1])].stage:notebookStage){
  notebookStage=stage;
- openModal(`<nav class="notebook-tabs" aria-label="시설별 증거">${stages.map((s,n)=>button(s.short,'notebook-stage',`data-stage="${n}" aria-pressed="${stage===n}"`,`chapter ${stage===n?'current':''}`)).join('')}</nav><div class="notebook-summary"><span>전체 증거 ${evidenceCount(state)} / ${LESSON_COUNT}</span>${button(`${icon('play')} 16초 개념 영상`,'concept',`data-stage="${stage}"`,'btn quiet')}</div><div class="evidence-list">${stageLessons(stage).map(i=>{const l=lessons[i];return `<article class="${state.evidence[i]?'collected':''}"><span class="evidence-number">${state.evidence[i]?'✓':i%4+1}</span><div><h3>${l.phase} · ${l.title}</h3>${state.evidence[i]?`<p>${emphasize(state.evidence[i].summary,conceptTerms[l.stage])}</p>`:''}</div>${button(state.evidence[i]?'다시 실험':'실험하기','goto',`data-route="lesson/${i}" ${canLesson(state,i)?'':'disabled'}`,'btn quiet')}</article>`;}).join('')}</div>`,'내 증거 노트',button('닫기','close','','btn primary'),'notebook');
+ openModal(`<nav class="notebook-tabs" aria-label="시설별 증거">${stages.map((s,n)=>button(s.short,'notebook-stage',`data-stage="${n}" aria-pressed="${stage===n}"`,`chapter ${stage===n?'current':''}`)).join('')}</nav><div class="notebook-summary"><span>전체 증거 ${evidenceCount(state)} / ${LESSON_COUNT}</span>${button('나의 성취 기록','record','','btn quiet record-open')}${button(`${icon('play')} 16초 개념 영상`,'concept',`data-stage="${stage}"`,'btn quiet')}</div><div class="evidence-list">${stageLessons(stage).map(i=>{const l=lessons[i];return `<article class="${state.evidence[i]?'collected':''}"><span class="evidence-number">${state.evidence[i]?icon('check'):i%4+1}</span><div><h3>${l.phase} · ${l.title}</h3>${state.evidence[i]?`<p>${emphasize(state.evidence[i].summary,conceptTerms[l.stage])}</p>`:''}</div>${button(state.evidence[i]?'다시 실험':'실험하기','goto',`data-route="lesson/${i}" ${canLesson(state,i)?'':'disabled'}`,'btn quiet')}</article>`;}).join('')}</div>`,'내 증거 노트',button('닫기','close','','btn primary'),'notebook');
 }
 
 function completion(i){
@@ -657,7 +663,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    const ps=(experimentPlayer?.status()||idlePlayer);
    if(ps.playing){experimentPlayer.pause();sound.stop();clearTimeout(liveTimer);playingUntil=0;updateView();return;}
    if(ps.state==='paused'){const step=currentExperimentStep,context=`${route}|${autoSession}`;experimentPlayer.start();if(step)void performExperimentStep(step,{isCurrent:()=>(experimentPlayer?.status()||idlePlayer).playing&&context===`${route}|${autoSession}`});return;}
-   if(lessons[i].challenge==='rhythm'&&w.challenge)w.challenge.sounding=false;previewVisual=null;experimentPlayer.start(experimentPlan(i,w,state.evidence));return;
+   if(lessons[i].challenge==='rhythm'&&w.challenge)w.challenge.sounding=false;previewVisual=null;if(!evidenceMatches(state,i))noteHelp(state,i,3,false);experimentPlayer.start(experimentPlan(i,w,state.evidence));return;
   }
   if(a==='auto-stop'&&state.settings.allowAutoplay){stopExperiment();clearTimeout(liveTimer);playingUntil=0;updateView();return;}
   if(!e.auto){if(b.closest('.experiment-board')&&handOffExperiment(b))return;const hadPreview=Boolean(previewVisual);stopExperiment();if(hadPreview){render();app.querySelector(`[data-action="${a}"]`)?.focus({preventScroll:true});}}
@@ -674,6 +680,15 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='settings')return showSettings();
   if(a==='notebook')return notebook(b.dataset.stage===undefined?undefined:Number(b.dataset.stage));
   if(a==='notebook-stage')return notebook(Number(b.dataset.stage));
+  if(a==='record')return openModal(recordView(state),'나의 성취 기록',button('선생님용 인쇄','record-print','','btn secondary')+button('닫기','close','','btn primary'),'record');
+  if(a==='record-print'){
+   // Printed from its own document, so the certificate's print rules (A4 landscape, hidden body) never apply to it.
+   document.querySelectorAll('.record-print-frame').forEach(frame=>frame.remove());
+   const frame=document.createElement('iframe');frame.className='record-print-frame';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+   frame.srcdoc=recordPrintDocument(state,location.origin,new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}));
+   frame.addEventListener('load',()=>{frame.contentWindow.addEventListener('afterprint',()=>frame.remove());frame.contentWindow.print();});
+   document.body.append(frame);return;
+  }
   if(a==='concept')return showConcept(Number(b.dataset.stage));
   if(a==='replay-concept'){const video=modalRoot.querySelector('video');if(video){video.currentTime=0;void video.play().catch(()=>{});}return;}
   if(a==='final-step'){cancelAdvance();finalStep=Math.min(4,Math.max(0,Number(b.dataset.step)));feedback=null;updateView();return;}
@@ -709,7 +724,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='certificate')return state.restored?navigate('result'):undefined;
   if(a==='guide'){
    void sound.effect('hint');
-   if(i>=0){hintLevels[i]=Math.min(2,(hintLevels[i]||0)+1);feedback=null;updateView();return;}
+   if(i>=0){hintLevels[i]=Math.min(2,(hintLevels[i]||0)+1);if(!evidenceMatches(state,i)){noteHelp(state,i,hintLevels[i],false);save();}feedback=null;updateView();return;}
    openModal(`${pioPortrait()}<div class="story-card"><p>${voiceLines[voiceChains.guide[0]].text}</p>${voiceChains.guide.slice(1).map(id=>`<p>${voiceLines[id].text}</p>`).join('')}</div>`,'울림새 삐오',voiceButton('guide','삐오 목소리 다시 듣기',true)+button('닫기','close','','btn primary'),'npc');modalRoot.querySelector('dialog').dataset.voiceLines=voiceChains.guide.join(',');voice.say(voiceChains.guide,200);return;
   }
   if(a==='print')return window.print();
@@ -747,9 +762,9 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
    finishInteraction(i);return;
   }
-  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;feedback={kind:'hint',text:wrongStep(i,misses[i])||result.message};}}
-  if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)])w.predict=Number(b.dataset.choice);
-  if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
+  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;noteHelp(state,i,misses[i]);feedback={kind:'hint',text:wrongStep(i,misses[i])||result.message};}}
+  if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)feedback={kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`};}
+  if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))noteHelp(state,i,1);if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];lastObject=t.id;playVisualFor(1700);sound.play({frequency:t.frequency,kind:t.id,duration:1.7});}
   if(a==='fork-start'){w.started=true;playVisualFor(4000);sound.play({frequency:520,duration:4,kind:'fork'});}
   if(a==='fork-stop'){if(playingUntil<=Date.now())return;w.stopped=true;playingUntil=0;clearTimeout(liveTimer);sound.stop();}
@@ -758,14 +773,14 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='sample-play'){const pair=state.evidence[legacyIndex(2)]?.observation;if(!pair)return;const pairKey=`${pair.a},${pair.b}`;if(w.pairKey!==pairKey){w.heardA=false;w.heardB=false;}w.pairKey=pairKey;w[b.dataset.slot==='a'?'heardA':'heardB']=true;sound.play({kind:'drum',frequency:150,level:pair[b.dataset.slot]/3,duration:1});}
   if(a==='length'){const length=Number(b.dataset.length);w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a==='target'){w.targetHeard=true;sound.sequence(legacyPitchTarget.map(value=>({frequency:lengths.find(l=>l.value===value).frequency,level:.5})));}
-  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});if(!w.targetHeard)feedback={kind:'hint',text:'먼저 목표 신호를 들어 봐.'};else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok)feedback={kind:'hint',text:result.message};}}
+  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});if(!w.targetHeard)feedback={kind:'hint',text:'먼저 목표 신호를 들어 봐.'};else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){noteHelp(state,i,1);feedback={kind:'hint',text:result.message};}}}
   if(a==='pattern-reset'){w.pattern=[];sound.stop();}
   if(a==='medium'){const m=media.find(m=>m.id===b.dataset.medium);w.media=[...new Set([...arr(w.media),m.id])];sound.play({...transferSound(m.id,.5),duration:1.2});}
   if(a==='case'){w.currentCase=Number(b.dataset.case);w.caseChoice=null;sound.stop();}
   if(a==='case-choice')w.caseChoice=b.dataset.medium;
-  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));feedback={kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`};delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;inputLockedUntil=Date.now()+500;}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;tries.tried=[...new Set([...tries.tried,w.caseChoice])];feedback={kind:'error',text:['소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.'][Math.min(3,tries.miss)-1]};}}
+  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));feedback={kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`};delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;inputLockedUntil=Date.now()+500;}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;noteHelp(state,i,tries.miss);tries.tried=[...new Set([...tries.tried,w.caseChoice])];feedback={kind:'error',text:[mediumMiss[w.caseChoice]||'소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.'][Math.min(3,tries.miss)-1]};}}
   if(a==='noise-scene'){w.heard=true;sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:.85})));}
-  if(a==='diagnostic')w[b.dataset.field]=b.dataset.value;
+  if(a==='diagnostic'){w[b.dataset.field]=b.dataset.value;if(diagnosisFields.find(f=>f.key===b.dataset.field)?.answer!==b.dataset.value)noteHelp(state,i,1);}
   if(a==='solution'){const id=b.dataset.solution;w.solutions=arr(w.solutions).includes(id)?w.solutions.filter(x=>x!==id):[...arr(w.solutions),id];feedback={kind:'hint',text:w.solutions.includes(id)?`「${solutions.find(s=>s.id===id).label}」 도구를 썼어. ‘적용 후 듣기’를 눌러 달라진 점을 들어 봐.`:w.solutions.length?'도구 하나를 뺐어. ‘적용 후 듣기’를 눌러 다시 들어 봐.':'도구를 모두 뺐어. 쓸 도구를 골라 봐.'};w.after=false;sound.stop();void sound.effect('drop');}
   if(a==='noise-before'){w.before=true;sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:.85})));}
   if(a==='noise-after'){if(!arr(w.solutions).length)return showFeedback('해결책을 하나 이상 적용한 다음 들어 봐.','error');w.after=true;w.afterKey=w.solutions.slice().sort().join(',');if(w.solutions.includes('time')){sound.stop();feedback={kind:'success',text:'지금은 독서 시간이어서 조용해. 북 연습은 독서가 끝난 뒤에 해.'};}else sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:noiseLevel(w)})));}
