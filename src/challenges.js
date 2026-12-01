@@ -106,8 +106,8 @@ export function challengeView(id,w,h) {
      <figure class="signal-friends" style="${spot(k)}">
       <img class="friends-art" src="/image/generated/activity/signal-friends.webp" alt="경기장에 가까이, 가운데, 멀리 서 있는 세 친구" draggable="false">
       <span class="friend-spot" aria-hidden="true"></span>
-      ${x.reaction?`<img class="friend-react" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'잘 못 들은 친구':'깜짝 놀란 친구'}" draggable="false">`:''}
-      ${happy?`<img class="friend-react is-happy" style="${spot(x.last)}" src="/image/generated/activity/react-ok.webp" alt="알맞게 들은 친구" draggable="false">`:''}
+      ${x.reaction?`<img class="friend-react ${live?'is-new':''}" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'잘 못 들은 친구':'깜짝 놀란 친구'}" draggable="false">`:''}
+      ${happy?`<img class="friend-react is-happy ${live?'is-new':''}" style="${spot(x.last)}" src="/image/generated/activity/react-ok.webp" alt="알맞게 들은 친구" draggable="false">`:''}
      </figure>
      <button class="challenge-object strike-pad swipe-pad ${live?'pulse':''}" data-force="${force}" data-action="challenge-strike" data-drag-kind="strike" data-strike-action="challenge-strike" aria-label="북을 아래로 쓸어 치기. 길게 쓸수록 세게 쳐져.">${object('drum')}<span class="swipe-hint" aria-hidden="true"><i></i>아래로 쓸어 치기</span></button>
      <div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}" ${out(n)}`,`swipe-step ${c.force===n?'selected':''} ${dim(n)}`)).join('')}</div>
