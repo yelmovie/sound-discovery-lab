@@ -15,11 +15,12 @@ const signals = [{name:'가까운 친구',target:1,spot:[23,52,27,43,22]},{name:
 const sortOrders = [[2,1,3],[3,2,1]];
 const melodies = [[6,12,18],[12,6,18,12]];
 const mixes = [{length:6,force:1},{length:18,force:3},{length:6,force:3}];
+// `sound` is the recording of what the picture shows (samples.js); scenes without one keep the drum, fork or wood.
 // 2026-12-01: `no` says why a tool does not fit that scene. A wrong tool is never played as a fake 'after' sound.
 // Sensor scenes are new places, not a replay of the observation activity's three set-ups.
 const sensorScenes = [
-  {id:'air',art:'sensor-whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.',why:'호루라기와 친구들 사이에는 공기가 있었지.'},
-  {id:'water',art:'sensor-dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',why:'돌고래와 마이크가 모두 물속에 있었지.'},
+  {id:'air',art:'sensor-whistle',sound:'whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.',why:'호루라기와 친구들 사이에는 공기가 있었지.'},
+  {id:'water',art:'sensor-dolphin',sound:'dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',why:'돌고래와 마이크가 모두 물속에 있었지.'},
   {id:'solid',art:'sensor-wall',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.',why:'단단한 벽이 못에서 귀까지 이어져 있었지.'}
 ];
 const situations = [
@@ -29,10 +30,10 @@ const situations = [
   {text:'종이컵 전화기의 팽팽한 실을 따라 소리가 전해졌어. 실은 어떤 물질일까?',answer:'solid',art:'string-telephone',why:'팽팽한 실도 고체야. 실이 두 컵을 이어 주었지.'}
 ];
 const cases = [
-  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',answer:'pad',why:'의자 다리에 패드를 붙이니 바닥에 긁히는 소리가 줄었지.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
+  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',sound:'chair',answer:'pad',why:'의자 다리에 패드를 붙이니 바닥에 긁히는 소리가 줄었지.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
   {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',answer:'volume',why:'음악 소리를 줄이니 발표하는 말이 잘 들렸지.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'큰 스피커는 무거워서 다른 곳으로 옮기기 어려워.'}},
   {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',why:'시간을 나누니 북 연습도, 조용한 독서도 모두 할 수 있었지.',no:{pad:'패드를 깔면 소리가 조금 줄지만, 조용히 책을 읽기에는 아직 커.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북 연습실과 독서실은 자리가 정해져 있어 옮길 수 없어.'}},
-  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',answer:'place',why:'교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
+  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',sound:'cheer',answer:'place',why:'교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
 ];
 const solutionTools = [{id:'pad',name:'패드 붙이기'},{id:'volume',name:'음량 줄이기'},{id:'time',name:'시간 바꾸기'},{id:'place',name:'장소 옮기기'}];
 const expectedProof = {

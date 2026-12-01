@@ -299,11 +299,11 @@ export function runChallenge(id,w,action,data={},sound) {
     if(v!==expected){tried(v);return wrong(id==='sensor'?'그림에서 소리가 난 곳과 듣는 곳 사이에 무엇이 있는지 찾아봐.':'소리를 내는 곳과 듣는 곳 사이에 있는 물질을 다시 살펴봐.',
      '그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?',
      '지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.');}
-    sound.play(transferSound(expected));
+    sound.play(scene.sound?{kind:scene.sound,level:.4,duration:1.5}:transferSound(expected));
     return finish(`${media.find(m=>m.id===expected).label}${expected==='water'?'을':'를'} 통해 소리가 도착했어! ${scene.why}`);
   }
   if(id==='solutions'){
-    const loud={kind:'drum',frequency:160,level:.7};
+    const loud={kind:cases[k].sound||'drum',frequency:160,level:.7};
     if(action==='before'){c.before=true;sound.sequence([loud,loud]);return;}
     if(action!=='solution'||!solutionTools.some(tool=>tool.id===v))return;
     // One choice plays the before → after pair, so the comparison stays without three separate presses.
@@ -318,11 +318,11 @@ export function runChallenge(id,w,action,data={},sound) {
     return finish(`${v==='time'?'독서 시간이 조용해졌어!':'적용 후 소리가 줄었어!'} ${cases[k].why}`);
   }
   if(id==='festival'){
-    if(action==='preview'){sound.sequence([{kind:'music',frequency:220,level:(c.music??3)/5},{kind:'fork',frequency:660,level:(c.announcement??1)/5},{kind:'drum',frequency:140,level:c.pads?.07:.4}]);return;}
+    if(action==='preview'){sound.sequence([{kind:'music',frequency:220,level:(c.music??3)/5},{kind:'fork',frequency:660,level:(c.announcement??1)/5},{kind:'chair',frequency:140,level:c.pads?.07:.4}]);return;}
     if(['music','announcement'].includes(action)){
       if(![0,1,2,3].includes(n))return;
       c[action]=n;sound.play({kind:action==='music'?'music':'fork',frequency:action==='music'?220:660,level:n/5,duration:.6});
-    }else if(action==='pads'){c.pads=!c.pads;sound.play({kind:'drum',frequency:140,level:c.pads?.07:.4});}
+    }else if(action==='pads'){c.pads=!c.pads;sound.play({kind:'chair',frequency:140,level:c.pads?.07:.4});}
     else return;
     const marks=festivalMarks(c);
     if(marks.music&&marks.announcement&&marks.pads)return finish('음악은 조금 줄이고, 안내 방송은 잘 들리고, 의자 끄는 소리도 줄었어!');

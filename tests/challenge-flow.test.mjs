@@ -85,7 +85,8 @@ test('a placed sensor or connected story is checked immediately and stale events
 });
 
 test('one tool choice plays the before and after pair, and only the fitting tool is awarded',()=>{
-  const t=trial('solutions'),loud={kind:'drum',frequency:160,level:.7};
+  // 2026-12-01: the first scene is a chair being dragged, so its own recording is what gets louder and quieter.
+  const t=trial('solutions'),loud={kind:'chair',frequency:160,level:.7};
   t.act('before');assert.equal(count(t),0,'listening alone never awards');
   assert.deepEqual(t.events.at(-1),['sequence',[loud,loud]]);
   t.events.length=0;t.act('solution','volume');assert.equal(count(t),0);assert.equal(t.w.challenge.kind,'hint');

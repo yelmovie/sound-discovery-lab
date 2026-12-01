@@ -105,4 +105,4 @@
 
 - 변환(자르기·크기·webp/jpg)은 `.work/activity-polish-20261201/convert.mjs`. 원본 PNG는 git 제외 폴더에 둔다. 내장 드라이브의 생성 임시 원본 4개는 화면 적용을 확인한 뒤 2026-12-01에 지웠다(`gpt-image.sh -l`에 11번 항목 0개).
 - 활동 17~20의 배경이었던 `chatgpt_generated_025_e972cdea3c.jpg`·`026_f04b11de8f.jpg`는 더 쓰지 않는다(파일은 저장소에 그대로 둠, 빌드에는 포함되지 않음).
-- 새 효과음 파일은 없다. Suno 효과음 8개(호루라기·돌고래·의자 끌기·응원, 각 2개)를 2026-12-01에 만들었으나(Premier Plan, 생성 8크레딧) 내려받기에 다운로드 크레딧이 들어 사용자 승인 전이라 앱에 넣지 않았다. 클립 ID는 `docs/ACTIVITY-POLISH-20261201.md`.
+- 효과음(2026-12-01 저녁 추가): Suno `sounds-create`로 8개(호루라기·돌고래·의자 끌기·응원, 각 2개)를 만들고(Premier Plan 연간, 계정 조회로 확인. 생성 8크레딧), 사용자 승인(「내려받아 넣어」) 뒤 종류별 1개씩 4개를 wav로 내려받아 `media/audio/experiments/whistle.ogg`·`dolphin.ogg`·`chair.ogg`·`cheer.ogg`로 가공했다. 클립 ID·프롬프트·자른 구간·해시는 `media/audio/experiments/sources.json`, 원본 wav는 `.work/activity-polish-20261201/suno/`(git 제외). 상태: 생성 도구·요금제 이름은 계정 조회로 확인, 요금제 화면 사본은 기존 Suno 항목과 같이 자료 대기. 실제 스피커 청취는 하지 않았다.

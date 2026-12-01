@@ -111,3 +111,17 @@ test('after three wrong melodies the 3D run can still finish the round',async()=
     assert.equal(count(t),1,`round finishes from ${kept}`);
   }
 });
+
+test('a scene with its own recording plays it, and before/after differ only in level',async()=>{
+  const {instrumentSamples}=await import('../src/samples.js');
+  const {stat}=await import('node:fs/promises');
+  for(const scene of [...sensorScenes,...cases].filter(scene=>scene.sound)){
+    const spec=instrumentSamples[scene.sound];assert.ok(spec,scene.sound);assert.equal(spec.pitch,false,'never re-pitched');
+    assert.ok((await stat(new URL('..'+spec.src,import.meta.url))).size>4000,spec.src);
+  }
+  const t=trial('sensor');t.act('zone','air');assert.deepEqual(t.events.at(-1),['play',{kind:'whistle',level:.4,duration:1.5}]);
+  const s=trial('solutions');s.act('solution','pad');
+  const notes=s.events.at(-1)[1];assert.deepEqual(notes.map(n=>n.kind),['chair','chair','chair','chair']);
+  assert.ok(notes[2].level<notes[0].level,'after is the same sound, quieter');
+  const f=trial('festival');f.act('pads');assert.equal(f.events.at(-1)[1].kind,'chair');
+});

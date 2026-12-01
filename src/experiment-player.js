@@ -1,5 +1,5 @@
 import { lessons, instruments, lengths, media, legacyIndex } from './data.js';
-import { checkChallenge } from './challenge-rules.js';
+import { checkChallenge, cases } from './challenge-rules.js';
 import { transferSound } from './samples.js';
 import { rhythmControls } from './companion.js';
 
@@ -57,7 +57,7 @@ function challengePlan(id,c){
   case 'mix':return [preview(id,{kind:'ruler',frequency:lengths[0].frequency,level:1/3,duration:1},{length:18,force:1},'.mix-preview','먼저 긴 자를 약하게 튕긴 소리야.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1/3,duration:1},{length:6,force:1},'.mix-preview','같은 세기에서 길이만 바꾼 소리를 비교해 봐.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1,duration:1},{length:6,force:3},'.mix-preview','길이를 그대로 두고 세기만 바꿨어.'),end('주문을 보고 길이와 세기를 직접 맞춰 봐.','#mix-length')];
   case 'sensor':return [preview(id,null,{},'.scene-question','그림에서 소리가 난 곳과 듣는 곳을 찾아봐.',1800),end('두 곳 사이의 물질에 감지기를 직접 놓아 봐.','[data-action="challenge-zone"]')];
   case 'classify':return [preview('path',null,{},'.path-source','소리가 난 곳에서 듣는 곳까지의 상황을 읽어 봐.',1800),end('두 곳 사이에서 소리를 전달한 물질을 골라 봐.','[data-action="challenge-zone"]')];
-  case 'solutions':return [preview(id,{kind:'drum',frequency:160,level:.7,duration:.7},{},'.solution-target','해결책을 적용하기 전 현장의 소리를 들어 봐.',2200),end('주민의 상황에 맞는 해결 도구를 직접 골라 봐.','[data-action="challenge-solution"]')];
+  case 'solutions':return [preview(id,{kind:cases[round]?.sound||'drum',frequency:160,level:.7,duration:.7},{},'.solution-target','해결책을 적용하기 전 현장의 소리를 들어 봐.',2200),end('주민의 상황에 맞는 해결 도구를 직접 골라 봐.','[data-action="challenge-solution"]')];
   case 'festival':return [observe('preview',{},'지금 설정된 축제의 소리를 들어 봐.',2800),end('세 주민의 요청을 보고 조절해 봐.','#festival-music')];
   default:return [];
  }
