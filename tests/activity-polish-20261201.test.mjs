@@ -91,3 +91,23 @@ test('listening to a parcel again is never counted as a wrong answer',()=>{
   assert.notEqual(t.w.challenge.message,first,'the second placement is the second step, not the fourth');
   assert.doesNotMatch(t.w.challenge.message,/표시를 해 뒀어/);
 });
+
+// The 3D run counts melody rows from the first empty slot. After a third wrong melody only the matching slots are kept,
+// so the run must still be able to finish the round from whatever is left.
+test('after three wrong melodies the 3D run can still finish the round',async()=>{
+  const {landingAction,runProgress}=await import('../src/run-stage-rules.js');
+  const {melodies}=await import('../src/challenge-rules.js');
+  for(const wrongNotes of [[6,6,6],[18,12,6],[12,12,18],[6,18,12]]){
+    const t=trial('melody');t.act('listen');
+    for(let n=0;n<3;n++)for(const length of wrongNotes)t.act('note',length);
+    assert.equal(count(t),0);
+    const kept=t.w.challenge.sequence;
+    assert.ok(kept.every((length,index)=>!length||length===melodies[0][index]),`only matching slots stay: ${kept}`);
+    for(let guard=0;guard<melodies[0].length&&count(t)===0;guard++){
+      const at=runProgress('melody',t.w.challenge),move=landingAction('melody',t.w.challenge,{section:0,index:at.step,length:melodies[0][at.step]});
+      assert.deepEqual(move,{action:'note',value:melodies[0][at.step]});
+      t.act(move.action,move.value);
+    }
+    assert.equal(count(t),1,`round finishes from ${kept}`);
+  }
+});
