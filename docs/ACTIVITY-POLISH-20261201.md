@@ -171,3 +171,4 @@
 - 검증: 테스트 192개 통과(새 테스트 1개: 장면 녹음을 쓰는지, 적용 후가 같은 소리의 더 작은 음량인지). 빌드본에서 `sound-check.mjs` — 맞는 활동에서 각 파일을 요청, 브라우저 해독 성공(길이·채널·최대값), 대체음 안내 없음, 콘솔 오류 0, HTTP 4xx·5xx 0. 기존 전수 플레이 QA 다시 통과.
 - **확인하지 못한 것: 실제로 어떻게 들리는지.** 크기는 수치로만 맞췄다. 호루라기와 의자 긁는 소리는 날카로운 소리라 교실 스피커에서 크게 느껴질 수 있다. 크기는 `src/samples.js`의 `gain` 한 값으로 줄일 수 있다.
 - Suno 계정(2026-12-01 조회): Premier Plan 연간. 내려받기 뒤 다운로드 크레딧 16(오후 조회 때 36), 생성 크레딧 9,512. 같은 계정을 다른 세션도 써서 이 작업이 쓴 다운로드 크레딧 수는 따로 확인하지 못했다(내려받기 호출은 4번).
+- 배포: 커밋 `7a599a3` → Worker `sound-discovery-lab` 버전 `cbf14704-3514-4cc3-b0ba-4aafff585146`. 운영 주소에서 새 소리 4개와 `sources.json`, `src/samples.js`·`challenges.js`·`challenge-rules.js`·`experiment-player.js`·`app.js`·`app.css`·`sw.js`·`index.html`의 SHA-256이 배포 빌드와 같고, `sound-check.mjs`(맞는 활동에서 요청·해독, 대체음 안내 없음)와 `prod-check.mjs`가 운영 주소에서 통과했다.
