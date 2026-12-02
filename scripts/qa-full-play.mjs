@@ -122,8 +122,8 @@ async function playLesson(i){
    await roundWait(i,k+1);await record(`lesson-${i}-round-${k}-awarded`,{shot:k===plans[id].length-1});
   }
  }else{
-  // 2026-11-30: the first observation opens with the learner's own prediction; playback waits for it.
-  if(i===0&&await page.locator('[data-action="predict"]').count())await action('predict','[data-choice="1"]');
+  // 2026-11-30: the first observation opens with the learner's own prediction; playback waits for it. 2026-12-02: facilities 2~5 too.
+  if(await page.locator('[data-action="predict"]').count())await action('predict','[data-choice="1"]');
   await autoplay(i,`lesson-${i}-auto`);
   if(i===0){await choices(i,1);assert.equal(Boolean((await saved()).evidence?.[i]),false);await choices(i,0);}
   if(i===1)await choices(i,1);
