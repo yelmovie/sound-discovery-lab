@@ -23,7 +23,7 @@ const notes = '<p class="record-note">‘해냈어요’는 이 기록이 생기
 export function recordView(state) {
   const canImprove=standardGoals.some(group=>['helped','done'].includes(standardLevel(state,group)));
   return `<section class="record-sheet"><ul class="record-goals">${goalRows(state,'')}</ul>
-    ${canImprove?'<p class="record-tip">끝낸 활동을 다시 해서 도움 없이 해내면 ‘혼자 해냈어요’로 바뀌어.</p>':''}
+    ${canImprove?'<p class="record-tip">끝낸 활동을 다시 해서 도움 없이 해내면 ‘혼자 해냈어요’로 바뀌어요.</p>':''}
     <details class="record-detail"><summary>선생님용 자세히 보기</summary>${detailTable(state)}${notes}</details></section>`;
 }
 
