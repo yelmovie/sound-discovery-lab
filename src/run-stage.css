@@ -71,6 +71,8 @@
 }
 .run-chip.now { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
 .run-chip.filled { border-color: var(--teal); background: #d9f5f1; color: var(--teal); }
+/* 2026-12-05 (I2): the step to read now, lit while both moves are lit. */
+.run-chip.now.is-look { outline: 3px solid #b8741e; outline-offset: 2px; }
 .run-stage .run-classic {
   position: absolute;
   top: max(78px, calc(env(safe-area-inset-top) + 64px));

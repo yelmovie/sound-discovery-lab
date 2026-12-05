@@ -22,7 +22,7 @@
 .challenge-complete-actions{align-items:center;flex-wrap:wrap}
 @media(max-height:520px){.record-goal{padding:6px 12px}.record-medal{width:52px}.my-record{padding:3px 10px 3px 6px}.my-record .record-medal{width:34px}}
 /* Prediction first (facilities 2~5): the thing about to be tried on the left, the question and three answers beside it. */
-.guess-first{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(12px,2vw,28px);align-items:center;width:min(100%,1040px);margin:auto;min-height:0;height:100%}
+.guess-first{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);align-items:center;width:min(100%,1040px);margin:auto;min-height:0;height:100%}
 .experiment-content>.guess-first{grid-column:1/-1}
 .guess-first .guess-art{margin:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;height:100%;padding:12px;border-radius:22px;background:#e6f4ec}
 .guess-first .guess-art>:is(img,svg,span,div){max-width:100%;max-height:min(52dvh,420px);width:auto;height:auto;object-fit:contain}

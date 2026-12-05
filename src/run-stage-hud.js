@@ -33,7 +33,7 @@ export function createRunHud(host, { id, title, canJump, onClassic }) {
       // The melody is a listening task. Once played, the neutral contour supplies the
       // same pitch evidence as the audio for learners who cannot hear the playback.
       const showContour = !melody || heard || finished;
-      const markup = goal.map((g, n) => `<span class="run-chip ${g.filled ? 'filled' : ''} ${n === now ? 'now' : ''}"><svg viewBox="0 0 72 30" aria-hidden="true"><path d="${showContour ? trace(g) : 'M29 15h14'}"/></svg><b>${melody ? n + 1 : esc(g.label)}${g.filled ? ' ✓' : ''}</b></span>`).join('');
+      const markup = goal.map((g, n) => `<span class="run-chip ${g.filled ? 'filled' : ''} ${n === now ? 'now' : ''} ${n === now && action === 'choose' ? 'is-look' : ''}"><svg viewBox="0 0 72 30" aria-hidden="true"><path d="${showContour ? trace(g) : 'M29 15h14'}"/></svg><b>${melody ? n + 1 : esc(g.label)}${g.filled ? ' ✓' : ''}</b></span>`).join('');
       if (markup !== lastGoal) {
         lastGoal = markup; goalRow.innerHTML = markup;
         goalRow.setAttribute('role', 'img');
@@ -42,8 +42,8 @@ export function createRunHud(host, { id, title, canJump, onClassic }) {
       }
       if (text.textContent !== line) text.textContent = line;
       message.dataset.kind = kind;
-      forward.classList.toggle('is-next', action === 'forward');
-      jump?.classList.toggle('is-next', action === 'jump');
+      forward.classList.toggle('is-next', action === 'forward' || action === 'choose');
+      jump?.classList.toggle('is-next', action === 'jump' || action === 'choose');
       if (unit) {
         unit.classList.toggle('is-next', action === 'listen');
         unit.querySelector('span').textContent = heard ? '목표 다시 듣기' : '목표 듣기';

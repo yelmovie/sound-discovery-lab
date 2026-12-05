@@ -227,6 +227,10 @@ export function openRunStage(host, o) {
     if (id === 'melody' && !c.heard && !done && !inPractice) action = 'listen';
     else if (inPractice && !notice && firstStone && !practice.jumped) action = nearFirstStone ? 'jump' : 'forward';
     else if (inPractice && !notice && !firstStone && !practice.keys.size && pos.z > -1) action = 'forward';
+    // 2026-12-05 (I2): practice then lights the walk on and off the drums; while playing, the goal step to read and both moves light up
+    // together, so following the light leads to the target signal without telling which move it asks for.
+    else if (inPractice && !notice && firstStone) action = 'forward';
+    else if (id === 'rhythm' && !inPractice && !done) action = 'choose';
     const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
     // The key stays marked after landing. The target contour has no matching key colour.

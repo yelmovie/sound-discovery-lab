@@ -3,6 +3,9 @@
 
 /* Options ruled out after the third miss, and the picture check on what is already right. */
 .lesson-page .ruled-out{opacity:.5;filter:grayscale(.7);cursor:not-allowed;box-shadow:none}
+/* 2026-12-05: options waiting for one more observation after a wrong pick (choice-lock.js); the picture card is the look-again control. */
+.lesson-page .is-locked{opacity:.6;filter:grayscale(.5);cursor:not-allowed}
+.lesson-page .scene-question[data-action="look"]{cursor:pointer}
 .right-mark{width:30px;height:30px;flex:none;object-fit:contain;vertical-align:middle;margin-left:6px}
 @keyframes polish-pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 
@@ -76,7 +79,8 @@
  .activity-base-2>.force-lab{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}
 }
 .sample-pair.large .sample-drum{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;min-height:0;padding:4px 0}
-.sample-pair.large .sample-drum .prop-img{height:clamp(56px,17vh,140px);width:auto;max-width:60%;object-fit:contain}
+.sample-pair.large .sample-drum .prop-img{height:clamp(56px,36vh,300px);width:auto;max-width:60%;object-fit:contain}
+@media(max-height:520px){.sample-pair.large .sample-drum .prop-img{height:clamp(56px,17vh,140px)}}
 .sample-pair.large .sample-drum .sample-letter{flex:none}
 .sample-pair.large .sample-drum b{font-size:var(--read);color:#22484a}
 .experiment-content .sample-pair.large :is(.waveform,.wave-placeholder){height:clamp(44px,13vh,120px)}
