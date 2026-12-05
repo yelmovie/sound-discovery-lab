@@ -79,7 +79,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   }
   if(a==='sound-setting'){const key=b.dataset.key;if(['bgm','sfx','experiments','voice'].includes(key)){state.settings[key]=!state.settings[key];configureSound();save();syncMuteButton();showSettings();}return;}
   if(a==='story')return openIntro('map');
-  if(a==='guide-voice'){closeModal(false);disposeNpc?.();set.disposeNpc(openNpcScene({name:'울림새 삐오',portrait:'/image/generated/dialogue/pio.webp',src:'./media/audio/voices/el-welcome.mp3',text:'소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.',trigger:app.querySelector('[data-action="settings"]'),enabled:voiceOn,quiet:value=>{if(value)voice.stop();sound.setQuiet(value)}}));return;}
+  if(a==='guide-voice'){closeModal(false);disposeNpc?.();set.disposeNpc(openNpcScene({name:'울림새 삐오',portrait:'/image/generated/dialogue/pio.webp',src:voiceLines.welcome.src,text:'소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.',trigger:app.querySelector('[data-action="settings"]'),enabled:voiceOn,quiet:value=>{if(value)voice.stop();sound.setQuiet(value)}}));return;}
   if(a==='ending'){if(!state.restored)return;navigate('result');return openFinale();}
   if(a==='certificate')return state.restored?navigate('result'):undefined;
   if(a==='guide'){

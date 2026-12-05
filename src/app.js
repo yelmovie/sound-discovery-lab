@@ -91,9 +91,9 @@ function syncRunStage(){
   host.innerHTML='<p class="run-loading" role="status">달리기 무대를 준비하고 있어…</p>';
   within(runStageLoad??=import('./run-stage.js')).then(module=>{
    if(entry.closed)return;
-   entry.stage=module.openRunStage(host,{id,sound,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
+   entry.stage=module.openRunStage(host,{id,sound,voice,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
     // Same path as a button of the 2D request: runTrial judges, finishInteraction records the evidence.
-    act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
+    act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
     onClassic:()=>{classicRun=true;leaveRunStage();app.querySelector('[data-action="run-stage-open"]')?.focus({preventScroll:true});},
     onDone:()=>{closeRunStage();app.querySelector('.activity-footer [data-action="continue"]')?.focus({preventScroll:true});},
     onFail:fail});
@@ -364,7 +364,7 @@ app.addEventListener('input',e=>{
 });
 app.addEventListener('change',e=>{
  const param=e.target.dataset.challengeParam;if(!param||!route.startsWith('lesson/'))return;
- const i=Number(route.split('/')[1]);if(Date.now()<inputLockedUntil){updateView();return;}runTrial(i,param,{value:e.target.value,round:e.target.dataset.round});finishInteraction(i);app.querySelector(`[data-challenge-param="${param}"]`)?.focus({preventScroll:true});
+ const i=Number(route.split('/')[1]);if(Date.now()<inputLockedUntil){updateView();return;}voice.stop();runTrial(i,param,{value:e.target.value,round:e.target.dataset.round});finishInteraction(i);app.querySelector(`[data-challenge-param="${param}"]`)?.focus({preventScroll:true});
 });
 app.addEventListener('input',e=>{if(e.target.id==='ruler-length'){const n=Number(route.split('/')[1]),value=Number(e.target.value);setWork(n,{length:value});document.querySelector('#ruler-value').textContent=`${value} cm`;e.target.setAttribute('aria-valuetext',`${value} 센티미터`);const ruler=document.querySelector('.illustrated-bench .illustrated-ruler');ruler.style.setProperty('--free',value/18);ruler.setAttribute('aria-label',`같은 자에서 떨리는 길이 ${value} 센티미터`);document.querySelector('#ruler-scope').innerHTML=liveWave(.65,value===6?9:value===12?6:3);return;}if(e.target.id==='force'){const n=Number(route.split('/')[1]);setWork(n,{force:Number(e.target.value)});const text=['','약하게','보통','세게'][Number(e.target.value)];document.querySelector('#force-value').textContent=text;e.target.setAttribute('aria-valuetext',text);const scope=document.querySelector('#force-scope');if(scope)scope.innerHTML=liveWave(Number(e.target.value)/3,5);feedback=null;syncLessonCue();}});
 app.addEventListener('change',e=>{
@@ -372,7 +372,7 @@ app.addEventListener('change',e=>{
  const i=Number(route.split('/')[1]),w=work(i),length=Number(e.target.value);
  heldByLock(i,'ruler-length');
  w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];
- sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});finishInteraction(i);
+ voice.stop();sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});finishInteraction(i);
  app.querySelector('#ruler-length')?.focus({preventScroll:true});
 });
 
