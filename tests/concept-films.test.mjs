@@ -58,7 +58,7 @@ test('VTT tracks carry the same four lines on the same 4 s grid', async () => {
 
 test('app films are 16 s, faststart, within 2.5 MB, with a poster', async () => {
   for (const c of concepts) {
-    const buf = await read(`media/concepts/${c.id}.mp4`);
+    const buf = await read(c.src.slice(1));
     assert.ok(buf.length <= 2.5 * 1024 * 1024, `${c.id} size ${buf.length}`);
     const { boxes, duration } = mp4Info(buf);
     assert.ok(boxes.indexOf('moov') > -1 && boxes.indexOf('moov') < boxes.indexOf('mdat'), `${c.id} moov before mdat`);

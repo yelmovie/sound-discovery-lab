@@ -15,3 +15,8 @@
 ## 2026-11-21 옮김
 
 `image/ui-wireframes/`·`image/ui-early-concepts/`·`image/ui-illustrated/`(26개, 약 36MB)를 지우지 않고 이 폴더로 옮겼다(최종점검 D6 「사용하지 않는 파일은 `_unused/`로 이동」 권고). 빌드(`src/data.js` `assets`)와 코드는 이 파일을 쓰지 않는다. `image/branding/`의 원본 PNG, `image/generated/`의 원본 PNG·manifest, 옛 목소리·효과음 파일은 권리 장부(`docs/RIGHTS-LEDGER-20261121.md`)와 출처 기록이 가리키는 원본이라 그대로 둔다. `docs/asset-move-manifest.json`은 2026-10의 옮김 기록이라 고치지 않았다.
+
+
+## 2026-12-05 옮김 (소리)
+
+earshot 소리 전수 검사(덩어리 E, L5)에서 코드·빌드가 부르지 않는 소리 41개를 사용자 결정대로 지우지 않고 `_unused/audio-20261205/`로 옮겼다(`git mv`). `media/audio/`의 효과음 10개는 바로 아래, `media/audio/voices/`의 목소리 31개는 `voices/`에 있다. 옮기기 전 `src`·`scripts`·`tests`·`worker`·`films`·`sw.js`·`index.html`에서 참조 0을 다시 확인했다(테스트 한 곳이 서버 MIME 확인 표본으로 `click_003.ogg`를 쓰던 것은 쓰는 파일 `place_wood.ogg`로 바꿈). 옛 검토 문서·해시 기록의 경로는 당시 기록이라 고치지 않았다.

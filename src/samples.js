@@ -3,8 +3,10 @@
 // object never sounds louder just because of its recording; ruler/rubber stay capped to avoid clipping at full force.
 export const instrumentSamples={
  drum:{src:'/media/audio/experiments/drum.ogg',pitch:false,reference:150,gain:1},
- rubber:{src:'/media/audio/experiments/rubber.ogg',pitch:false,reference:330,gain:2},
- ruler:{src:'/media/audio/experiments/ruler.ogg',pitch:true,reference:260,gain:2},
+ // 2026-12-05 earshot (weakness F): rubber 2→3.4 (M −34.3 → −29.7); ruler 2→1.2 plus rateLevel, i.e. peak×√rate, so
+ // 18/12/6 cm sound equally loud (M −24.9/−25.2/−24.4 at full force, was −20.5/−22.5/−24.6) and stay under −1 dBTP.
+ rubber:{src:'/media/audio/experiments/rubber.ogg',pitch:false,reference:330,gain:3.4},
+ ruler:{src:'/media/audio/experiments/ruler.ogg',pitch:true,reference:260,gain:1.2,rateLevel:true},
  fork:{src:'/media/audio/experiments/fork.ogg',pitch:true,reference:440,gain:.46},
  solid:{src:'/media/audio/place_wood.ogg',pitch:false,reference:440,gain:2.2},
  music:{src:'/media/audio/restore_chime.ogg',pitch:false,reference:523.25},
@@ -14,7 +16,8 @@ export const instrumentSamples={
  // (measured 2026-12-01, .work/activity-polish-20261201/loudness.json). The shrill whistle sits a little lower.
  whistle:{src:'/media/audio/experiments/whistle.ogg',pitch:false,reference:440,gain:1.2},
  dolphin:{src:'/media/audio/experiments/dolphin.ogg',pitch:false,reference:440,gain:1},
- chair:{src:'/media/audio/experiments/chair.ogg',pitch:false,reference:440,gain:1.9},
+ // start: the loud scrape begins 0.55 s in; short plays (0.5 s) used to end before it (M −36.1 → −22.5).
+ chair:{src:'/media/audio/experiments/chair.ogg',pitch:false,reference:440,gain:1.9,start:.55},
  cheer:{src:'/media/audio/experiments/cheer.ogg',pitch:false,reference:440,gain:1.15},
  hammer:{src:'/media/audio/experiments/hammer.ogg',pitch:false,reference:440,gain:1.7},
  sing:{src:'/media/audio/experiments/sing.ogg',pitch:false,reference:440,gain:.75},

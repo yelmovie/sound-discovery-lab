@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVoice,voiceLines,voiceFor,voiceAssets,voiceCue} from '../src/voice.js';
+import {createVoice,voiceLines,voiceFor,voiceAssets,voiceCue,voiceVolume} from '../src/voice.js';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,5));
 function harness(){
  const instances=[],quiet=[],listeners={};let enabled=true;
@@ -36,5 +36,15 @@ test('a villain line never cuts another character: it waits for the line to end,
   h.voice.say('mission-2');await wait();assert.equal(villain.paused,false,'a guide line does not cut the villain line');assert.notEqual(h.voice.playing,'mission-2');
   villain.finish();await new Promise(resolve=>setTimeout(resolve,150));assert.equal(h.voice.playing,'mission-2','then the guide line plays');
   h.voice.say('villain-1-3');await new Promise(resolve=>setTimeout(resolve,2300));assert.equal(h.voice.playing,'mission-2','skipped after 2 s');
+ }finally{h.restore();}
+});
+
+test('lines play at .5 and Pio\'s 13 quieter recordings play louder (earshot 2026-12-05)',async()=>{
+ const h=harness();try{
+  h.voice.say(['retry','guide-1','guide-4']);await wait();assert.equal(h.instances.at(-1).volume,.5);
+  h.instances.at(-1).finish();await wait();assert.equal(h.instances.at(-1).volume,.71);
+  h.instances.at(-1).finish();await wait();assert.equal(h.instances.at(-1).volume,.79);
+  assert.equal(Object.values(voiceLines).filter(l=>l.volume>.5).length,13);
+  assert.equal(voiceVolume('./media/audio/voices/el-welcome.mp3'),.71);assert.equal(voiceVolume('/media/audio/other.mp3'),.5);
  }finally{h.restore();}
 });

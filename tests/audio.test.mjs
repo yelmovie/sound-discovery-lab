@@ -14,7 +14,7 @@ class Node {
   constructor(){this.frequency=new Param();this.playbackRate=new Param();this.gain=new Param();this.starts=[];this.stops=[];this.connected=false;}
   connect(){this.connected=true;}disconnect(){this.connected=false;}
   // Like the Web Audio API, a scheduled stop before start is an error.
-  start(time){this.starts.push(time);}stop(time){if(!this.starts.length&&time!==undefined)throw Error('InvalidStateError');this.stops.push(time);}
+  start(time,offset){this.starts.push(time);this.offset=offset;}stop(time){if(!this.starts.length&&time!==undefined)throw Error('InvalidStateError');this.stops.push(time);}
 }
 class Context {
   constructor(){this.state='running';this.currentTime=10;this.sampleRate=8000;this.destination={};this.oscillators=[];this.gains=[];this.noises=[];}
@@ -67,14 +67,14 @@ test('the Suno main theme loops after the first gesture; BGM and effects keep in
     sound.configure({bgm:true,bgmVolume:0});assert.ok(!playing(sound,'main'));
   }finally{sound.destroy();}
 });
-test('experiment sounds silence the theme while they play; voices and concept films duck it to a quarter',async()=>{
+test('experiment sounds silence the theme while they play; voices duck it to half and concept films to a quarter',async()=>{
   const sound=new SoundEngine();
   try{
     sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');assert.ok(Math.abs(level(sound)-.3)<1e-9);
     await sound.play({duration:.4});assert.equal(level(sound),0);assert.ok(playing(sound,'main'));
     sound.stop();assert.ok(Math.abs(level(sound)-.3)<1e-9);
     await sound.sequence([{frequency:260},{frequency:650}]);assert.equal(level(sound),0);sound.stop();
-    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.075)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
+    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.15)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
     sound.setScene('concept');assert.ok(Math.abs(level(sound)-.075)<1e-9);
   }finally{sound.destroy();}
 });
@@ -145,13 +145,21 @@ test('recorded drum uses the same cached sample and pitch for every striking for
   assert.equal(first.source.connected,false);assert.equal(sound.context.oscillators.length,0);
  }finally{sound.destroy();globalThis.fetch=previousFetch;}
 });
-test('recorded ruler changes pitch with playback rate while preserving requested level',async()=>{
+test('recorded ruler changes pitch with playback rate and raises faster plays by the square root of the rate',async()=>{
  const previousFetch=globalThis.fetch,sound=new SoundEngine();globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
  try{await sound.ready();sound.context.decodeAudioData=async()=>({duration:1.1});
   await sound.play({kind:'ruler',frequency:260,level:.5});const low=sound.nodes[0];
   await sound.play({kind:'ruler',frequency:650,level:.5});const high=sound.nodes[0];
   assert.equal(low.source.buffer,high.source.buffer);assert.equal(low.source.playbackRate.events[0].value,1);assert.equal(high.source.playbackRate.events[0].value,2.5);
-  assert.equal(low.gain.gain.events[1].value,high.gain.gain.events[1].value);
+  assert.ok(Math.abs(low.gain.gain.events[1].value*Math.sqrt(2.5)-high.gain.gain.events[1].value)<1e-9);
+ }finally{sound.destroy();globalThis.fetch=previousFetch;}
+});
+test('the chair recording starts 0.55 s in, where its scrape begins, and still ends on the buffer',async()=>{
+ const previousFetch=globalThis.fetch,sound=new SoundEngine();globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
+ try{await sound.ready();sound.context.decodeAudioData=async()=>({duration:1.5});
+  await sound.play({kind:'chair',level:.4,duration:1.5});const chair=sound.nodes[0];
+  assert.equal(chair.source.offset,.55);assert.ok(Math.abs(chair.source.stops[0]-(chair.source.starts[0]+.95+.02))<1e-9);
+  await sound.play({kind:'drum',level:.4});assert.equal(sound.nodes[0].source.offset,0);
  }finally{sound.destroy();globalThis.fetch=previousFetch;}
 });
 test('delayed instrument decoding cannot play after leaving or muting',async()=>{
@@ -181,7 +189,7 @@ test('missing recorded file falls back to an audible synthesized experiment',asy
 test('NPC narration quiet mode stops experiment sound and ducks the background theme',async()=>{
  const sound=new SoundEngine();try{
   await sound.unlock();await sound.play();sound.setQuiet(true);
-  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.35*.6*.25)<1e-9);
+  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.35*.6*.5)<1e-9);
   const count=sound.context.oscillators.length;await sound.play();sound.tone();
   assert.equal(sound.context.oscillators.length,count);sound.setQuiet(false);
   assert.ok(Math.abs(level(sound)-.35*.6)<1e-9);

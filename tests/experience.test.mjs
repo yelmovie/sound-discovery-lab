@@ -71,5 +71,5 @@ test('invalid ranges and nonpublic project paths are rejected',async()=>{
 });
 test('all five caption files and interface audio are served with usable media types',async()=>{
  for(const c of concepts){const r=await fetch(base+c.captions);assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/^text\/vtt/);assert.match(await r.text(),/^WEBVTT/);}
- const audio=await fetch(`${base}/media/audio/click_003.ogg`,{method:'HEAD'});assert.equal(audio.status,200);assert.equal(audio.headers.get('content-type'),'audio/ogg');
+ const audio=await fetch(`${base}/media/audio/place_wood.ogg`,{method:'HEAD'});assert.equal(audio.status,200);assert.equal(audio.headers.get('content-type'),'audio/ogg');
 });

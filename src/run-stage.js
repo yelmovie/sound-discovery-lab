@@ -179,11 +179,13 @@ export function openRunStage(host, o) {
       safe = platform;
       if (id === 'rhythm') {
         const entry = stones.get(sectionOf(platform));
-        if (how === 'jump') { practice.jumped = true; entry.ringFrom = now; entry.ringEnds = now + 1500; entry.finale = true; o.sound.play({ frequency: 520, kind: 'fork', duration: .65 }); say(guide.ring, 2.6, ''); }
+        if (how === 'jump') { practice.jumped = true; entry.ringFrom = now; entry.ringEnds = now + 1500; entry.finale = true; o.voice?.stop(); o.sound.play({ frequency: 520, kind: 'fork', duration: .65 }); say(guide.ring, 2.6, ''); }
         else { practice.walked = true; for (const s of stones.values()) s.ringEnds = 0; o.sound.stop(); say(guide.rest, 2.6, ''); }
       } else {
         const entry = keys.get(`${sectionOf(platform)}:${platform.lane}`); practice.keys.add(platform.length);
         entry.shakeFrom = now; entry.shakeEnds = now + 800;
+        // A voice line still playing would make the engine drop this sound (o.voice: the app's voice chain, if passed).
+        o.voice?.stop();
         o.sound.play({ frequency: lengths.find(l => l.value === platform.length).frequency, level: .5, duration: .8 });
         say(guide.note(platform.length), 3.2, '');
       }
