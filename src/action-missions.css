@@ -1,7 +1,7 @@
 /* Show the round route as a small part of the scene. The status remains available to screen readers. */
 .action-mission {
-  --mission-line: #789c97;
-  --mission-complete: #218a80;
+  --mission-line: var(--teal-60);
+  --mission-complete: var(--teal-52);
   justify-self: end;
   width: clamp(136px, 18cqw, 240px);
   padding: 3px 10px 5px;

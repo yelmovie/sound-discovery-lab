@@ -1,13 +1,13 @@
 /* Scenery-first surfaces. Opacity applies to fills, never text or icons. */
 
-.icon-btn,.guide-button,.btn.quiet,.btn.secondary,.map-dpad button {background:rgba(249,255,252,.78);border-color:rgba(255,255,255,.8);box-shadow:0 4px 14px rgba(20,59,65,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.team-card,.coach-card,.request-card,.challenge-shell .request-card,.intro-steps {background:rgba(255,253,244,.83);border-color:rgba(255,255,255,.8);box-shadow:0 8px 24px rgba(20,59,65,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.modal-heading,.modal-footer {background:rgba(248,252,244,.78)}
-@media(prefers-reduced-transparency:reduce){.icon-btn,.guide-button,.btn.quiet,.btn.secondary,.map-dpad button,.team-card,.coach-card,.request-card,.intro-steps,dialog{background:#fffdf5;backdrop-filter:none}}
+.icon-btn,.guide-button,.btn.quiet,.btn.secondary,.map-dpad button {background:rgb(var(--gray-98b-rgb) / .78);border-color:rgb(var(--white-rgb) / .8);box-shadow:0 4px 14px rgb(var(--ink-23-rgb) / .14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.team-card,.coach-card,.request-card,.challenge-shell .request-card,.intro-steps {background:rgb(var(--cream-99-rgb) / .83);border-color:rgb(var(--white-rgb) / .8);box-shadow:0 8px 24px rgb(var(--ink-23-rgb) / .12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+dialog {background:rgb(var(--cream-99-rgb) / .94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.modal-heading,.modal-footer {background:rgb(var(--gray-98-rgb) / .78)}
+@media(prefers-reduced-transparency:reduce){.icon-btn,.guide-button,.btn.quiet,.btn.secondary,.map-dpad button,.team-card,.coach-card,.request-card,.intro-steps,dialog{background:var(--cream-99);backdrop-filter:none}}
 
-.lesson-page.single-screen .experiment-board {background:rgba(255,253,247,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.single-screen .lesson-heading .lesson-title,.lesson-heading>div:first-child {background:rgba(255,253,244,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lesson-page.single-screen .experiment-board {background:rgb(var(--cream-99-rgb) / .78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.single-screen .lesson-heading .lesson-title,.lesson-heading>div:first-child {background:rgb(var(--cream-99-rgb) / .84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 /* Decorative guide must never sit on top of home actions in short landscape. */
 @media(max-height:560px){.title-guide{display:none}}
 
@@ -40,9 +40,9 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   --map-key-gap: 7px;
   --map-action-height: 60px;
   --map-action-type: 20px;
-  --map-paper: #fff8e9f2;
-  --map-ink: #263e34;
-  --map-depth: 0 3px 12px #172a2340;
+  --map-paper: rgb(var(--cream-99b-rgb) / .949);
+  --map-ink: var(--ink-23c);
+  --map-depth: 0 3px 12px rgb(var(--sage-15-rgb) / .251);
   --map-left: calc(var(--map-edge) + env(safe-area-inset-left, 0px));
   --map-right: calc(var(--map-edge) + env(safe-area-inset-right, 0px));
   --map-bottom: calc(var(--map-edge) + env(safe-area-inset-bottom, 0px));
@@ -76,7 +76,7 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   min-width: var(--map-key);
   min-height: var(--map-key);
   padding: 0;
-  border: 1px solid #7d7056;
+  border: 1px solid var(--amber-48);
   border-radius: 12px;
   background: var(--map-paper);
   color: var(--map-ink);
@@ -89,17 +89,17 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
 #app .map-page .map-dpad button > svg { width: 24px; height: 24px; stroke-width: 2.6; }
 #app .map-page .map-dpad button:is(:active,.is-held,.held,[data-map-held]) {
   transform: translateY(2px);
-  background: #245b46;
-  color: #fff;
-  border-color: #143f30;
-  box-shadow: inset 0 2px 4px #15382a80;
+  background: var(--green-35);
+  color: var(--white);
+  border-color: var(--green-23);
+  box-shadow: inset 0 2px 4px rgb(var(--green-21-rgb) / .502);
   filter: none;
   outline: none;
 }
 #app .map-page .map-dpad button:focus-visible, #app .map-page .map-next:focus-visible {
-  outline: 3px solid #175b4b;
+  outline: 3px solid var(--teal-35);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px #fff6dc;
+  box-shadow: 0 0 0 3px var(--yellow-97);
 }
 #app .map-page .map-next {
   display: inline-flex;
@@ -110,11 +110,11 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   height: auto;
   gap: 8px;
   padding: 8px 18px;
-  border: 2px solid #8c6a24;
+  border: 2px solid var(--amber-47);
   border-radius: 16px;
-  background: linear-gradient(#ffe391,#f4c95f);
-  color: #463813;
-  box-shadow: 0 4px 0 #8c6a24, 0 8px 20px #39291438;
+  background: linear-gradient(var(--yellow-90),var(--amber-83));
+  color: var(--amber-24);
+  box-shadow: 0 4px 0 var(--amber-47), 0 8px 20px rgb(var(--amber-18-rgb) / .22);
   font-size: var(--map-action-type);
   line-height: 1.25;
   text-align: center;
@@ -123,10 +123,10 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
 }
 #app .map-page .map-next > svg { flex: none; width: 22px; height: 22px; margin: 0; }
 @media (hover: hover) and (pointer: fine) {
-  #app .map-page .map-next:hover:not(:disabled) { background: linear-gradient(#ffeba9,#f9d473); }
+  #app .map-page .map-next:hover:not(:disabled) { background: linear-gradient(var(--yellow-92),var(--amber-86d)); }
 }
-#app .map-page .map-next:active:not(:disabled) { box-shadow: 0 1px 0 #8c6a24; }
-#app .map-page .map-next:disabled { opacity: .85; background: linear-gradient(#ffe391,#f4c95f); color: #463813; cursor: wait; }
+#app .map-page .map-next:active:not(:disabled) { box-shadow: 0 1px 0 var(--amber-47); }
+#app .map-page .map-next:disabled { opacity: .85; background: linear-gradient(var(--yellow-90),var(--amber-83)); color: var(--amber-24); cursor: wait; }
 @media (max-width: 480px) {
   #app .map-page .map-next { gap: 4px; padding-inline: 8px; }
   #app .map-page .map-next > svg { width: 18px; height: 18px; }
@@ -164,13 +164,13 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
 .map-page .map-companion-cue {
   position: relative; display: grid; place-items: center; width: 34px; height: 28px;
   padding-bottom: 5px; border: 2px solid currentColor; border-radius: 13px;
-  color: #314737; background: #fff6dc; font: 800 18px/1 system-ui,sans-serif;
+  color: var(--green-28b); background: var(--yellow-97); font: 800 18px/1 system-ui,sans-serif;
 }
 .map-page .map-companion-cue::after {
   content: ''; position: absolute; top: 100%; left: calc(50% - 5px); width: 10px; height: 6px;
   background: currentColor; clip-path: polygon(0 0,100% 0,50% 100%);
 }
-.map-page .map-companion:active .map-companion-cue { background: #245b46; color: #fff; }
+.map-page .map-companion:active .map-companion-cue { background: var(--green-35); color: var(--white); }
 
 /* Small location signs identify the buildings. The gold shortcut is the next action. */
 #app .map-page :is(.map-location, .core-marker) {
@@ -178,7 +178,7 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   min-height: 44px;
   gap: 5px;
   padding: 4px 10px;
-  border: 1px solid #fcf8eb;
+  border: 1px solid var(--cream-99);
   border-radius: 12px;
   background: var(--map-paper);
   color: var(--map-ink);
@@ -187,14 +187,14 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   line-height: 1.2;
 }
 #app .map-page :is(.map-location.locked, .core-marker[aria-disabled="true"]) {
-  background: #eef0e5ed;
-  color: #375047;
+  background: rgb(var(--sage-94b-rgb) / .929);
+  color: var(--sage-32);
 }
 #app .map-page .map-location b { font-size: inherit; }
 #app .map-page .place-mark {
   width: auto; height: auto;
   background: transparent;
-  color: #2b6860;
+  color: var(--teal-39b);
 }
 #app .map-page .locked .place-mark { color: inherit; }
 #app .map-page :is(.place-mark, .core-marker) > svg { width: 19px; height: 19px; }
@@ -202,7 +202,7 @@ dialog {background:rgba(255,253,245,.94);backdrop-filter:blur(12px);-webkit-back
   width: max-content;
   max-width: min(500px, calc(100% - 32px));
   padding: 8px 12px;
-  border: 1px solid #fcf8eb;
+  border: 1px solid var(--cream-99);
   border-radius: 12px;
   background: var(--map-paper);
   color: var(--map-ink);

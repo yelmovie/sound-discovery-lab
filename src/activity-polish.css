@@ -15,14 +15,14 @@
 
 /* Finished request: what was done in each round. */
 .challenge-shell.challenge-complete{grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:10px}
-.challenge-recap{align-self:center;width:min(100%,940px);display:grid;gap:12px;padding:16px 20px;border-radius:22px;background:var(--paper);box-shadow:0 10px 28px #0b2a3a30;min-width:0}
+.challenge-recap{align-self:center;width:min(100%,940px);display:grid;gap:12px;padding:16px 20px;border-radius:22px;background:var(--paper);box-shadow:0 10px 28px rgb(var(--ink-16b-rgb) / .188);min-width:0}
 .recap-head{display:flex;align-items:center;gap:14px;min-width:0}
 .recap-head>div{min-width:0}
 .recap-pio{width:clamp(56px,7vw,88px);height:auto;flex:none}
 .recap-head h2{margin:0;font-size:clamp(20px,2.1vw,28px);line-height:1.25;color:var(--ink)}
-.challenge-recap .challenge-summary{margin:4px 0 0;font-size:var(--read);line-height:1.4;color:#27504a;word-break:keep-all}
+.challenge-recap .challenge-summary{margin:4px 0 0;font-size:var(--read);line-height:1.4;color:var(--ink-30d);word-break:keep-all}
 .recap-list{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
-.recap-list li{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 8px;border-radius:14px;background:#eaf4ea;text-align:center}
+.recap-list li{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 8px;border-radius:14px;background:var(--sage-96);text-align:center}
 /* A box of fixed height; whatever is inside is shown whole, never cropped and never pushing the box taller. */
 .recap-pic{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:clamp(64px,17vh,132px);min-width:0;min-height:0}
 .challenge-recap .recap-pic>:is(img,svg){width:auto;height:auto;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
@@ -30,24 +30,24 @@
 .challenge-recap .recap-pic>.illustrated-ruler{width:100%;max-width:220px;height:100%}
 .recap-pic>.recap-signal{display:flex;gap:4px;align-items:center;justify-content:center;width:100%}
 .recap-pic>.recap-signal .signal-tile{flex:1 1 0;max-width:64px;min-width:0}
-.recap-label{font-weight:800;font-size:var(--read-small);line-height:1.3;color:#22484a;word-break:keep-all}
+.recap-label{font-weight:800;font-size:var(--read-small);line-height:1.3;color:var(--ink-28);word-break:keep-all}
 /* Phone landscape: the sentence and the pictures stay, the heading and Pio step aside, so nothing is shrunk or cut. */
 @media(max-height:520px){.challenge-recap{padding:6px 10px;gap:4px}.recap-head h2,.recap-pio{display:none}.challenge-recap .challenge-summary{margin:0}.recap-list{gap:6px}.recap-list li{padding:4px 6px;gap:2px}.recap-pic{height:46px}}
 
 /* 7 · the friend who should hear the signal stands in the light; the reaction pops beside them. */
 .challenge-shell .signal-lab.swipe-lab{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:10px 14px;align-items:stretch}
-.swipe-lab .signal-friends{grid-column:1;grid-row:1/4;position:relative;align-self:center;width:100%;aspect-ratio:16/9;max-height:100%;margin:0;border-radius:20px;overflow:hidden;container-type:inline-size;box-shadow:0 10px 26px #0b2a3a38}
+.swipe-lab .signal-friends{grid-column:1;grid-row:1/4;position:relative;align-self:center;width:100%;aspect-ratio:16/9;max-height:100%;margin:0;border-radius:20px;overflow:hidden;container-type:inline-size;box-shadow:0 10px 26px rgb(var(--ink-16b-rgb) / .22)}
 .signal-friends .friends-art{display:block;width:100%;height:100%;object-fit:cover}
-.signal-friends .friend-spot{position:absolute;inset:0;background:radial-gradient(circle at var(--sx) var(--sy),#fff0 0,#fff0 var(--sr),#0d1d4699 calc(var(--sr) + 9cqw));transition:background .5s}
-.signal-friends .friend-react{position:absolute;left:var(--bx);top:var(--by);width:17cqw;height:auto;translate:-50% -50%;filter:drop-shadow(0 4px 6px #0b2a3a55)}
+.signal-friends .friend-spot{position:absolute;inset:0;background:radial-gradient(circle at var(--sx) var(--sy),rgb(var(--white-rgb) / 0) 0,rgb(var(--white-rgb) / 0) var(--sr),rgb(var(--blue-12-rgb) / .6) calc(var(--sr) + 9cqw));transition:background .5s}
+.signal-friends .friend-react{position:absolute;left:var(--bx);top:var(--by);width:17cqw;height:auto;translate:-50% -50%;filter:drop-shadow(0 4px 6px rgb(var(--ink-16b-rgb) / .333))}
 /* The reaction pops in once, with the strike. When the screen is drawn again after the sound it just stays. */
 @media(prefers-reduced-motion:no-preference){.signal-friends .friend-react.is-new{animation:polish-pop .45s cubic-bezier(.2,1.6,.4,1) both}}
 .challenge-shell .swipe-lab .swipe-pad{grid-column:2;grid-row:1;min-height:0;border-radius:20px}
 .challenge-shell .swipe-lab .swipe-pad .challenge-object-art{height:100%;display:grid;place-items:center}
 .challenge-shell .swipe-lab .swipe-pad .prop-assembly{height:min(100%,230px);width:auto;max-width:100%}
 .challenge-shell .swipe-lab .swipe-meter{grid-column:2;grid-row:2;grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.challenge-shell .swipe-meter>.swipe-step{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;align-items:center;gap:2px;min-height:48px;padding:8px 6px;border:2px solid #b9d8cc;border-radius:16px;background:var(--paper);color:var(--ink);text-align:center;cursor:pointer;box-shadow:0 3px 0 #9cc4b6}
-.challenge-shell .swipe-meter>.swipe-step.selected{border-color:#0b8f8a;background:#dff3ea}
+.challenge-shell .swipe-meter>.swipe-step{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto auto;justify-items:center;align-items:center;gap:2px;min-height:48px;padding:8px 6px;border:2px solid var(--green-82);border-radius:16px;background:var(--paper);color:var(--ink);text-align:center;cursor:pointer;box-shadow:0 3px 0 var(--teal-76b)}
+.challenge-shell .swipe-meter>.swipe-step.selected{border-color:var(--teal-54);background:var(--sage-94d)}
 .swipe-step .strength-art{width:clamp(40px,5.4vw,68px);height:auto}
 .challenge-shell .swipe-lab .live-scope{grid-column:2;grid-row:3}
 .challenge-shell .swipe-lab:is([data-swipe="1"],[data-swipe="2"],[data-swipe="3"]) .swipe-step{opacity:1}
@@ -67,7 +67,7 @@
 
 /* 20 · each met request lights its check; the two dials say what their steps mean. */
 .festival-controls .mixer-title{display:flex;align-items:center;justify-content:center;gap:4px}
-.festival-controls .range-ticks{display:flex;justify-content:space-between;font-size:var(--read-small);font-weight:700;color:#2a4d52}
+.festival-controls .range-ticks{display:flex;justify-content:space-between;font-size:var(--read-small);font-weight:700;color:var(--ink-31)}
 
 /* 9 · the dial card is as tall as its content, and its label clears the focus ring. */
 .experiment-content .ruler-adjustment{align-self:center;align-content:start;height:auto}
@@ -82,7 +82,7 @@
 .sample-pair.large .sample-drum .prop-img{height:clamp(56px,36vh,300px);width:auto;max-width:60%;object-fit:contain}
 @media(max-height:520px){.sample-pair.large .sample-drum .prop-img{height:clamp(56px,17vh,140px)}}
 .sample-pair.large .sample-drum .sample-letter{flex:none}
-.sample-pair.large .sample-drum b{font-size:var(--read);color:#22484a}
+.sample-pair.large .sample-drum b{font-size:var(--read);color:var(--ink-28)}
 .experiment-content .sample-pair.large :is(.waveform,.wave-placeholder){height:clamp(44px,13vh,120px)}
 
 /* 12 · the order is the headline; the ruler and its wave sit in the middle; dial cards are as tall as their content. */
@@ -99,7 +99,7 @@
 }
 
 /* 17 · 18 · the scene is the thing looked at: large, beside what is asked about it. */
-.illustrated-noise .concept-story,.noise-scene-figure .concept-story{display:block;border-radius:16px;object-fit:cover;aspect-ratio:16/9;box-shadow:0 8px 22px #0b2a3a30}
+.illustrated-noise .concept-story,.noise-scene-figure .concept-story{display:block;border-radius:16px;object-fit:cover;aspect-ratio:16/9;box-shadow:0 8px 22px rgb(var(--ink-16b-rgb) / .188)}
 .noise-scene-figure{margin:0;min-width:0}
 @media(min-width:900px) and (min-height:600px){
  .experiment-content.activity-base-8{grid-template-rows:auto auto auto auto;align-content:center}
@@ -139,7 +139,7 @@
 .challenge-shell[data-challenge="mix"] .mix-preview{border-radius:16px;background:var(--paper)}
 
 /* 1 · every object stands on the same card, rung or not (the card used to appear only after ringing). */
-.observe-workspace .vibration-art{background:rgb(230 246 231);border-radius:18px}
+.observe-workspace .vibration-art{background:var(--sage-95);border-radius:18px}
 
 /* Score-120 (2026-12-01, docs/SCORE-120-20261201.md) · the four step tabs above every activity reach 48px at every size. */
 .lesson-page .lesson-heading .chapter{min-height:48px;min-width:48px}
@@ -148,7 +148,7 @@
 /* Phone held upright: a turn-the-screen notice that can be closed, never a block. */
 .rotate-notice{display:none}
 @media (orientation:portrait) and (max-width:700px){
- .rotate-notice{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#123c50f2;color:#fff;text-align:center}
+ .rotate-notice{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:rgb(var(--ink-22-rgb) / .949);color:var(--white);text-align:center}
  .rotate-notice img{width:min(46vw,200px);height:auto}
  .rotate-notice p{margin:0;font-size:22px;font-weight:800;line-height:1.45;word-break:keep-all}
 }

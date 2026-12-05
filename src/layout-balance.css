@@ -8,8 +8,8 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
 
 /* The final question uses one reading surface beside the lab's illustrated core. */
 #app main.final-focus {
-  --core-paper: #fffdf3f7;
-  --core-line: #a9bdc0;
+  --core-paper: rgb(var(--cream-99-rgb) / .969);
+  --core-line: var(--slate-75b);
   --core-edge: clamp(12px, 5vw, 80px);
   display: grid;
   grid-template-rows: auto 1fr;
@@ -17,7 +17,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
   gap: clamp(16px, 3dvh, 34px);
   min-height: 100dvh;
   padding: 14px var(--core-edge) clamp(18px, 4dvh, 42px);
-  background: url('/image/backgrounds/title-city.webp') 58% center / cover fixed #688899;
+  background: url('/image/backgrounds/title-city.webp') 58% center / cover fixed var(--sky-55);
 }
 
 #app .final-focus .page-title {
@@ -87,7 +87,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
 #app .final-steps .chapter.current {
   background: var(--teal);
   border-color: var(--teal);
-  color: #fff;
+  color: var(--white);
 }
 
 #app .final-steps .chapter.needs-review {
@@ -123,7 +123,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
   padding: 10px 14px;
   border: 1px solid var(--core-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--white);
   color: var(--ink);
   font-size: var(--read);
   font-weight: 750;
@@ -135,19 +135,19 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
   flex: none;
   width: 22px;
   height: 22px;
-  border: 2px solid #537886;
+  border: 2px solid var(--sky-47);
   border-radius: 50%;
 }
 
 #app .final-options .choice[aria-pressed="true"] {
   border-color: var(--teal);
-  background: #e5f4f3;
+  background: var(--mist-95);
   box-shadow: inset 0 0 0 1px var(--teal);
 }
 
 .choice[aria-pressed="true"] .final-choice-mark {
   border: 6px solid var(--teal);
-  background: #fff;
+  background: var(--white);
 }
 
 @media (hover: hover) {
@@ -170,7 +170,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
   padding: 8px 12px;
   border: 0;
   border-radius: 8px;
-  background: #f6ecd5;
+  background: var(--yellow-94b);
 }
 
 #app .final-navigation {
@@ -312,7 +312,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
 /* 2026-11-21 인증서 인쇄: 화면용 결과 화면 위 여백(76px)과 연한 배경이 인쇄에도 남아 A4 2장(둘째 장에 캐릭터 얼굴만)이 됐다.
    인쇄할 때만 여백·배경을 걷고 인증서를 한 장에 둔다. 목소리 다시 듣기 버튼은 종이에 찍지 않는다. */
 @media print{
- html,body{background:#fff!important;min-height:0!important;height:auto!important}
+ html,body{background:var(--white)!important;min-height:0!important;height:auto!important}
  main.result-page{padding:0!important;min-height:0!important;display:block!important}
  .certificate{margin:0 auto!important;break-inside:avoid}
  .certificate .voice-replay{display:none!important}
@@ -320,14 +320,14 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
 @page{margin:8mm}
 /* Story films (2026-11-21): full screen like 1~8, film contained on black, captions inside the film.
    The skip button sits top right so nothing covers the caption area (bottom 22%). */
-dialog.modal-film{animation:none;transform:none;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;overflow:hidden}
+dialog.modal-film{animation:none;transform:none;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--black);box-shadow:none;overflow:hidden}
 .modal-film .modal-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .modal-film .modal-body{height:100%;padding:0;margin:0;overflow:hidden}
 .film-stage{position:relative;width:100%;height:100%}
-.film-stage video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.film-stage video{display:block;width:100%;height:100%;object-fit:contain;background:var(--black)}
 .modal-film .modal-footer{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));padding:0;margin:0;border:0;background:none;box-shadow:none;z-index:2}
 .modal-film .film-skip{min-height:52px;opacity:.92}
-.film-transcript:not(.sr-only){position:absolute;inset:auto 16px 16px;padding:16px 20px;border-radius:14px;background:#fff2d7;color:#183849;font-size:18px;line-height:1.5}
+.film-transcript:not(.sr-only){position:absolute;inset:auto 16px 16px;padding:16px 20px;border-radius:14px;background:var(--amber-96);color:var(--ink-22);font-size:18px;line-height:1.5}
 /* Certificate credit (2026-11-22, SALE-UNIFY A1): one small line at the bottom, also on paper. */
-.certificate .certificate-credit{margin:6px 0 0;font-size:14px;line-height:1.4;color:#4a5d63;letter-spacing:0}
-@media print{.certificate .certificate-credit{color:#333}}
+.certificate .certificate-credit{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--slate-38);letter-spacing:0}
+@media print{.certificate .certificate-credit{color:var(--gray-21)}}

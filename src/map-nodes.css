@@ -9,14 +9,14 @@
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 #app .map-page .map-node-place[aria-disabled="true"] { cursor: help; }
-#app .map-page .map-node:focus-visible { outline: 4px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #17394bcc; }
+#app .map-page .map-node:focus-visible { outline: 4px solid var(--white); outline-offset: 2px; box-shadow: 0 0 0 7px rgb(var(--ink-22-rgb) / .8); }
 /* Name tag: one line of text above the building; the state (check, lock, stars) lives on the medallion only. */
 #app .map-page :is(.map-location, .core-marker) { padding: 5px 12px; min-height: 36px; border-radius: 999px; }
 #app .map-page :is(.map-location, .core-marker).tucked { visibility: hidden; }
 #app .map-page .map-rest-bubble {
   position: absolute; z-index: 4; width: 92px; height: auto; pointer-events: none;
   transform: translate(-50%, -100%) scale(var(--map-unscale, 1)); transform-origin: 50% 100%;
-  filter: drop-shadow(0 3px 4px #1a2a2a66); animation: map-bubble-in .45s cubic-bezier(.3,1.5,.5,1) both;
+  filter: drop-shadow(0 3px 4px rgb(var(--ink-14-rgb) / .4)); animation: map-bubble-in .45s cubic-bezier(.3,1.5,.5,1) both;
 }
 #app .map-page .map-rest-bubble[hidden] { display: none; }
 @keyframes map-bubble-in { 0% { opacity: 0; transform: translate(-50%, -80%) scale(calc(var(--map-unscale, 1) * .3)); } 70% { transform: translate(-50%, -104%) scale(calc(var(--map-unscale, 1) * 1.12)); } }
@@ -24,12 +24,12 @@
 /* The base stands in the trees east of the town under its sound shield. */
 #app .map-page .map-base { position: absolute; z-index: 1; aspect-ratio: 420 / 512; transform: translate(-50%, -50%); pointer-events: none; }
 #app .map-page .map-base img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
-#app .map-page .map-base-tower { filter: drop-shadow(0 8px 5px #10182088); transform-origin: 50% 100%; }
-#app .map-page .map-base img.map-base-ruins { opacity: 0; top: 10%; height: 90%; object-position: 50% 100%; filter: saturate(.62) brightness(.88) drop-shadow(0 6px 4px #10182088); transform-origin: 50% 100%; }
+#app .map-page .map-base-tower { filter: drop-shadow(0 8px 5px rgb(var(--ink-5-rgb) / .533)); transform-origin: 50% 100%; }
+#app .map-page .map-base img.map-base-ruins { opacity: 0; top: 10%; height: 90%; object-position: 50% 100%; filter: saturate(.62) brightness(.88) drop-shadow(0 6px 4px rgb(var(--ink-5-rgb) / .533)); transform-origin: 50% 100%; }
 #app .map-page .map-base img.map-base-dome { left: -20%; top: -21%; width: 140%; height: 128%; object-position: 50% 100%; opacity: .92; animation: map-shield-hum 2.6s ease-in-out infinite; transform-origin: 50% 80%; }
-#app .map-page .map-base img.map-base-dome-front { opacity: .34; -webkit-mask-image: linear-gradient(#000 45%, transparent 72%); mask-image: linear-gradient(#000 45%, transparent 72%); }
+#app .map-page .map-base img.map-base-dome-front { opacity: .34; -webkit-mask-image: linear-gradient(var(--black) 45%, transparent 72%); mask-image: linear-gradient(var(--black) 45%, transparent 72%); }
 /* The cracked shield shows through a growing hole in its mask: one step per speaker driven off. */
-#app .map-page .map-base img.map-base-dome-cracked { opacity: .9; -webkit-mask-image: radial-gradient(circle at 68% 32%, #000 var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); mask-image: radial-gradient(circle at 68% 32%, #000 var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); }
+#app .map-page .map-base img.map-base-dome-cracked { opacity: .9; -webkit-mask-image: radial-gradient(circle at 68% 32%, var(--black) var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); mask-image: radial-gradient(circle at 68% 32%, var(--black) var(--crack, 0%), transparent calc(var(--crack, 0%) + 12%)); }
 #app .map-page .map-base[data-cracks="0"] .map-base-dome-cracked { opacity: 0; }
 #app .map-page .map-base[data-cracks="1"] { --crack: 16%; }
 #app .map-page .map-base[data-cracks="2"] { --crack: 34%; }
@@ -57,7 +57,7 @@
 /* Gauge: top centre, between the two header groups. Five sound bars on a gold plaque. */
 #app .map-page .map-base-gauge {
   position: absolute; z-index: 12; top: max(8px, env(safe-area-inset-top)); left: 50%; width: 340px; translate: -50% 0;
-  pointer-events: none; filter: drop-shadow(0 4px 6px #17262466);
+  pointer-events: none; filter: drop-shadow(0 4px 6px rgb(var(--ink-14-rgb) / .4));
 }
 #app .map-page .map-gauge-plaque { display: block; width: 100%; height: auto; }
 #app .map-page .map-gauge-bars { position: absolute; left: 30%; right: 7%; top: -4%; bottom: 21%; display: flex; align-items: flex-end; justify-content: space-between; gap: 3%; }
@@ -83,14 +83,14 @@
 /* Fight: hit lamps under the speaker, the timing ring on the ground, the perfect burst. */
 #app .map-page .map-encounter-meter { bottom: auto; top: calc(.42 * var(--encounter-size)); gap: 1px; padding: 0; border: 0; background: none; }
 #app .map-page .map-encounter-meter i { width: 22px; height: 22px; border-radius: 0; opacity: 1; background: url("/image/generated/map-nodes/pip-off.webp") center/contain no-repeat; }
-#app .map-page .map-encounter-meter i.on { background-image: url("/image/generated/map-nodes/pip-on.webp"); filter: drop-shadow(0 0 4px #ffb347); }
+#app .map-page .map-encounter-meter i.on { background-image: url("/image/generated/map-nodes/pip-on.webp"); filter: drop-shadow(0 0 4px var(--amber-78c)); }
 #app .map-page .map-encounter-timing {
   left: calc(-.85 * var(--encounter-size)); bottom: calc(-.85 * var(--encounter-size)); width: calc(1.7 * var(--encounter-size)); height: calc(1.7 * var(--encounter-size));
   border: 0; border-radius: 0; box-shadow: none; background: url("/image/generated/map-nodes/ring-target.webp") center/100% 100% no-repeat; transform: scaleY(.5);
 }
 #app .map-page .map-encounter-timing i { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: url("/image/generated/map-nodes/ring-wave.webp") center/100% 100% no-repeat; }
-#app .map-page .map-encounter-timing[data-ready="true"] { border: 0; box-shadow: none; filter: brightness(1.35) drop-shadow(0 0 10px #7ff3ff); }
-#app .map-page .map-encounter-perfect { bottom: calc(var(--encounter-size) * .55); font-size: 30px; color: #fffbe0; -webkit-text-stroke: 5px #4a2468; text-shadow: 0 3px 0 #4a2468; animation: map-perfect-word .9s ease-out both; }
+#app .map-page .map-encounter-timing[data-ready="true"] { border: 0; box-shadow: none; filter: brightness(1.35) drop-shadow(0 0 10px var(--teal-90)); }
+#app .map-page .map-encounter-perfect { bottom: calc(var(--encounter-size) * .55); font-size: 30px; color: var(--yellow-97); -webkit-text-stroke: 5px var(--violet-23); text-shadow: 0 3px 0 var(--violet-23); animation: map-perfect-word .9s ease-out both; }
 #app .map-page .map-encounter-perfect::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px; background: url("/image/generated/map-nodes/burst.webp") center/contain no-repeat; animation: map-perfect-burst .9s ease-out both; }
 @keyframes map-perfect-word { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.4); } 22% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 40% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -22px) scale(1); } }
 @keyframes map-perfect-burst { 0% { opacity: 0; transform: scale(.2) rotate(-30deg); } 20% { opacity: 1; transform: scale(1.15) rotate(0deg); } 45% { transform: scale(1) rotate(8deg); } 100% { opacity: 0; transform: scale(1.3) rotate(20deg); } }

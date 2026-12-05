@@ -1,7 +1,7 @@
 /* 나의 성취 기록 (2026-12-01): three goals with a medal and plain words, the per-activity table folded for the teacher,
    and the kept record beside "다시 도전". Level is never told by colour alone: medal picture + words. */
 .record-goals{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.record-goal{display:flex;align-items:center;gap:16px;padding:10px 16px;border:2px solid var(--line);border-radius:18px;background:#fff}
+.record-goal{display:flex;align-items:center;gap:16px;padding:10px 16px;border:2px solid var(--line);border-radius:18px;background:var(--white)}
 .record-medal{flex:none;width:72px;height:auto}
 .record-text{display:grid;gap:2px;min-width:0}
 .record-level{font-size:var(--read);color:var(--ink)}
@@ -24,7 +24,7 @@
 /* Prediction first (facilities 2~5): the thing about to be tried on the left, the question and three answers beside it. */
 .guess-first{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,2vw,28px);align-items:center;width:min(100%,1040px);margin:auto;min-height:0;height:100%}
 .experiment-content>.guess-first{grid-column:1/-1}
-.guess-first .guess-art{margin:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;height:100%;padding:12px;border-radius:22px;background:#e6f4ec}
+.guess-first .guess-art{margin:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;height:100%;padding:12px;border-radius:22px;background:var(--sage-95b)}
 .guess-first .guess-art>:is(img,svg,span,div){max-width:100%;max-height:min(52dvh,420px);width:auto;height:auto;object-fit:contain}
 .guess-first .guess-art>.prop-assembly{width:min(100%,420px);max-width:420px;height:clamp(150px,40dvh,330px);max-height:none}
 .guess-first .guess-art>.illustrated-ruler{width:min(100%,480px);max-width:480px;height:150px;max-height:none}
