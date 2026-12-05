@@ -59,7 +59,7 @@ test('pressing the options in turn does not solve a locked question, observing i
 });
 
 test('app wires the lock into every pick path and keeps the help record as before',async()=>{
-  const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+  const app=(await Promise.all(['app.js','app-actions.js','app-views.js'].map(f=>readFile(new URL('../src/'+f,import.meta.url),'utf8')))).join('\n');
   assert.match(app,/if\(heldByLock\(i,a,e\.auto\)\)\{updateView\(\);return;\}/,'taps');
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
   assert.match(app,/heldByLock\(i,'ruler-length'\)/,'the length slider counts as plucking again');

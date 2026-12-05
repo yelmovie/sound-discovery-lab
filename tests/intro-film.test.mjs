@@ -32,7 +32,7 @@ test('burned-in captions say the recorded Pio lines word for word, in order', as
 });
 
 test('the films open on a first start, from the story button and after a genuine restore', async () => {
-  const app = await readFile(new URL('src/app.js', root), 'utf8');
+  const app = (await Promise.all(['src/app-actions.js', 'src/app-dialogs.js'].map(f => readFile(new URL(f, root), 'utf8')))).join('\n');
   assert.match(app, /a==='start'&&state\.resumeLesson===null&&!Object\.keys\(state\.work\)\.length&&!introSeen\(\)\)return openIntro\('map'\)/);
   assert.match(app, /a==='story'\)return openIntro\('map'\)/);
   assert.match(app, /save\(\);navigate\('result'\);openFinale\(\);/, 'finale opens after a genuine restore');

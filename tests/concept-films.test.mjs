@@ -29,7 +29,7 @@ function mp4Info(buf) {
 }
 
 test('film captions are the app captions and scenes follow the app cue clock', async () => {
-  const app = (await read('src/app.js')).toString();
+  const app = (await read('src/app-dialogs.js')).toString(); // showConcept moved out of app.js (2026-12-05)
   assert.match(app, /Math\.min\(3,Math\.floor\(video\.currentTime\/4\)\)/, 'app highlights one cue per 4 s');
   assert.equal(DURATION, 16); assert.deepEqual(CUES, [0, 4, 8, 12]);
   assert.deepEqual(films.map(f => f.id), concepts.map(c => c.id));
