@@ -16,6 +16,7 @@ import { concepts, conceptView, conceptTerms, emphasize } from './concepts.js';
 import { coachFor } from './companion.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
 import { noteHelp, closeRun, openRun } from './achievement.js';
+import { lockRules, lookTarget, lockGate } from './choice-lock.js';
 import { recordView, recordPrintDocument, recordChip } from './achievement-view.js';
 
 const app=document.querySelector('#app'),modalRoot=document.querySelector('#modal-root');
@@ -33,6 +34,11 @@ const hintLevels={};
 // Wrong choices in a row on this screen (2026-12-01): picks the step of the wrong-answer guidance. Never saved.
 const misses={},caseTries={};
 const caseTry=(i,k)=>caseTries[`${i}:${k}`]??={miss:0,tried:[]};
+// Activities whose options wait for one more observation after a wrong pick (choice-lock.js). Never saved.
+const choiceLocks=new Set();
+function missed(i,level,action){noteHelp(state,i,level);if(lockGate(choiceLocks.has(i),i,action,true)==='lock')choiceLocks.add(i);}
+// True when the press is held back by the lock. An observation opens it; the autoplay demo never waits on it.
+function heldByLock(i,action,auto=false){const gate=lockGate(choiceLocks.has(i),i,action);if(gate==='open'||auto&&gate==='block')choiceLocks.delete(i);if(gate!=='block'||auto)return false;feedback={kind:'hint',text:lockRules[i].say};return true;}
 const sound=new SoundEngine();configureSound();
 // Voices (characters, narration, villain lines, concept captions) have their own switch since 2026-11-20.
 function voiceOn(){return !state.settings.muted&&state.settings.voice;}
@@ -147,13 +153,13 @@ function finishInteraction(i){
 function runTrial(i,action,data){
  const w=work(i),before=w.challenge?.proof?.length||0,id=lessons[i].challenge;
  const wasSounding=w.challenge?.sounding;
- const strikeForce=Number(data.value)||w.challenge?.force||1,missed=challengeMisses?.(w.challenge)||0;
+ const strikeForce=Number(data.value)||w.challenge?.force||1,missesBefore=challengeMisses?.(w.challenge)||0;
  if(data.round!==undefined&&Number(data.round)!==before)return;
  if(id==='parts'&&action==='select')void sound.effect('pin');
  if(action==='replay'&&state.evidence[i])openRun(state,i);
  runChallenge(id,w,action,data,sound);
  // A miss gets the soft retry cue; it stays out of the way while an experiment sound is being compared.
- if((challengeMisses?.(w.challenge)||0)>missed){noteHelp(state,i,challengeMisses(w.challenge));void sound.effect('retry',{polite:true});}
+ if((challengeMisses?.(w.challenge)||0)>missesBefore){missed(i,challengeMisses(w.challenge),'challenge-'+action);void sound.effect('retry',{polite:true});}
  if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(950);
  if(id==='signal'&&action==='strike')playVisualFor(900,strikeForce);
  if(id==='sort'&&['parcel','select'].includes(action))playVisualFor(900);
@@ -269,6 +275,8 @@ function stagePicture(stage){return art(badgeArt[stage],`${achievements[stage].n
 function lessonCue(i,w,saved){
  const coach=coachFor(state,i,hintLevels[i]||0,saved),l=lessons[i];
  if(saved)return {text:i%4===3?'네 활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
+ // Locked after a wrong pick: the glow moves to the observation, the options wait (A8).
+ if(choiceLocks.has(i))return {text:(l.challenge&&w.challenge?.message)||lockRules[i].say,target:lookTarget(lockRules[i])};
  if(coach.target==='[data-action="predict"]')return coach;
  if(l.challenge){
   const c=w.challenge||{};if(coach.target==='[data-action="challenge-clear"]')return coach;let target=coach.target;
@@ -377,6 +385,7 @@ function syncLessonCue(){
  const said=voiceFor(text?.textContent),replay=app.querySelector('.next-instruction .voice-replay');if(replay){replay.hidden=!said;if(said)replay.dataset.voice=said;}
  if(voiceSeen.route!==route)voiceSeen={route,text:text?.textContent||''};else if(text&&text.textContent!==voiceSeen.text){voiceSeen.text=text.textContent;if(said)voice.say(voiceCue(said,Boolean(app.querySelector('.challenge-complete'))),said==='retry'?150:1300);}
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
+ markChoiceLock(i);
  const selector=ps.state!=='idle'&&ps.nextSelector?ps.nextSelector:cue.target;
  if(!selector)return;
  const targets=[...app.querySelectorAll(selector)].filter(e=>!e.disabled);
@@ -387,6 +396,14 @@ function syncLessonCue(){
   group?.classList.add('next-choice-group');
  }
  else targets[0]?.classList.add('next-target');
+}
+// Locked options stay pressable (the press explains why) but look waiting; a picture card becomes the 'look again' control.
+function markChoiceLock(i){
+ app.querySelectorAll('.is-locked').forEach(e=>{e.classList.remove('is-locked');if(!e.disabled)e.removeAttribute('aria-disabled');});
+ app.querySelectorAll('[data-action="look"]').forEach(e=>{for(const k of ['data-action','role','tabindex','aria-label'])e.removeAttribute(k);});
+ const rule=lockRules[i];if(!rule||!choiceLocks.has(i))return;
+ for(const a of rule.pick)app.querySelectorAll(`.experiment-board [data-action="${a}"]`).forEach(e=>{e.classList.add('is-locked');e.setAttribute('aria-disabled','true');});
+ if(rule.look.includes('look'))app.querySelectorAll('.experiment-board .scene-question').forEach(e=>{e.dataset.action='look';e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label','그림 다시 보기');});
 }
 async function performExperimentStep(step,meta){
  if(!meta.isCurrent())return;
@@ -650,11 +667,12 @@ app.addEventListener('input',e=>{if(e.target.id==='ruler-length'){const n=Number
 app.addEventListener('change',e=>{
  if(e.target.id!=='ruler-length'||!route.startsWith('lesson/'))return;
  const i=Number(route.split('/')[1]),w=work(i),length=Number(e.target.value);
+ heldByLock(i,'ruler-length');
  w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];
  sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});finishInteraction(i);
  app.querySelector('#ruler-length')?.focus({preventScroll:true});
 });
-async function handleClick(e){void sound.unlock();const b=e.target.closest('button[data-action]');if(!b||b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
+async function handleClick(e){void sound.unlock();const b=e.target.closest('button[data-action],[role="button"][data-action]');if(!b||b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
   if(a==='voice-replay'){const id=b.dataset.voice;voice.say(voiceChains[id]||voiceCue(id,Boolean(app.querySelector('.challenge-complete'))));return;}
   voice.stop();
   if(e.detail>1&&['continue','goto','restore'].includes(a))return;
@@ -753,6 +771,8 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   hintLevels[i]=0;
   feedback=null;
+  if(heldByLock(i,a,e.auto)){updateView();return;}
+  if(a==='look'){finishInteraction(i);return;}
   if(a==='strike')strikeAndCapture(w,Number(b.dataset.value)||1);
   if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a.startsWith('challenge-')){
@@ -762,9 +782,9 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
    finishInteraction(i);return;
   }
-  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;noteHelp(state,i,misses[i]);feedback={kind:'hint',text:wrongStep(i,misses[i])||result.message};}}
+  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);feedback={kind:'hint',text:wrongStep(i,misses[i])||result.message};}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)feedback={kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`};}
-  if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))noteHelp(state,i,1);if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
+  if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))missed(i,1,a);if(!reasonFits(w))feedback={kind:'hint',text:checkLesson(state,i).message};}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];lastObject=t.id;playVisualFor(1700);sound.play({frequency:t.frequency,kind:t.id,duration:1.7});}
   if(a==='fork-start'){w.started=true;playVisualFor(4000);sound.play({frequency:520,duration:4,kind:'fork'});}
   if(a==='fork-stop'){if(playingUntil<=Date.now())return;w.stopped=true;playingUntil=0;clearTimeout(liveTimer);sound.stop();}
@@ -778,9 +798,9 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='medium'){const m=media.find(m=>m.id===b.dataset.medium);w.media=[...new Set([...arr(w.media),m.id])];sound.play({...transferSound(m.id,.5),duration:1.2});}
   if(a==='case'){w.currentCase=Number(b.dataset.case);w.caseChoice=null;sound.stop();}
   if(a==='case-choice')w.caseChoice=b.dataset.medium;
-  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));feedback={kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`};delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;inputLockedUntil=Date.now()+500;}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;noteHelp(state,i,tries.miss);tries.tried=[...new Set([...tries.tried,w.caseChoice])];feedback={kind:'error',text:[mediumMiss[w.caseChoice]||'소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.'][Math.min(3,tries.miss)-1]};}}
+  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));feedback={kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`};delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;inputLockedUntil=Date.now()+500;}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;missed(i,tries.miss,a);tries.tried=[...new Set([...tries.tried,w.caseChoice])];feedback={kind:'error',text:[mediumMiss[w.caseChoice]||'소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.'][Math.min(3,tries.miss)-1]};}}
   if(a==='noise-scene'){w.heard=true;sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:.85})));}
-  if(a==='diagnostic'){w[b.dataset.field]=b.dataset.value;if(diagnosisFields.find(f=>f.key===b.dataset.field)?.answer!==b.dataset.value)noteHelp(state,i,1);}
+  if(a==='diagnostic'){w[b.dataset.field]=b.dataset.value;if(diagnosisFields.find(f=>f.key===b.dataset.field)?.answer!==b.dataset.value)missed(i,1,a);}
   if(a==='solution'){const id=b.dataset.solution;w.solutions=arr(w.solutions).includes(id)?w.solutions.filter(x=>x!==id):[...arr(w.solutions),id];feedback={kind:'hint',text:w.solutions.includes(id)?`「${solutions.find(s=>s.id===id).label}」 도구를 썼어. ‘적용 후 듣기’를 눌러 달라진 점을 들어 봐.`:w.solutions.length?'도구 하나를 뺐어. ‘적용 후 듣기’를 눌러 다시 들어 봐.':'도구를 모두 뺐어. 쓸 도구를 골라 봐.'};w.after=false;sound.stop();void sound.effect('drop');}
   if(a==='noise-before'){w.before=true;sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:.85})));}
   if(a==='noise-after'){if(!arr(w.solutions).length)return showFeedback('해결책을 하나 이상 적용한 다음 들어 봐.','error');w.after=true;w.afterKey=w.solutions.slice().sort().join(',');if(w.solutions.includes('time')){sound.stop();feedback={kind:'success',text:'지금은 독서 시간이어서 조용해. 북 연습은 독서가 끝난 뒤에 해.'};}else sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:noiseLevel(w)})));}
@@ -798,6 +818,7 @@ const manipulationOptions={
   const i=Number(route.split('/')[1]),w=work(i);
   if(session?.i!==i)return;
   for(const step of steps){
+   if(heldByLock(i,step.action))continue;
    if(step.action.startsWith('challenge-'))runTrial(i,step.action.slice(10),{value:step.value,slot:step.slot,round:session.round});
    if(step.action==='strike')strikeAndCapture(w,Number(step.value));
   }
@@ -808,6 +829,8 @@ app.addEventListener('click',handleClick);modalRoot.addEventListener('click',han
 // Keyboard-only use starts the music too, and restarts it after a hidden tab. A key the browser does not count as
 // a user action (Escape, Shift alone) is skipped, so audio is never opened early; the next key or click tries again.
 document.addEventListener('keydown',e=>{if(!e.repeat&&navigator.userActivation?.isActive!==false)void sound.unlock();},{capture:true});
+// The 'look again' picture card is not a native button, so Enter and Space press it.
+app.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target instanceof Element&&e.target.matches('[role="button"][data-action]')){e.preventDefault();e.target.click();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){const hadPreview=Boolean(previewVisual);stopExperiment();cancelAdvance();modalRoot.querySelector('video')?.pause();for(const w of Object.values(state.work))if(w.challenge)w.challenge.sounding=false;sound.stop();playingUntil=0;clearTimeout(liveTimer);if(hadPreview||route.startsWith('lesson/'))render();}});
 document.addEventListener('keydown',e=>{
  if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey||modalRoot.querySelector('dialog')||runStage)return;
