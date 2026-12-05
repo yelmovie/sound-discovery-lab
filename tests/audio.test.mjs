@@ -60,25 +60,25 @@ test('the Suno main theme loops after the first gesture; BGM and effects keep in
   try{
     sound.configure({bgm:true,sfx:false,bgmVolume:.25});assert.equal(sound.music.size,0);await sound.unlock();
     assert.ok(playing(sound,'main'));assert.equal(music(sound,'main').src,'/media/audio/bgm/main-theme.mp3');assert.equal(music(sound,'main').loop,true);
-    assert.equal(sound.music.get('main').routed,true);assert.ok(Math.abs(level(sound)-.15)<1e-9);
+    assert.equal(sound.music.get('main').routed,true);assert.ok(Math.abs(level(sound)-.25)<1e-9);
     const before=sound.context.oscillators.length;await sound.play();assert.equal(sound.context.oscillators.length,before+1,'experiment playback is independent of effects');sound.stop();
     sound.setScene('lesson');assert.ok(playing(sound,'main'));sound.setScene('map');assert.ok(playing(sound,'main'));
     sound.configure({bgm:false});assert.ok(!playing(sound,'main'));
     sound.configure({bgm:true,bgmVolume:0});assert.ok(!playing(sound,'main'));
   }finally{sound.destroy();}
 });
-test('experiment sounds silence the theme while they play; voices and concept films duck it to a quarter',async()=>{
+test('experiment sounds silence the theme while they play; voices duck it (×.8, 9 LU under the voices) and concept films stop it',async()=>{
   const sound=new SoundEngine();
   try{
-    sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');assert.ok(Math.abs(level(sound)-.3)<1e-9);
+    sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');assert.ok(Math.abs(level(sound)-.5)<1e-9);
     await sound.play({duration:.4});assert.equal(level(sound),0);assert.ok(playing(sound,'main'));
-    sound.stop();assert.ok(Math.abs(level(sound)-.3)<1e-9);
+    sound.stop();assert.ok(Math.abs(level(sound)-.5)<1e-9);
     await sound.sequence([{frequency:260},{frequency:650}]);assert.equal(level(sound),0);sound.stop();
-    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.075)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
-    sound.setScene('concept');assert.ok(Math.abs(level(sound)-.075)<1e-9);
+    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.4)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
+    sound.setScene('concept');assert.equal(level(sound),0);
   }finally{sound.destroy();}
 });
-test('the finale plays once on the certificate and while the map finale is open, then the main theme carries on at 0.45 and returns',async()=>{
+test('the finale plays once on the certificate and while the map finale is open, then the main theme carries on and returns',async()=>{
   const sound=new SoundEngine();
   try{
     await sound.unlock();sound.setScene('map');assert.ok(playing(sound,'main'));
@@ -87,9 +87,9 @@ test('the finale plays once on the certificate and while the map finale is open,
     music(sound,'finale').currentTime=40;sound.setMapFinale(false);assert.ok(playing(sound,'main'));assert.ok(!playing(sound,'finale'));
     sound.setScene('result');assert.ok(playing(sound,'finale'));assert.equal(music(sound,'finale').currentTime,0);
     music(sound,'finale').pause();music(sound,'finale').listeners.get('ended')();assert.ok(!playing(sound,'finale'));
-    assert.ok(playing(sound,'main'),'after the finale the main theme carries on instead of silence');assert.equal(level(sound),.35*.6*.45);
+    assert.ok(playing(sound,'main'),'after the finale the main theme carries on instead of silence');assert.equal(level(sound),.55);
     sound.setScene('result');assert.ok(!playing(sound,'finale'),'the finale does not restart on the same screen');
-    sound.setScene('home');assert.ok(playing(sound,'main'));assert.equal(level(sound),.35*.6);
+    sound.setScene('home');assert.ok(playing(sound,'main'));assert.equal(level(sound),.55);
     sound.setScene('result');assert.ok(playing(sound,'finale'),'a new visit plays the finale again');
   }finally{sound.destroy();}
 });
@@ -120,7 +120,7 @@ test('a key press unlocks like a tap: no music under an experiment sound, and a 
     sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');
     await sound.play({duration:.4});const nodes=sound.nodes.length;await sound.unlock();
     assert.equal(level(sound),0,'a key during an experiment sound keeps the theme at 0');assert.equal(sound.nodes.length,nodes,'and does not cut the experiment sound');
-    sound.stop();assert.ok(Math.abs(level(sound)-.3)<1e-9);
+    sound.stop();assert.ok(Math.abs(level(sound)-.5)<1e-9);
   }finally{sound.destroy();}
   // A key the browser does not count as a user action leaves resume() pending; the next key starts the theme.
   const waiting=new SoundEngine();
@@ -189,10 +189,10 @@ test('missing recorded file falls back to an audible synthesized experiment',asy
 test('NPC narration quiet mode stops experiment sound and ducks the background theme',async()=>{
  const sound=new SoundEngine();try{
   await sound.unlock();await sound.play();sound.setQuiet(true);
-  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.35*.6*.25)<1e-9);
+  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.55*.8)<1e-9);
   const count=sound.context.oscillators.length;await sound.play();sound.tone();
   assert.equal(sound.context.oscillators.length,count);sound.setQuiet(false);
-  assert.ok(Math.abs(level(sound)-.35*.6)<1e-9);
+  assert.ok(Math.abs(level(sound)-.55)<1e-9);
  }finally{sound.destroy();}
 });
 
@@ -277,7 +277,7 @@ test('the unlock sound layers its click and ding-dong 0.12 s apart without touch
 test('the theme bus starts silent and fades in; answer chimes wait for the experiment sound, and voices for the chime',async()=>{
  const sound=new SoundEngine();
  try{sound.configure({bgm:true,bgmVolume:.25});await sound.unlock();
-  assert.deepEqual(sound.bgmBus.gain.events.slice(0,2).map(e=>[e.kind,e.value]),[['set',0],['target',.25*.6]]);
+  assert.deepEqual(sound.bgmBus.gain.events.slice(0,2).map(e=>[e.kind,e.value]),[['set',0],['target',.25]]);
   const previousFetch=globalThis.fetch;globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});sound.context.decodeAudioData=async()=>({duration:1.2});
   try{
    sound.holdUntil=Date.now()+120;const asked=Date.now();sound.chime('success',10);
@@ -296,7 +296,7 @@ test('the map finale lets the card set jingle ring and raises its music from sil
  try{await sound.unlock();sound.setScene('map');sound.context.decodeAudioData=async()=>({duration:2.4});
   await sound.effect('card-complete');const jingle=sound.effectNode;sound.setMapFinale(true);
   assert.equal(jingle.source.connected,true);assert.equal(jingle.gain.gain.events.some(e=>e.value===0),false,'the jingle is not faded');
-  const bus=sound.bgmBus.gain.events.slice(-2);assert.deepEqual(bus.map(e=>[e.kind,e.value]),[['set',0],['target',.35*.6]]);assert.equal(bus[1].constant,.4);
+  const bus=sound.bgmBus.gain.events.slice(-2);assert.deepEqual(bus.map(e=>[e.kind,e.value]),[['set',0],['target',.55]]);assert.equal(bus[1].constant,.4);
   assert.ok(playing(sound,'finale'));sound.setMapFinale(false);
   sound.effectClock=0;await sound.effect('victory');const victory=sound.effectNode;sound.setMapFinale(true);assert.equal(victory.gain.gain.events.at(-1).value,0);
  }finally{sound.destroy();globalThis.fetch=previousFetch;}

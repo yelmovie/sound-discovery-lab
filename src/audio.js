@@ -14,7 +14,7 @@ const bounded=(value,min,max,fallback)=>Number.isFinite(value)?Math.min(max,Math
 export class SoundEngine {
   constructor(){
     this.context=null;this.nodes=[];this.generation=0;this.effectGeneration=0;this.combatGeneration=0;this.muted=false;this.onStatus=()=>{};
-    this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.35;this.sfxVolume=1;this.scene='home';
+    this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.55;this.sfxVolume=1;this.scene='home';
     this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;
     this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;
     this.buffers=new Map();this.layers=new Set();this.chimes=new Set();this.chimeUntil=0;this.stepTurn=0;this.stepNode=null;this.effectClock=0;this.effectClocks=new Map();this.effectRequest=0;this.effectNode=null;
@@ -29,7 +29,7 @@ export class SoundEngine {
   configure(settings={}){
     const wasMuted=this.muted,wasSfx=this.sfx,wasExperiments=this.experiments;
     for(const key of ['muted','bgm','sfx','experiments'])if(typeof settings[key]==='boolean')this[key]=settings[key];
-    if(Number.isFinite(settings.bgmVolume))this.bgmVolume=bounded(settings.bgmVolume,0,1,.35);
+    if(Number.isFinite(settings.bgmVolume))this.bgmVolume=bounded(settings.bgmVolume,0,1,.55);
     // Effects volume (settings 0-100 %, default 100 % = the levels before it existed) scales interface, fight, reward
     // and footstep cues only. Experiment sounds keep their own levels: their loudness is what the learner compares.
     if(Number.isFinite(settings.sfxVolume))this.sfxVolume=bounded(settings.sfxVolume,0,1,1);
@@ -251,8 +251,8 @@ export class SoundEngine {
   holdBgm(seconds){
     this.holdUntil=Math.max(this.holdUntil,Date.now()+seconds*1000);
     clearTimeout(this.holdTimer);this.holdTimer=setTimeout(()=>{this.holdTimer=null;this.holdUntil=0;this.syncBgm();},this.holdUntil-Date.now());
-    // The music leaves fast (time constant 20 ms) so it never sits under the start of the sound being compared.
-    this.syncBgm(.02);
+    // The music leaves within ~0.2 s (time constant 70 ms): out of the way of the sound being compared, never a cut.
+    this.syncBgm(.07);
   }
   // The opening film carries its own music and Pio's lines, so the theme waits until the film stops.
   releaseBgm(){clearTimeout(this.holdTimer);this.holdTimer=null;this.holdUntil=0;this.syncBgm();}
@@ -266,8 +266,9 @@ export class SoundEngine {
     const c=this.context;
     // A new bus starts silent so the theme fades in instead of starting at full gain for the first 0.3 s.
     if(!this.bgmBus){this.bgmBus=c.createGain();this.bgmBus.gain.value=0;this.bgmBus.gain.setValueAtTime(0,c.currentTime);this.bgmBus.connect(c.destination);}
-    // Voices and concept films keep the music at a quarter instead of stopping it (shared value of the 16 projects).
-    const level=Date.now()<this.holdUntil?0:this.bgmVolume*.6*(this.quiet||this.scene==='concept'?.25:1)*(afterFinale?.45:1);
+    // 9~16 mix standard (2026-12-05, earshot): at the default 55% the theme sits 7 LU under the voices (main −20.5,
+    // finale −21.0 vs voices −13.4 LUFS) and a voice line ducks it to 9 LU under (×.8). Concept films stop it.
+    const level=Date.now()<this.holdUntil||this.scene==='concept'?0:this.bgmVolume*(this.quiet?.8:1);
     this.bgmBus.gain.setTargetAtTime(level,c.currentTime,constant);
     const player=this.player(track);
     if(!player.routed)player.element.volume=Math.min(1,level);

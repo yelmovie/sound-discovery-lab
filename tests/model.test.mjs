@@ -115,7 +115,9 @@ test('malformed values cannot fabricate completion; sound preferences stay bound
   const s=normalize({version:2,settings:{admin:'true',bgm:false,sfx:false,bgmVolume:999},work:{0:{seen:'broken',choice:'0'}},evidence:{0:{summary:'fake',observation:{}}},lastRoute:'lesson/16',restored:true});
   assert.equal(s.settings.admin,false);assert.equal(s.settings.bgm,false);assert.equal(s.settings.sfx,false);assert.equal(s.settings.bgmVolume,100);
   assert.equal(evidenceCount(s),0);assert.equal(s.lastRoute,'home');assert.deepEqual(s.work[0].seen,[]);assert.equal(s.restored,false);
-  assert.equal(normalize({version:2,settings:{bgmVolume:23}}).settings.bgmVolume,25);assert.equal(normalize({version:2,settings:{bgmVolume:-1}}).settings.bgmVolume,0);
+  assert.equal(normalize({version:2,settings:{bgmVolume:23,mix:'20261205'}}).settings.bgmVolume,25);
+  // Saves from before the mix standard that kept the old default move to the new one; a chosen value stays.
+  assert.equal(normalize({version:2,settings:{bgmVolume:25}}).settings.bgmVolume,55);assert.equal(normalize({version:2,settings:{bgmVolume:40}}).settings.bgmVolume,40);assert.equal(freshState().settings.bgmVolume,55);assert.equal(normalize({version:2,settings:{bgmVolume:-1}}).settings.bgmVolume,0);
   const completed=freshState();completeAll(completed);completed.finalAnswers=correctFinal();completed.restored=true;completed.completedAt='invalid';assert.equal(normalize(completed).restored,false);
 });
 test('storage denied or corrupt returns usable state and an honest warning',()=>{
