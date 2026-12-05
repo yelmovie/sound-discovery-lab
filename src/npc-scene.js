@@ -1,4 +1,3 @@
-import { voiceVolume } from './voice.js';
 
 const button=(text,cls)=>Object.assign(document.createElement('button'),{type:'button',textContent:text,className:cls});
 export function portraitMarkup(src,{hue=0}={}){
@@ -32,7 +31,7 @@ export function openNpcScene({src,portrait,name,text,trigger,enabled,quiet=()=>{
   async function start(){
     if(player){stop();return;}
     if(!enabled()||document.hidden){status.textContent='소리를 켜면 목소리를 들을 수 있어요.';return;}
-    const audio=new Audio(src);player=audio;audio.preload='auto';audio.volume=voiceVolume(src);status.textContent='';quiet(true);
+    const audio=new Audio(src);player=audio;audio.preload='auto';status.textContent='';quiet(true);
     const live=fn=>()=>{if(player===audio)fn();};
     audio.addEventListener('playing',live(()=>speaking(true)),{signal});
     audio.addEventListener('waiting',live(()=>speaking(false)),{signal});

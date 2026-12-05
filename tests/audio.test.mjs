@@ -67,14 +67,14 @@ test('the Suno main theme loops after the first gesture; BGM and effects keep in
     sound.configure({bgm:true,bgmVolume:0});assert.ok(!playing(sound,'main'));
   }finally{sound.destroy();}
 });
-test('experiment sounds silence the theme while they play; voices duck it to half and concept films to a quarter',async()=>{
+test('experiment sounds silence the theme while they play; voices and concept films duck it to a quarter',async()=>{
   const sound=new SoundEngine();
   try{
     sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');assert.ok(Math.abs(level(sound)-.3)<1e-9);
     await sound.play({duration:.4});assert.equal(level(sound),0);assert.ok(playing(sound,'main'));
     sound.stop();assert.ok(Math.abs(level(sound)-.3)<1e-9);
     await sound.sequence([{frequency:260},{frequency:650}]);assert.equal(level(sound),0);sound.stop();
-    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.15)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
+    sound.setQuiet(true);assert.ok(Math.abs(level(sound)-.075)<1e-9);assert.ok(playing(sound,'main'));sound.setQuiet(false);
     sound.setScene('concept');assert.ok(Math.abs(level(sound)-.075)<1e-9);
   }finally{sound.destroy();}
 });
@@ -189,7 +189,7 @@ test('missing recorded file falls back to an audible synthesized experiment',asy
 test('NPC narration quiet mode stops experiment sound and ducks the background theme',async()=>{
  const sound=new SoundEngine();try{
   await sound.unlock();await sound.play();sound.setQuiet(true);
-  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.35*.6*.5)<1e-9);
+  assert.equal(sound.nodes.length,0);assert.ok(playing(sound,'main'));assert.ok(Math.abs(level(sound)-.35*.6*.25)<1e-9);
   const count=sound.context.oscillators.length;await sound.play();sound.tone();
   assert.equal(sound.context.oscillators.length,count);sound.setQuiet(false);
   assert.ok(Math.abs(level(sound)-.35*.6)<1e-9);

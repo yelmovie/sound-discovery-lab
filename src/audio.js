@@ -266,8 +266,8 @@ export class SoundEngine {
     const c=this.context;
     // A new bus starts silent so the theme fades in instead of starting at full gain for the first 0.3 s.
     if(!this.bgmBus){this.bgmBus=c.createGain();this.bgmBus.gain.value=0;this.bgmBus.gain.setValueAtTime(0,c.currentTime);this.bgmBus.connect(c.destination);}
-    // Voice lines keep the music at half and concept films at a quarter instead of stopping it.
-    const level=Date.now()<this.holdUntil?0:this.bgmVolume*.6*(this.scene==='concept'?.25:this.quiet?.5:1)*(afterFinale?.45:1);
+    // Voices and concept films keep the music at a quarter instead of stopping it (shared value of the 16 projects).
+    const level=Date.now()<this.holdUntil?0:this.bgmVolume*.6*(this.quiet||this.scene==='concept'?.25:1)*(afterFinale?.45:1);
     this.bgmBus.gain.setTargetAtTime(level,c.currentTime,constant);
     const player=this.player(track);
     if(!player.routed)player.element.volume=Math.min(1,level);

@@ -1,6 +1,7 @@
+import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVoice,voiceLines,voiceFor,voiceAssets,voiceCue,voiceVolume} from '../src/voice.js';
+import {createVoice,voiceLines,voiceFor,voiceAssets,voiceCue} from '../src/voice.js';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,5));
 function harness(){
  const instances=[],quiet=[],listeners={};let enabled=true;
@@ -39,12 +40,8 @@ test('a villain line never cuts another character: it waits for the line to end,
  }finally{h.restore();}
 });
 
-test('lines play at .5 and Pio\'s 13 quieter recordings play louder (earshot 2026-12-05)',async()=>{
- const h=harness();try{
-  h.voice.say(['retry','guide-1','guide-4']);await wait();assert.equal(h.instances.at(-1).volume,.5);
-  h.instances.at(-1).finish();await wait();assert.equal(h.instances.at(-1).volume,.71);
-  h.instances.at(-1).finish();await wait();assert.equal(h.instances.at(-1).volume,.79);
-  assert.equal(Object.values(voiceLines).filter(l=>l.volume>.5).length,13);
-  assert.equal(voiceVolume('./media/audio/voices/el-welcome.mp3'),.71);assert.equal(voiceVolume('/media/audio/other.mp3'),.5);
- }finally{h.restore();}
+test('Pio\'s 13 quieter recordings play from level-matched copies; the originals stay (earshot 2026-12-05)',()=>{
+ const copies=Object.entries(voiceLines).filter(([,l])=>l.src.endsWith('-20261205.mp3')).map(([id])=>id);
+ assert.equal(copies.length,13);assert.ok(copies.includes('guide-4')&&copies.includes('welcome'));
+ for(const id of copies)assert.ok(existsSync(new URL(`..${voiceLines[id].src}`,import.meta.url)),id);
 });

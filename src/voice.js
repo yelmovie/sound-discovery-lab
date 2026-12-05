@@ -3,11 +3,10 @@
 // One line chain plays at a time; a new chain, a screen change, a closed popup or a hidden tab stops it.
 // Text stays on screen, so a blocked or failed play never stops the activity.
 const dir='/media/audio/voices/';
-// Lines play at volume .5 (−19 LUFS at playback, near the other sounds; earshot 2026-12-05). Pio's 13 older lines
-// were recorded 3~4 LU quieter, so they play +3 dB (guide-4 +4 dB). The files stay as they are.
-const louder={'guide-4':.79,...Object.fromEntries(['guide-1','guide-2','guide-3','story-1','story-2','story-3','welcome','restored-1','restored-2','restored-3','restored-4','restored-5'].map(id=>[id,.71]))};
-/** Playback volume of a voice file (by its el-<id>.mp3 name); other files play at .5. */
-export function voiceVolume(src){return voiceLines[String(src).match(/el-([a-z0-9-]+)\.mp3$/)?.[1]]?.volume??.5;}
+// Pio's 13 older lines were recorded about 3 LU quieter than the rest, so they play from level-matched copies
+// (el-<id>-20261205.mp3, −16.8 LUFS like the others; earshot 2026-12-05). The original files stay as they are.
+// Line volume stays 1: the voice-to-music balance is the shared value of the 16 projects (decided 2026-12-05).
+const matched=new Set(['guide-1','guide-2','guide-3','guide-4','story-1','story-2','story-3','welcome','restored-1','restored-2','restored-3','restored-4','restored-5']);
 export const voiceLines=Object.fromEntries([
  ['title-bubble','같이 도시를 깨우자!'],
  ['welcome','소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.'],
@@ -148,7 +147,7 @@ export const voiceLines=Object.fromEntries([
  ["villain-5-3","앗, 북 아래 패드가 떨림을 잡았어!"],
  ["villain-5-4","소리 대신 책 넘기는 소리만 나잖아!"],
  ["villain-5-5","쉿! 여긴 도서관이니까 조용히 퇴장할게!"]
-].map(([id,text])=>[id,{text,src:`${dir}el-${id}.mp3`,volume:louder[id]??.5}]));
+].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));
 const byText=new Map(Object.entries(voiceLines).map(([id,line])=>[line.text,id]));
 /** The voice line whose words match this on-screen text exactly, if there is one. */
