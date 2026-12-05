@@ -6,7 +6,7 @@ const wait=()=>new Promise(resolve=>setTimeout(resolve,5));
 function harness(){
  const instances=[],quiet=[],listeners={};let enabled=true;
  const old={Audio:globalThis.Audio,document:globalThis.document,window:globalThis.window};
- globalThis.Audio=class{constructor(src){this.src=src;this.paused=true;instances.push(this);}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}removeAttribute(k){delete this[k];}load(){}finish(){this.paused=true;this.onended?.();}};
+ globalThis.Audio=class{constructor(src){this.src=src;this.paused=true;instances.push(this);}set volume(v){if(!Number.isFinite(v))throw TypeError('non-finite volume');this.v=v;}get volume(){return this.v??1;}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}removeAttribute(k){delete this[k];}load(){}finish(){this.paused=true;this.onended?.();}};
  globalThis.document={hidden:false,addEventListener:(name,fn)=>listeners[name]=fn};globalThis.window={addEventListener:(name,fn)=>listeners[name]=fn};
  const voice=createVoice({enabled:()=>enabled,quiet:v=>quiet.push(v)});
  return{voice,instances,quiet,listeners,mute:()=>enabled=false,restore:()=>{voice.stop();Object.assign(globalThis,old);}};
@@ -21,7 +21,7 @@ test('explicit stop cancels delayed narration',async()=>{const h=harness();try{h
 test('request completion reads its heading before either next-step cue',()=>{assert.deepEqual(voiceCue('lesson-done',true),['quest-done','lesson-done']);assert.deepEqual(voiceCue('stage-done',true),['quest-done','stage-done']);assert.deepEqual(voiceCue('lesson-done',false),['lesson-done']);assert.deepEqual(voiceCue('retry',true),['retry']);});
 test('a line waits for an experiment sound to end instead of cutting it',async()=>{
  const instances=[],old={Audio:globalThis.Audio,document:globalThis.document,window:globalThis.window};let left=40;
- globalThis.Audio=class{constructor(src){this.src=src;this.paused=true;instances.push(this);}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}removeAttribute(){}load(){}};
+ globalThis.Audio=class{constructor(src){this.src=src;this.paused=true;instances.push(this);}set volume(v){if(!Number.isFinite(v))throw TypeError('non-finite volume');this.v=v;}get volume(){return this.v??1;}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}removeAttribute(){}load(){}};
  globalThis.document={hidden:false,addEventListener(){}};globalThis.window={addEventListener(){}};
  const quiet=[],voice=createVoice({enabled:()=>true,quiet:v=>quiet.push(v),wait:()=>left});
  try{voice.say('hint-2-1');await wait();assert.equal(instances.length,0);assert.deepEqual(quiet,[false]);

@@ -168,7 +168,7 @@ export function createVoice({enabled,quiet=()=>{},onSpeaking=()=>{},wait=()=>0})
  function stop(){ticket++;clearTimeout(timer);timer=null;chain=[];current=null;drop();release();quiet(false);}
  function next(id){
   const line=voiceLines[id];if(!line)return finish();
-  current=id;release();const mine=ticket,clip=new Audio(line.src);audio=clip;clip.preload='auto';clip.volume=line.volume;
+  current=id;release();const mine=ticket,clip=new Audio(line.src);audio=clip;clip.preload='auto';
   const active=()=>mine===ticket&&audio===clip;
   clip.addEventListener?.('playing',()=>{if(active())onSpeaking(id);});
   for(const event of ['waiting','pause'])clip.addEventListener?.(event,()=>{if(active())onSpeaking(null);});
