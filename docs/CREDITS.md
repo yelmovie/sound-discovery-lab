@@ -26,7 +26,7 @@
 | 정답·증거 수집 | su-glockenspiel-01 (글로켄슈필 C7) | sgossner, glock_medium_C7.wav (373366) |
 | 그림 표시 누르기 | su-xylophone-01 (실로폰 A3) | juancamiloorjuela, Xylophone A3.wav (204647) |
 | 카드 집기 / 칸에 놓기 | su-xylophone-04 (F#6) / su-xylophone-03 (G4) | sgossner (374706) / juancamiloorjuela (204648) |
-| 틀린 선택 | su-muffled-02 (막힌 종, 가공) | Khrinx, Thin bell ding 2 (333695) |
+| 틀린 선택 | wrong-20261206 (부드럽게 내려가는 두 음, 2026-12-06부터) | 코드 합성(`scripts/audio/synth-wrong.mjs` i, 녹음 없음). 예전 su-muffled-02: Khrinx, Thin bell ding 2 (333695) |
 | 지도 공격 시작 | su-drum-small-01 (작은북) | TheEndOfACycle, Flat & Fat Snare Drum Hit (673516) |
 | 지도 1·2타 명중 | su-battle-hit-02 (종, 2타는 1.19배 속도) | Khrinx, Thin bell ding 2 (333695) |
 | 지도 3타 명중 | su-battle-hit-01 (울리는 금속 챙) | HenKonen, Metallic Clank 1.wav (682148) |
@@ -77,6 +77,7 @@
 - `media/audio/experiments/`의 북·자·고무줄·소리굽쇠 녹음과 `place_wood.ogg`, `restore_chime.ogg`: 모두 CC0 1.0 공개 녹음에서 가공했다. 합계 79,974바이트이며 파일별 제작자·출처·발췌·가공·해시는 `media/audio/experiments/sources.json`, CC0 전문은 `VCSL-LICENSE.txt`에 있다.
 - VCSL: Versilian Studios / Sam Gossner의 [공개 저장소](https://github.com/sgossner/VCSL)에서 Frame Drum·Claves·Kalimba를 선택했다. 원본 커밋은 `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e`이며 [해당 라이선스](https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE)를 보존했다. 칼림바 녹음은 C–E–G 보상 편곡에 사용했다.
 - 자: alienistcog의 [ruler-twang-long.aif](https://freesound.org/people/alienistcog/sounds/124719/). 고무줄: baidonovan의 [Rubber Band Snap.wav](https://freesound.org/people/baidonovan/sounds/187354/). 각 페이지의 CC0 표시를 확인하고 공개 HQ 미리듣기 파일에서 발췌했다. 로그인으로 제한된 원본은 받지 않았다.
+- 자(2026-12-06부터): CAT-FOX_ALEX의 [Ruler_Twang 5](https://freesound.org/people/CAT-FOX_ALEX/sounds/873214/) (CC0, 2026-12-06 확인). 공개 HQ 미리듣기에서 첫 튕김 1.5초를 발췌했다(`ruler-twang-20261206.ogg`). 음높이가 분명한 녹음이라 예전 alienistcog 녹음을 대신하고, pitch 개념 영상 소리(`pitch-20261206.mp4`)도 이 녹음으로 바꿨다.
 - 소리굽쇠: jmuehlhans의 [Tuning-fork-440Hz.ogg](https://commons.wikimedia.org/wiki/File:Tuning-fork-440Hz.ogg). Wikimedia 파일 페이지의 CC0 표시와 원 출처를 확인했다.
 - 현재 Kenney Interface Sounds 음원은 이동·열기·힌트·발견 4종이다. 기존 `drop_001`, `maximize_008`의 현재 적용은 각각 VCSL 나무 타격과 칼림바 복구 편곡으로 바꿨다.
 - 개념 영상 5편도 같은 CC0 녹음을 활용해 재렌더했다. 높낮이·전달·배려 영상에는 새 생성 이미지를 반영했다. 16초·960×540·24fps·한국어 자막·무음성 해설 구성을 유지한다.

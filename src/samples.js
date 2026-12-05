@@ -3,10 +3,11 @@
 // object never sounds louder just because of its recording; ruler/rubber stay capped to avoid clipping at full force.
 export const instrumentSamples={
  drum:{src:'/media/audio/experiments/drum.ogg',pitch:false,reference:150,gain:1},
- // 2026-12-05 earshot (weakness F): rubber 2→3.4 (M −34.3 → −29.7); ruler 2→1.2 plus rateLevel, i.e. peak×√rate, so
- // 18/12/6 cm sound equally loud (M −24.9/−25.2/−24.4 at full force, was −20.5/−22.5/−24.6) and stay under −1 dBTP.
+ // 2026-12-05 earshot (weakness F): rubber 2→3.4 (M −34.3 → −29.7); ruler rateLevel, i.e. peak×√rate, keeps 18/12/6 cm
+ // equally loud. 2026-12-06: ruler-twang-20261206 (CC0, f0 153 Hz) replaces the pitchless click; reference 372 plays
+ // 260/390/650 Hz at ×0.7/×1.05/×1.75, the range where its pitch stays detectable (f0 107/160/267, I −29.6/−30.1/−29.0).
  rubber:{src:'/media/audio/experiments/rubber.ogg',pitch:false,reference:330,gain:3.4},
- ruler:{src:'/media/audio/experiments/ruler.ogg',pitch:true,reference:260,gain:1.2,rateLevel:true},
+ ruler:{src:'/media/audio/experiments/ruler-twang-20261206.ogg',pitch:true,reference:372,gain:.5,rateLevel:true},
  fork:{src:'/media/audio/experiments/fork.ogg',pitch:true,reference:440,gain:.46},
  solid:{src:'/media/audio/place_wood.ogg',pitch:false,reference:440,gain:2.2},
  music:{src:'/media/audio/restore_chime.ogg',pitch:false,reference:523.25},

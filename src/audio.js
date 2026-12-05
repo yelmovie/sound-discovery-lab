@@ -16,7 +16,7 @@ export class SoundEngine {
     this.context=null;this.nodes=[];this.generation=0;this.effectGeneration=0;this.combatGeneration=0;this.muted=false;this.onStatus=()=>{};
     this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.55;this.sfxVolume=1;this.scene='home';
     this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;
-    this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;
+    this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;this.mediaRoutes=new WeakMap();this.mediaRamp=0;
     this.buffers=new Map();this.layers=new Set();this.chimes=new Set();this.chimeUntil=0;this.stepTurn=0;this.stepNode=null;this.effectClock=0;this.effectClocks=new Map();this.effectRequest=0;this.effectNode=null;
     this.visibilityHandler=()=>{
       if(typeof document!=='undefined'&&document.hidden){
@@ -284,6 +284,30 @@ export class SoundEngine {
     // Routing through the Web Audio bus lets volume and ducking work on iPad, where element.volume is fixed.
     try{if(typeof this.context?.createMediaElementSource==='function'){this.context.createMediaElementSource(element).connect(this.bgmBus);routed=true;}}catch{}
     player={element,routed};this.music.set(track,player);return player;
+  }
+  // iPad Safari ignores HTMLMediaElement.volume (2026-12-06): a same-origin film plays through its own GainNode on the
+  // shared context, connected once per element, while the context runs. Otherwise its element.volume is ramped as before.
+  mediaVolume(element,level,ramp=0){
+    const target=Math.max(0,Math.min(1,Number(level)||0)),c=this.context;
+    let gain=this.mediaRoutes.get(element);
+    if(!gain&&c?.state==='running'&&!this.destroyed&&typeof c.createMediaElementSource==='function'){
+      try{
+        const src=element.currentSrc||element.src||element.querySelector?.('source')?.src||'',here=globalThis.location?.href;
+        if(!src||!here||new URL(src,here).origin===new URL(here).origin){
+          const node=c.createMediaElementSource(element);gain=c.createGain();gain.gain.setValueAtTime(element.volume??1,c.currentTime);
+          node.connect(gain);gain.connect(c.destination);element.volume=1;this.mediaRoutes.set(element,gain);
+        }
+      }catch{gain=null;}
+    }
+    if(gain){
+      const now=c.currentTime;gain.gain.cancelScheduledValues?.(now);gain.gain.setValueAtTime(gain.gain.value,now);
+      if(ramp>0)gain.gain.linearRampToValueAtTime(target,now+ramp);else gain.gain.setValueAtTime(target,now);
+      return true;
+    }
+    const from=element.volume,start=globalThis.performance?.now?.()??0,run=++this.mediaRamp,frame=globalThis.requestAnimationFrame;
+    if(!(ramp>0)||typeof frame!=='function'){element.volume=target;return false;}
+    const step=now=>{if(run!==this.mediaRamp||element.isConnected===false)return;const t=Math.min(1,(now-start)/(ramp*1000));element.volume=from+(target-from)*t;if(t<1)frame(step);};
+    frame(step);return false;
   }
   stopBgm(){
     for(const {element} of this.music.values())element.pause();

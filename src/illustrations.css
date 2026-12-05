@@ -15,6 +15,14 @@
 .ruler-caption>span{min-width:0}
 .ruler-caption>span:last-child{color:var(--teal-44)}
 .ruler-bench.illustrated-bench{height:142px;max-width:600px;display:grid;place-items:center;margin:10px auto;padding:0 8px 8px;border:1px solid var(--sage-85);border-radius:18px;background:linear-gradient(180deg,var(--gray-98),var(--sage-96))}
+/* 2026-12-06 (I3): where the ruler is the activity's main picture (length cards, mix device) its box is tall and shows the
+   free part's swing range, a fan from the desk edge whose height follows the free length (longer part, wider swing). */
+.ruler-swing{display:none;position:absolute;left:42%;top:calc(51% - 48% * var(--free));width:calc(52% * var(--free));height:calc(96% * var(--free));z-index:0;overflow:visible;pointer-events:none}
+.ruler-swing .swing-fill{fill:var(--teal-51);fill-opacity:.1}
+.ruler-swing .swing-edge{fill:none;stroke:var(--teal-51);stroke-width:1.5;stroke-dasharray:5 5;vector-effect:non-scaling-stroke;opacity:.55}
+:is(.length-card,.mix-device) .ruler-swing{display:block}
+:is(.length-card,.mix-device) .illustrated-ruler .ruler-measure{top:calc(51% + 12cqw)}
+:is(.length-card,.mix-device) .illustrated-ruler .ruler-edge{top:calc(51% - 8cqw);height:21cqw}
 .illustrated-bench .illustrated-ruler{max-width:500px;height:134px;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:visible}
 .illustrated-bench .ruler-caption{display:grid}
 .illustrated-bench .ruler-motion-arrow{display:block}

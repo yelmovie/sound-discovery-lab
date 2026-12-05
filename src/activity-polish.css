@@ -91,7 +91,7 @@
  .challenge-shell[data-challenge="mix"] .request-card{grid-column:1/-1;grid-row:1;justify-self:center}
  .challenge-shell[data-challenge="mix"] .request-card h2{display:flex;gap:22px;font-size:clamp(20px,2vw,28px)}
  .challenge-shell[data-challenge="mix"] .mix-preview{grid-column:1;grid-row:2/5;align-self:center;height:auto;gap:12px;padding:14px;border-radius:20px;background:var(--paper)}
- .challenge-shell[data-challenge="mix"] .mix-device{height:clamp(120px,24vh,200px)}
+ .challenge-shell[data-challenge="mix"] .mix-device{height:clamp(120px,38vh,380px)}
  .challenge-shell[data-challenge="mix"] .mixer-controls{grid-column:2;grid-row:2;align-self:end;height:auto}
  .challenge-shell[data-challenge="mix"] .mixer-channel{height:auto;align-self:center;align-content:center;padding:14px}
  .challenge-shell[data-challenge="mix"] .mix-compare-actions{grid-column:2;grid-row:3}

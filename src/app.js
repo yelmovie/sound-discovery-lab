@@ -40,13 +40,10 @@ const sound=new SoundEngine();configureSound();
 // Voices (characters, narration, villain lines, concept captions) have their own switch since 2026-11-20.
 function voiceOn(){return !state.settings.muted&&state.settings.voice;}
 // While a caption line is read over a concept film, the film's own sound (experiment recordings, no narration)
-// drops to 0.3 of its level and comes back when the line ends, over 0.2 s.
-let filmDuck=0;
+// drops to 0.3 of its level and comes back when the line ends, over 0.2 s (a GainNode where Web Audio runs, for iPad).
 function duckFilm(on){
  const video=modalRoot.querySelector('#concept-video'),base=Number(video?.dataset.volume);if(!video||!Number.isFinite(base))return;
- const target=base*(on?.3:1),from=video.volume,start=performance.now(),run=++filmDuck;
- const step=now=>{if(run!==filmDuck||!video.isConnected)return;const t=Math.min(1,(now-start)/200);video.volume=Math.max(0,Math.min(1,from+(target-from)*t));if(t<1)requestAnimationFrame(step);};
- requestAnimationFrame(step);
+ sound.mediaVolume(video,base*(on?.3:1),.2);
 }
 document.addEventListener('map-finale',e=>sound.setMapFinale(e.detail));
 // Achievement cards use the effect voice (mute, effects switch, one cue at a time) and wait for voices and experiment sounds.

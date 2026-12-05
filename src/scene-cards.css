@@ -125,7 +125,7 @@ button.fork-display:focus-visible{outline:3px solid var(--teal-68);outline-offse
 .challenge-shell .swipe-lab .live-scope{grid-column:2}
 
 /* Pitch: compose by moving rulers into the melody slots under the target lines. */
-.challenge-shell[data-challenge="melody"] .challenge-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr)}
+.challenge-shell[data-challenge="melody"] .challenge-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.8fr) minmax(0,1.3fr)}
 .challenge-shell .compose-console{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-content:end;justify-items:stretch}
 .challenge-shell .melody-target{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
 .challenge-shell .melody-slots>.melody-slot{min-width:0}

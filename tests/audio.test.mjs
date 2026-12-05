@@ -150,7 +150,8 @@ test('recorded ruler changes pitch with playback rate and raises faster plays by
  try{await sound.ready();sound.context.decodeAudioData=async()=>({duration:1.1});
   await sound.play({kind:'ruler',frequency:260,level:.5});const low=sound.nodes[0];
   await sound.play({kind:'ruler',frequency:650,level:.5});const high=sound.nodes[0];
-  assert.equal(low.source.buffer,high.source.buffer);assert.equal(low.source.playbackRate.events[0].value,1);assert.equal(high.source.playbackRate.events[0].value,2.5);
+  assert.equal(low.source.buffer,high.source.buffer);assert.equal(low.source.playbackRate.events[0].value,260/372);assert.equal(high.source.playbackRate.events[0].value,650/372);
+  assert.ok(Math.abs(high.source.playbackRate.events[0].value/low.source.playbackRate.events[0].value-2.5)<1e-9);// same ×2.5 as the pitch film
   assert.ok(Math.abs(low.gain.gain.events[1].value*Math.sqrt(2.5)-high.gain.gain.events[1].value)<1e-9);
  }finally{sound.destroy();globalThis.fetch=previousFetch;}
 });
@@ -324,7 +325,7 @@ test('effects and experiment switches stop only their channel, including pending
   await sound.unlock();sound.context.decodeAudioData=async()=>({duration:1.1});
   await sound.play({kind:'ruler',frequency:390});const experiment=sound.nodes[0];
   sound.configure({sfx:false});assert.equal(experiment.source.connected,true);assert.ok(sound.nodes.includes(experiment));
-  await sound.play({kind:'ruler',frequency:650});assert.equal(sound.nodes.length,1);assert.equal(sound.nodes[0].source.playbackRate.events[0].value,650/260);
+  await sound.play({kind:'ruler',frequency:650});assert.equal(sound.nodes.length,1);assert.equal(sound.nodes[0].source.playbackRate.events[0].value,650/372);
   sound.configure({sfx:true});await sound.effect('drop');const effect=sound.effectNode;
   sound.configure({experiments:false});assert.ok(sound.nodes.includes(effect));assert.equal(effect.source.connected,true);assert.equal(sound.nodes.length,1);
   await sound.play();assert.equal(sound.nodes.length,1);await sound.sequence([{frequency:260}]);assert.equal(sound.nodes.length,1);assert.ok(playing(sound,'main'));
@@ -347,4 +348,20 @@ test('a failed experiment can be replayed with the same notes after audio recove
   assert.deepEqual(sound.context.oscillators.map(n=>n.frequency.events[0].value),[260,650]);
   assert.equal(sound.nodes.length,2);sound.setMuted(true);await sound.replay();assert.equal(sound.nodes.length,0);
  }finally{sound.destroy();}
+});
+test('films go through one GainNode per element on the shared context (iPad ignores element.volume), else element.volume',async()=>{
+ const previous=globalThis.location;globalThis.location={href:'https://sound.example/lesson/3'};
+ const sound=new SoundEngine();
+ try{
+  const video={src:'',volume:1,querySelector:()=>({src:'https://sound.example/media/concepts/vibration.mp4'})};
+  assert.equal(sound.mediaVolume(video,.37),false,'no context yet: the element volume is used');assert.equal(video.volume,.37);
+  sound.context=new AudioContext();
+  let sources=0;const make=sound.context.createMediaElementSource.bind(sound.context);sound.context.createMediaElementSource=e=>{sources++;return make(e);};
+  assert.equal(sound.mediaVolume(video,.37),true);assert.equal(video.volume,1,'the element plays at full volume into the gain');
+  const gain=sound.context.gains.at(-1);assert.equal(gain.gain.events.at(-1).value,.37);
+  assert.equal(sound.mediaVolume(video,.37*.3,.2),true);assert.equal(sources,1,'connected only once');
+  assert.deepEqual(gain.gain.events.at(-1),{kind:'linear',value:.37*.3,time:10.2});
+  const other={src:'https://cdn.example/film.mp4',volume:1};
+  assert.equal(sound.mediaVolume(other,.5),false,'another origin is not routed (no CORS)');assert.equal(other.volume,.5);assert.equal(sources,1);
+ }finally{sound.destroy();globalThis.location=previous;}
 });

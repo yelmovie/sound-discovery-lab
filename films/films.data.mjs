@@ -16,16 +16,16 @@ export const C = {
 
 // Effect sounds are the game's own CC0 recordings (media/audio/experiments/sources.json).
 // Loudness is shown by gain only; pitch by playback rate exactly as src/audio.js does
-// (ruler reference 260 Hz: 18 cm = 260 Hz → ×1, 6 cm = 650 Hz → ×2.5).
+// (ruler reference 372 Hz: 18 cm = 260 Hz → ×0.7, 6 cm = 650 Hz → ×1.75; short/long stays ×2.5).
 const RULER_LEVEL = 'acompressor=threshold=-30dB:ratio=6:attack=1:release=150:makeup=10dB,alimiter=limit=0.8';
 export const SFX = {
   fork: { from: 'media/audio/experiments/fork.ogg' },
   drum: { from: 'media/audio/experiments/drum.ogg' },
   wood: { from: 'media/audio/place_wood.ogg' },
-  // The ruler recording is a sharp click with a quiet ring, so both lengths get the SAME gentle compression
-  // (equal force stays equal); only the short one is sped up ×2.5 for the higher pitch.
-  'ruler-long': { from: 'media/audio/experiments/ruler.ogg', filter: `${RULER_LEVEL}` },
-  'ruler-short': { from: 'media/audio/experiments/ruler.ogg', filter: `asetrate=44100*2.5,aresample=44100,${RULER_LEVEL}` },
+  // 2026-12-06: the pitched ruler twang (f0 153 Hz) replaces the click recording. Both lengths get the SAME gentle
+  // compression (equal force stays equal); long ×0.7 is cut at 0.85 s so it ends before the next pluck.
+  'ruler-long': { from: 'media/audio/experiments/ruler-twang-20261206.ogg', filter: `asetrate=44100*0.7,aresample=44100,atrim=0:0.85,afade=t=out:st=0.6:d=0.25,${RULER_LEVEL}` },
+  'ruler-short': { from: 'media/audio/experiments/ruler-twang-20261206.ogg', filter: `asetrate=44100*1.75,aresample=44100,${RULER_LEVEL}` },
   'wood-pad': { from: 'media/audio/place_wood.ogg', filter: 'lowpass=f=650,volume=0.35' }
 };
 

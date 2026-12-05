@@ -251,6 +251,20 @@
       "bytes": 8545,
       "sha256": "f2731b5d8ac00cdf451c01e6ab689f7910851f202caf009d57019fced0b996a4",
       "checked": "earshot match on the final file: z +3.1 (strong). Not auditioned on a speaker."
+    },
+    {
+      "id": "ruler-twang-20261206",
+      "license": "CC0-1.0",
+      "author": "CAT-FOX_ALEX",
+      "source": "https://freesound.org/people/CAT-FOX_ALEX/sounds/873214/",
+      "sourceFile": "Ruler_Twang 5 (public HQ preview 873214_17675683-hq.mp3)",
+      "licenseCheckedAt": "2026-12-06",
+      "start": 0,
+      "processing": "First of the two twangs (0–1.5 s). Mono, high-pass 110 Hz (removes desk thump), 5 ms fade-in, 0.35 s fade-out from 1.15 s, +4.5 dB, Ogg Vorbis q5. Pitched (earshot f0 153 Hz, harmonic 0.93). Replaces ruler.ogg (no detectable pitch) in src/samples.js and the pitch concept film.",
+      "path": "media/audio/experiments/ruler-twang-20261206.ogg",
+      "duration": 1.5,
+      "bytes": 22585,
+      "sha256": "78d4d1a06b16329957a43714bc938b144b614f260f142010bb46d7499fa729ad"
     }
   ],
   "notes2": "2026-12-01: whistle is an AI-generated sound effect (Suno). hammer, sing, hey, stones, metal, dolphin, cheer, chair and phone are Pixabay sound effects under the Pixabay Content License (not CC0; may not be redistributed as standalone files). The drum, ruler, rubber and fork recordings above stay CC0. Three Suno clips first used for dolphin, chair and cheer were replaced the same day after earshot read them as a poor match (dolphin z +1.2, cheer read as screaming).",

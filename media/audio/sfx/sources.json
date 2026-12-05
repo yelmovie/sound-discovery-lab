@@ -486,6 +486,16 @@
      "recheck": "https://freesound.org/people/robertmcdonald/sounds/139506 에서 CC0 확인(2026-11-17)"
     }
    ]
+  },
+  {
+   "file": "wrong-20261206.mp3",
+   "use": "retry (wrong choice), from 2026-12-06",
+   "license": "CC0 (own work: code-made, no third-party recording)",
+   "derivative": false,
+   "processing": "scripts/audio/synth-wrong.mjs variant i (two falling notes 233→175 Hz, rounded harmonics, slight wobble), 48 kHz WAV → MP3 libmp3lame q2 44.1 kHz. −15.2 LUFS, −6.0 dBTP.",
+   "duration_s": 0.74,
+   "sha256": "788eb7241ec0caea69843f09afe6a4df2bcaa4e4e43ee35ebdee6e1de222e5a8",
+   "sources": []
   }
  ]
 }

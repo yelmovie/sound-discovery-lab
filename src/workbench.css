@@ -95,7 +95,7 @@ body:has(.single-screen) #app{height:100dvh;padding:0;overflow:hidden}
 .experiment-content .length-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-height:0}
 .experiment-content .length-card{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-width:0;min-height:0;padding:10px}
 .experiment-content .length-card :is(b,small){font-size:var(--read);line-height:1.35;max-width:100%}
-.experiment-content .length-card.key .illustrated-ruler{width:100%;max-width:360px;height:clamp(64px,26cqh,240px);margin:0}
+.experiment-content .length-card.key .illustrated-ruler{width:100%;max-width:360px;height:clamp(64px,44cqh,460px);margin:0}
 .experiment-content .target-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0;padding:10px 16px;background:var(--lab-tint)}
 .experiment-content .target-row :is(h3,.eyebrow){font-size:var(--read);line-height:1.35;margin:0}
 .experiment-content .pattern-slots{display:flex;justify-content:center;align-items:center;flex-wrap:nowrap;gap:12px;margin:0;min-width:0}

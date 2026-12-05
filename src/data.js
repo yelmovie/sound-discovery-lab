@@ -25,7 +25,10 @@ export const interfaceSounds={
  tap:{src:sfx('su-xylophone-02'),gain:.13},open:{src:sfx('su-triangle-01'),gain:.25},drop:{src:'media/audio/place_wood.ogg',gain:.16},
  hint:{src:sfx('su-kalimba-01'),gain:.15},success:{src:sfx('su-glockenspiel-01'),gain:.5},badge:{src:'media/audio/restore_chime.ogg',gain:.22},
  pin:{src:sfx('su-xylophone-01'),gain:.15},swipe:{src:sfx('su-xylophone-04'),gain:.09},slot:{src:sfx('su-xylophone-03'),gain:.12},
- retry:{src:sfx('su-muffled-02'),gain:.16,max:.7},
+ // 2026-12-06: wrong answers get two soft falling notes (scripts/audio/synth-wrong.mjs i, same cue as game 2). The old
+ // su-muffled-02 read as a kalimba note (earshot error 1.3 < success chime 1.9); now error 2.6 > success 2.1, and at .19 it
+ // plays at −29.6 LUFS like success (−23.6 ×.5).
+ retry:{src:sfx('wrong-20261206'),gain:.19,max:.8},
  // Map villains (noise speakers): a drum launches a sound wave, bells take the hits, the gong-like clank ends the fight.
  swing:{src:sfx('su-drum-small-01'),gain:.22},hit1:{src:sfx('su-battle-hit-02'),gain:.34,max:.75},hit2:{src:sfx('su-battle-hit-02'),gain:.34,rate:1.19,max:.75},
  finish:{src:sfx('su-battle-hit-01'),gain:.3},exit:{src:sfx('su-battle-exit-01'),gain:.2},appear:{src:sfx('su-speaker-on-01'),gain:.7},
@@ -92,9 +95,9 @@ export const instruments = [
   {id:'drum',name:'작은 북',action:'두드리기',frequency:140,part:'북의 막',observation:'북 윗면의 팽팽한 막이 주로 떨려.'},
   {id:'fork',name:'소리굽쇠',action:'울리기',frequency:520,part:'두 갈래 끝',observation:'소리굽쇠의 두 갈래 끝이 주로 떨려.'}
 ];
-// 6 cm plays the ruler at ×2.0 (was ×2.5, user decision 2026-12-05): the ruler recording has no detectable pitch
-// (earshot), and the library holds no pitched ruler twang to replace it.
-export const lengths = [{value:18,label:'긴 자',pitch:'낮음',frequency:260},{value:12,label:'중간 자',pitch:'중간',frequency:390},{value:6,label:'짧은 자',pitch:'높음',frequency:520}];
+// 18:12:6 cm play the ruler at ×1 : ×1.5 : ×2.5, the same ratio as the pitch concept film. 2026-12-06: back to 650 Hz
+// now that the ruler recording has a clear pitch (earshot f0 107 → 160 → 267 Hz; the click recording had none).
+export const lengths = [{value:18,label:'긴 자',pitch:'낮음',frequency:260},{value:12,label:'중간 자',pitch:'중간',frequency:390},{value:6,label:'짧은 자',pitch:'높음',frequency:650}];
 export const legacyPitchTarget = Object.freeze([18, 6, 12]);
 // 2026-12-01: the first miss names the material the learner picked, so each wrong choice gets its own look-again line.
 export const mediumMiss={air:'공기를 골랐구나. 소리가 지나간 길이 정말 공기로만 채워져 있었는지 그림을 다시 봐.',water:'물을 골랐구나. 소리가 지나간 길에 물이 있었는지 그림에서 다시 찾아봐.',solid:'고체를 골랐구나. 소리가 지나간 길에 단단한 물체가 이어져 있었는지 그림을 다시 봐.'};
