@@ -76,7 +76,7 @@ test('melody keys send the ruler length, need the target first and restart after
   runChallenge('melody', w, 'listen', {}, s);
   melodies[1].forEach((length, index) => land('melody', w, s, { section: 1, index, length }));
   assert.equal(checkChallenge('melody', w.challenge), true);
-  assert.ok(s.events.some(e => e?.frequency === 650) && s.events.some(e => e?.frequency === 260));
+  assert.ok(s.events.some(e => e?.frequency === 520) && s.events.some(e => e?.frequency === 260));
 });
 
 test('a 3D run is saved in the existing fields and survives a reload', () => {

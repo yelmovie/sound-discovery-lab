@@ -151,12 +151,15 @@ export class SoundEngine {
     if(!sample?.buffer||!Number.isFinite(sample.buffer.duration))return false;
     if(this.context?.state!=='running'||this.quiet||this.muted||!this.experiments||this.needsGesture||this.destroyed)return false;
     const c=this.context,rate=sample.spec.pitch?bounded(frequency/sample.spec.reference,.25,4,1):1;
-    const length=Math.min(bounded(duration,.04,15,1.1),sample.buffer.duration/rate),start=c.currentTime+bounded(delay,0,30,0);
-    const source=c.createBufferSource(),gain=c.createGain(),peak=bounded(level,0,1,.4)*.6*(sample.spec.gain??1);
+    // spec.start skips a recording's quiet lead-in; spec.rateLevel (ruler) raises faster plays by √rate so a shorter
+    // ruler is not quieter only because the sped-up recording is shorter.
+    const offset=Math.min(sample.spec.start??0,sample.buffer.duration*.9);
+    const length=Math.min(bounded(duration,.04,15,1.1),(sample.buffer.duration-offset)/rate),start=c.currentTime+bounded(delay,0,30,0);
+    const source=c.createBufferSource(),gain=c.createGain(),peak=bounded(level,0,1,.4)*.6*(sample.spec.gain??1)*(sample.spec.rateLevel?Math.sqrt(rate):1);
     source.buffer=sample.buffer;source.playbackRate.setValueAtTime(rate,start);
     gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(peak,start+.004);
     gain.gain.setValueAtTime(peak,start+Math.max(.005,length-.025));gain.gain.linearRampToValueAtTime(0,start+length);
-    source.connect(gain);gain.connect(c.destination);source.start(start);source.stop(start+length+.02);
+    source.connect(gain);gain.connect(c.destination);source.start(start,offset);source.stop(start+length+.02);
     const entry={source,gain};this.nodes.push(entry);
     source.onended=()=>{source.disconnect();gain.disconnect();this.nodes=this.nodes.filter(n=>n!==entry);if(!this.nodes.length)this.onStatus('재생 끝');};
     return true;
@@ -248,7 +251,8 @@ export class SoundEngine {
   holdBgm(seconds){
     this.holdUntil=Math.max(this.holdUntil,Date.now()+seconds*1000);
     clearTimeout(this.holdTimer);this.holdTimer=setTimeout(()=>{this.holdTimer=null;this.holdUntil=0;this.syncBgm();},this.holdUntil-Date.now());
-    this.syncBgm();
+    // The music leaves fast (time constant 20 ms) so it never sits under the start of the sound being compared.
+    this.syncBgm(.02);
   }
   // The opening film carries its own music and Pio's lines, so the theme waits until the film stops.
   releaseBgm(){clearTimeout(this.holdTimer);this.holdTimer=null;this.holdUntil=0;this.syncBgm();}
@@ -262,8 +266,8 @@ export class SoundEngine {
     const c=this.context;
     // A new bus starts silent so the theme fades in instead of starting at full gain for the first 0.3 s.
     if(!this.bgmBus){this.bgmBus=c.createGain();this.bgmBus.gain.value=0;this.bgmBus.gain.setValueAtTime(0,c.currentTime);this.bgmBus.connect(c.destination);}
-    // Voices and concept films keep the music at a quarter instead of stopping it.
-    const level=Date.now()<this.holdUntil?0:this.bgmVolume*.6*(this.quiet||this.scene==='concept'?.25:1)*(afterFinale?.45:1);
+    // Voice lines keep the music at half and concept films at a quarter instead of stopping it.
+    const level=Date.now()<this.holdUntil?0:this.bgmVolume*.6*(this.scene==='concept'?.25:this.quiet?.5:1)*(afterFinale?.45:1);
     this.bgmBus.gain.setTargetAtTime(level,c.currentTime,constant);
     const player=this.player(track);
     if(!player.routed)player.element.volume=Math.min(1,level);

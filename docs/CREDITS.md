@@ -138,6 +138,8 @@ image/backgrounds/의 017~026 JPEG 10개(2026-10-29 PNG 원본에서 같은 해�
 - 효과음: [Kenney · Interface Sounds 1.0](https://kenney.nl/assets/interface-sounds), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). 원본 License.txt와 다운로드 URL은 `media/audio/`에 보존했다. 파일은 수정하지 않고 재생 음량만 코드에서 낮췄다. 앱에서 오프라인으로 재생한다.
 - click_003: 이동 / open_001: 패널 열기 / drop_001: 끌어 놓기 / select_003: 힌트 / confirmation_002: 증거 수집 / maximize_008: 영상 종료·도시 복구.
 - `media/concepts/`의 5편: 프로젝트 소품과 직접 그린 도형, Windows 시스템 맑은 고딕으로 Pillow에서 프레임을 구성하고 FFmpeg로 H.264/AAC 인코딩. 각 16초·960×540·24fps. 자막·효과음은 자체 제작이며 음성 해설은 없다. 시스템 글꼴 파일은 배포하지 않는다.
+- `media/concepts/pitch-20261205.mp4` (2026-12-05): `pitch.mp4`와 같은 영상(비디오 스트림 그대로 복사)에 오디오만 FFmpeg `volume=5dB,alimiter=limit=0.8`로 키워 AAC 128k로 다시 담았다(−23.9 → −19.4 LUFS, 최대 −1.3 dBTP, earshot 측정). 새 소리는 넣지 않았고 원본 `pitch.mp4`는 보존한다.
+- 2026-12-05: 코드가 쓰지 않는 소리 41개(위 Kenney·Freesound 이전 화면 효과음, `npc-welcome.m4a`, 옛 이름 목소리 `voices/<id>.mp3` 29개, `el-hint-5-1·5-2`)를 지우지 않고 `_unused/audio-20261205/`(목소리는 `voices/`)로 옮겼다. 출처는 이 문서와 `media/audio/sources*.json`·`docs/VOICE-PROVENANCE-20261110.json`의 기록 그대로다(경로만 옮김).
 - `image/generated/pio-guide.svg`: 코드로 직접 만든 파란 새 삐오 UI 일러스트. 지도에서는 기존 bird-walk.png 동행 애니메이션을 재사용한다.
 
 ## 2026-10-30 파생 이미지

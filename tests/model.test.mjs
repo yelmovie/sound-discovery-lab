@@ -126,7 +126,7 @@ test('storage denied or corrupt returns usable state and an honest warning',()=>
 test('successful signal, tuning and sensor trials preserve the requested experimental sound',()=>{
   const cases=[
     {id:'signal',rounds:[1,3,2].map(force=>({controls:[['force',force]],commit:['strike'],sound:{kind:'drum',frequency:150,level:force/3,duration:.7}}))},
-    {id:'mix',rounds:[[6,1,650],[18,3,260],[6,3,650]].map(([length,force,frequency])=>({controls:[['length',length],['force',force]],commit:['check'],sound:{frequency,level:force/3,duration:.8}}))},
+    {id:'mix',rounds:[[6,1,520],[18,3,260],[6,3,520]].map(([length,force,frequency])=>({controls:[['length',length],['force',force]],commit:['check'],sound:{frequency,level:force/3,duration:.8}}))},
     // 2026-12-01: each scene plays the recording of what its picture shows.
     {id:'sensor',rounds:['air','water','solid'].map(zone=>({controls:[],commit:['zone',zone],sound:{kind:{air:'whistle',water:'dolphin',solid:'hammer'}[zone],level:.4,duration:1.5}}))}
   ];
