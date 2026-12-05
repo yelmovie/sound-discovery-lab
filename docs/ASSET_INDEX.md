@@ -31,13 +31,13 @@
 | 9 | 소음 관리센터: 위치·상황·영향 진단 | 015 | 025 |
 | 10 | 소음 관리센터: 해결책 적용과 전후 비교 | 016 | 026 |
 
-번호는 `chatgpt_generated_NNN_*.png`의 NNN이다. `ui-wireframes`의 `01_sound_city_sample.png`부터 `10_sound_city_sample.png`까지도 위 학습 순서에 대응한다. 개별 화면과 배경은 모두 1672×941, 와이어프레임은 1600×900이다.
+번호는 처음 받은 생성기 파일 이름(`chatgpt_generated_NNN_*`)의 NNN이다. 2026-12-05에 내용에 맞는 이름으로 바꿨다: 017 `vibration-lab-night.jpg`, 018 `vibration-lab-day.jpg`, 019 `volume-arena-stage.jpg`, 020 `volume-arena-day.jpg`, 021 `tuning-workshop-instruments.jpg`, 022 `tuning-workshop-drafting.jpg`, 023 `transmission-lab-tanks.jpg`, 024 `transmission-lab-map.jpg`, 025 `classroom-living-room.jpg`, 026 `living-room.jpg`(모두 `../image/backgrounds/`), 027 `../image/branding/title-banner-city.png`, 028 `../image/characters/character-sheet.jpg`, 029 `../image/branding/title-logo-source.png`. 007~016 화면 참고는 `_unused/`에 옛 이름 그대로 있다. `ui-wireframes`의 `01_sound_city_sample.png`부터 `10_sound_city_sample.png`까지도 위 학습 순서에 대응한다. 개별 화면과 배경은 모두 1672×941, 와이어프레임은 1600×900이다.
 
 ## 캐릭터와 제목
 
-- `../image/characters/chatgpt_generated_028_ee0700142c.jpg`: 파란 울림새, 갈색 포니테일 학생, 갈색 머리 학생. RGB 시트이므로 투명한 개별 캐릭터 스프라이트가 아니다. 과거 화면에 있는 노란 새·다른 복장은 최신 시트와 통일해야 한다.
-- `../image/branding/chatgpt_generated_027_042a6891d4.png`: 도시 배경이 포함된 제목 참고 이미지. 2172×724.
-- `../image/branding/chatgpt_generated_029_00e56966ca.png`: 제목 이미지. 1672×941, RGBA, 알파 범위 0~254. 합성 결과의 가장자리와 불필요한 반투명 영역은 별도 점검 필요.
+- `../image/characters/character-sheet.jpg`: 파란 울림새, 갈색 포니테일 학생, 갈색 머리 학생. RGB 시트이므로 투명한 개별 캐릭터 스프라이트가 아니다. 과거 화면에 있는 노란 새·다른 복장은 최신 시트와 통일해야 한다.
+- `../image/branding/title-banner-city.png`: 도시 배경이 포함된 제목 참고 이미지. 2172×724.
+- `../image/branding/title-logo-source.png`: 제목 이미지. 1672×941, RGBA, 알파 범위 0~254. 합성 결과의 가장자리와 불필요한 반투명 영역은 별도 점검 필요.
 
 ## 이번 대화에서 확인한 화면 원칙
 

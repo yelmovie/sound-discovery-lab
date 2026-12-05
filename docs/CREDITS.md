@@ -99,7 +99,7 @@ Pixabay 음원은 포함하지 않았다. CC0 공개 녹음과 가공 음원에�
 
 ## 기존 제공 이미지 — 11개
 
-image/backgrounds/의 017~026 JPEG 10개(2026-10-29 PNG 원본에서 같은 해상도로 변환, 원본은 `_unused/originals-20261029/`)와 image/characters/chatgpt_generated_028_ee0700142c.jpg 1개다. ASSET_INDEX.md에 기록된 사용자가 제공한 ChatGPT 생성 이미지다. 원본은 보존한다. 최신 캐릭터 시트의 갈색 포니테일·청록 의상 탐험가와 파란 울림새를 새 보행 그림의 기준으로 사용했다.
+image/backgrounds/의 017~026 JPEG 10개(2026-10-29 PNG 원본에서 같은 해상도로 변환, 원본은 `_unused/originals-20261029/`. 2026-12-05에 생성기 이름 `chatgpt_generated_NNN_*`을 내용 이름으로 바꿈 — 대응표는 ASSET_INDEX.md)와 image/characters/character-sheet.jpg 1개다. ASSET_INDEX.md에 기록된 사용자가 제공한 ChatGPT 생성 이미지다. 원본은 보존한다. 최신 캐릭터 시트의 갈색 포니테일·청록 의상 탐험가와 파란 울림새를 새 보행 그림의 기준으로 사용했다.
 
 브랜딩·초기 합본·와이어프레임·화면 참고 이미지들은 자료로 보존하되 현재 assets 목록과 빌드에는 포함하지 않는다. 목록은 _unused/DELETE-CANDIDATES.md에 있으며 실제 삭제는 하지 않았다.
 
@@ -144,7 +144,7 @@ image/backgrounds/의 017~026 JPEG 10개(2026-10-29 PNG 원본에서 같은 해�
 
 | 파일 | 만든 방법 | 원본 |
 |---|---|---|
-| image/branding/title-logo.png | sips로 1200px 축소 | image/branding/chatgpt_generated_029_00e56966ca.png |
+| image/branding/title-logo.png | sips로 1200px 축소 | image/branding/title-logo-source.png |
 | image/og/ullim-og.jpg | scripts/compose-share-art.swift 합성 | 018 배경 + title-logo + pio-guide.svg |
 | image/icons/icon-192.png, icon-512.png | 같은 스크립트 합성 | pio-guide.svg |
 

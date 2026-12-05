@@ -19,7 +19,7 @@ func fit(_ img: CGImage, width: CGFloat, centerX: CGFloat, centerY: CGFloat) -> 
   let h = width * CGFloat(img.height) / CGFloat(img.width)
   return CGRect(x: centerX - width / 2, y: centerY - h / 2, width: width, height: h)
 }
-let bg = image("image/backgrounds/chatgpt_generated_018_99f70fe2eb.jpg")
+let bg = image("image/backgrounds/vibration-lab-day.jpg")
 let logo = image("image/branding/title-logo.png")
 let pio = image("image/generated/pio-guide.svg")
 

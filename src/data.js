@@ -2,12 +2,12 @@ import { conceptArtAssets } from './illustrations.js';
 import { recordedAudioAssets } from './samples.js';
 import { voiceAssets } from './voice.js';
 export const backgrounds = [
-  '017_53e4619e94','018_99f70fe2eb','019_4e1f52e30a','020_c5bbc97e3d','021_3dc9c418f5',
-  '022_13fc18d100','023_890a4c0418','024_d5aa1da920','025_e972cdea3c','026_f04b11de8f'
-].map(id => `image/backgrounds/chatgpt_generated_${id}.jpg`);
+  'vibration-lab-night','vibration-lab-day','volume-arena-stage','volume-arena-day','tuning-workshop-instruments',
+  'tuning-workshop-drafting','transmission-lab-tanks','transmission-lab-map','classroom-living-room','living-room'
+].map(name => `image/backgrounds/${name}.jpg`);
 // 2026-12-01: the noise care centre activities (17~20) play in the centre's reading lounge, not a living room.
 backgrounds[8]=backgrounds[9]='image/backgrounds/noise-center-20261201.jpg';
-export const characters = 'image/characters/chatgpt_generated_028_ee0700142c.jpg';
+export const characters = 'image/characters/character-sheet.jpg';
 export const titleLogo = 'image/branding/title-logo.webp';
 export const titleBackground = 'image/backgrounds/title-city.webp';
 export const props = Object.fromEntries(['core','ring','tuning-fork','fork-stand','drum','mallet','kalimba','tine','transmitter','receiver'].map(name => [name, `image/generated/${name}.png`]));
