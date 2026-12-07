@@ -14,7 +14,10 @@ import { button, esc, icon, voiceButton, arr } from './app-markup.js';
 import { adminDock, hasSave, syncMuteButton } from './app-views.js';
 import { introSeen, openIntro, showSettings, showConcept, openFinale, pioPortrait, completion } from './app-dialogs.js';
 
-async function handleClick(e){void sound.unlock();const b=e.target.closest('button[data-action],[role="button"][data-action]');if(!b||b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
+async function handleClick(e){void sound.unlock();const b=e.target.closest('button[data-action],[role="button"][data-action]');
+  // A picture with data-tap passes the tap to its own control (tablet: children tap the object, not the label).
+  if(!b){const p=e.target.closest('.lesson-page [data-tap]'),t=p&&(p.querySelector(p.dataset.tap)||app.querySelector(p.dataset.tap));if(t&&!t.disabled)t.click();return;}
+  if(b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
   if(a==='voice-replay'){const id=b.dataset.voice;voice.say(voiceChains[id]||voiceCue(id,Boolean(app.querySelector('.challenge-complete'))));return;}
   voice.stop();
   if(e.detail>1&&['continue','goto','restore'].includes(a))return;
@@ -111,9 +114,10 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='audio-dismiss'){set.soundProblem('');syncAudioNotice();return;}
   if(a==='continue')return completion(i);
   if(Date.now()<inputLockedUntil&&!e.auto)return;
+  // A held press comes before the reset so the miss hint and its hint step stay on screen.
+  if(heldByLock(i,a,e.auto)){updateView();return;}
   hintLevels[i]=0;
   set.feedback(null);
-  if(heldByLock(i,a,e.auto)){updateView();return;}
   if(a==='look'){finishInteraction(i);return;}
   if(a==='strike')strikeAndCapture(w,Number(b.dataset.value)||1);
   if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}

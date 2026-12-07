@@ -8,6 +8,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import assert from 'node:assert/strict';
 import {lessons,finalTasks} from '../src/data.js';
+import {lockRules,lookTarget} from '../src/choice-lock.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const run=process.argv[2]||'exploratory';
@@ -67,7 +68,10 @@ async function record(label,{shot=false,allowIssues=false}={}){
  return row;
 }
 async function click(selector,label=selector){
- lastAction=label;const before=await saved();await page.locator(selector).click();await page.waitForTimeout(90);
+ lastAction=label;const before=await saved();
+ // Since 12-05 a wrong pick locks the options until the activity is observed again (choice-lock.js): observe first, as a child would.
+ if(await page.locator(selector).first().evaluate(e=>e.classList.contains('is-locked')).catch(()=>false)){const i=Number((await domRoute()).split('/')[1]);await page.locator(lookTarget(lockRules[i])).first().click();await page.waitForTimeout(400);}
+ await page.locator(selector).click();await page.waitForTimeout(90);
  events.push({type:'click',label,route:await domRoute(),beforeEvidence:Object.keys(before?.evidence||{}).length});
 }
 const action=(name,attrs='',label=name)=>click(`[data-action="${name}"]${attrs}`,label);
@@ -179,7 +183,7 @@ async function revisit(i){
 }
 async function viewportRegressions(viewports=process.env.QA_VIEWPORTS?process.env.QA_VIEWPORTS.split(',').map(v=>v.split('x').map(Number)):[[915,412],[1024,768],[1920,1080],[830,515]]){
  for(const [width,height]of viewports){await page.setViewportSize({width,height});for(const i of [0,5,8,12,17]){await revisit(i);await record(`${width}x${height}-lesson-${i}-revisit`,{shot:i===8});await autoplay(i,`${width}x${height}-lesson-${i}-auto`);const correct=i===5?((await saved()).evidence[4].observation.a>(await saved()).evidence[4].observation.b?0:1):i===12?1:0;await choices(i,1-correct);assert.equal(await page.locator('[data-action="continue"]').count(),0);assert.equal(Object.keys((await saved()).evidence).length,20);await choices(i,correct);await evidence(i);await advance(i);checks.push(`${width}x${height} lesson ${i}: actual earned work, auto, wrong/correct choice, continue`);}
-  if(width<=915){await revisit(11);if(await page.locator('[data-action="challenge-replay"]').count())await action('challenge-replay');await page.locator('#experiment-speed').selectOption('2');await action('auto-play');await page.waitForFunction(()=>document.querySelector('#mix-length')?.value==='6',{},{timeout:6000});await physicalClick('[data-action="challenge-check"]');assert.equal(await page.locator('.challenge-shell').getAttribute('data-round'),'0');assert.match(await page.locator('#coach-hint').textContent(),/멈췄어/);await record(`${width}x${height}-handoff-message`,{shot:true});await revisit(16);await action('diagnostic','[data-field="person"][data-value="drummer"]');assert.ok(await page.locator('.next-target[data-field="person"],.next-choice-group [data-field="person"]').count());await record(`${width}x${height}-wrong-diagnosis-message`,{shot:true});await action('diagnostic','[data-field="person"][data-value="reader"]');await evidence(16);checks.push(`${width}x${height}: new handoff and wrong-person guidance remain visible and recoverable`);}
+  if(width<=915){await revisit(11);if(await page.locator('[data-action="challenge-replay"]').count())await action('challenge-replay');await page.locator('#experiment-speed').selectOption('2');await action('auto-play');await page.waitForFunction(()=>document.querySelector('#mix-length')?.value==='6',{},{timeout:6000});await physicalClick('[data-action="challenge-check"]');assert.equal(await page.locator('.challenge-shell').getAttribute('data-round'),'0');assert.match(await page.locator('#coach-hint').textContent(),/멈췄어/);await record(`${width}x${height}-handoff-message`,{shot:true});await revisit(16);await action('diagnostic','[data-field="person"][data-value="drummer"]');assert.ok(await page.locator('.next-target[data-field="person"],.next-choice-group [data-field="person"],.next-target[data-action="noise-scene"]').count(),'the glow goes to the person options or, while locked after the miss (12-05), to the scene sound');await record(`${width}x${height}-wrong-diagnosis-message`,{shot:true});await action('diagnostic','[data-field="person"][data-value="reader"]');await evidence(16);checks.push(`${width}x${height}: new handoff and wrong-person guidance remain visible and recoverable`);}
  }
 }
 async function allowAutoplayForQa(){

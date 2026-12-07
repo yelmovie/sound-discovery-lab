@@ -152,3 +152,16 @@
  .rotate-notice img{width:min(46vw,200px);height:auto}
  .rotate-notice p{margin:0;font-size:22px;font-weight:800;line-height:1.45;word-break:keep-all}
 }
+
+/* 2026-12-07 tablet play-through: the next control breathes gently so a child finds it without reading,
+   a held (locked) press nudges the look-again control, and pictures that pass a tap on look tappable. */
+.lesson-page [data-tap]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lesson-page [data-tap]:active{scale:.985}
+@media (prefers-reduced-motion:no-preference){
+ .lesson-page .next-target:not(.lesson-next){animation:cue-breathe 1.8s ease-in-out infinite}
+ .lesson-page .next-choice-group{animation:cue-group 1.8s ease-in-out infinite}
+ .lesson-page .lock-nudge,.lesson-page .next-target.lock-nudge{animation:lock-nudge .5s ease-in-out 2}
+}
+@keyframes cue-breathe{50%{box-shadow:inset 0 0 0 5px rgb(var(--amber-88-rgb) / .376),0 0 0 7px rgb(var(--amber-88-rgb) / .45)}}
+@keyframes cue-group{50%{outline-offset:5px}}
+@keyframes lock-nudge{0%,100%{translate:0 0}20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}

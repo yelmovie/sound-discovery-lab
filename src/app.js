@@ -35,7 +35,9 @@ const caseTry=(i,k)=>caseTries[`${i}:${k}`]??={miss:0,tried:[]};
 const choiceLocks=new Set();
 function missed(i,level,action){noteHelp(state,i,level);if(lockGate(choiceLocks.has(i),i,action,true)==='lock')choiceLocks.add(i);}
 // True when the press is held back by the lock. An observation opens it; the autoplay demo never waits on it.
-function heldByLock(i,action,auto=false){const gate=lockGate(choiceLocks.has(i),i,action);if(gate==='open'||auto&&gate==='block')choiceLocks.delete(i);if(gate!=='block'||auto)return false;feedback={kind:'hint',text:lockRules[i].say};return true;}
+function heldByLock(i,action,auto=false){const gate=lockGate(choiceLocks.has(i),i,action);if(gate==='open'||auto&&gate==='block')choiceLocks.delete(i);if(gate!=='block'||auto)return false;lockNudge=true;if(feedback?.kind!=='error')feedback={kind:'hint',text:lockRules[i].say};return true;}
+// A held press keeps the miss hint on screen (it says what to look for) and nudges the look-again control instead.
+let lockNudge=false;
 const sound=new SoundEngine();configureSound();
 // Voices (characters, narration, villain lines, concept captions) have their own switch since 2026-11-20.
 function voiceOn(){return !state.settings.muted&&state.settings.voice;}
@@ -223,6 +225,7 @@ function syncLessonCue(){
   group?.classList.add('next-choice-group');
  }
  else targets[0]?.classList.add('next-target');
+ if(lockNudge){lockNudge=false;for(const e of targets){e.classList.remove('lock-nudge');void e.offsetWidth;e.classList.add('lock-nudge');}}
 }
 async function performExperimentStep(step,meta){
  if(!meta.isCurrent())return;

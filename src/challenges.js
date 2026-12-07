@@ -79,8 +79,8 @@ export function challengeView(id,w,h) {
   let body='';
   if(id==='parts'){
     const p=parts[k],live=h.playingUntil>Date.now();
-    body=`<figure class="vibration-art part-illustration ${live?'is-ringing':''}">
-     <div class="part-stage">${art(p.art,p.name,'part-art')}${p.pins.map(([x,y],n)=>`<span class="part-marker" aria-hidden="true" style="left:${x}%;top:${y}%">${n+1}</span>`).join('')}</div>
+    body=`<figure class="vibration-art part-illustration ${live?'is-ringing':''}" data-tap="[data-action='challenge-listen']">
+     <div class="part-stage">${art(p.art,p.name,'part-art')}${p.pins.map(([x,y],n)=>`<span class="part-marker" aria-hidden="true" style="left:${x}%;top:${y}%" data-tap="${c.heard?`[data-action='challenge-select'][data-value='${n}']`:`[data-action='challenge-listen']`}">${n+1}</span>`).join('')}</div>
      <figcaption>${p.name}</figcaption>
     </figure><div class="vibration-controls">
      ${control(`${icon('play')} ${c.heard?'다시 울리기':'울려 보기'}`,'listen',`aria-label="${p.name} ${c.heard?'다시 울리기':'울려 보기'}"`,'btn primary')}
@@ -90,7 +90,7 @@ export function challengeView(id,w,h) {
     </div>`;
   }else if(id==='rhythm'){
     const live=c.sounding&&h.playingUntil>Date.now(),duration=h.previewVisual?1300:4000;
-    body=`<figure class="vibration-art rhythm-art ${live?'pulse':''}" style="--fork-ring-time:${duration}ms">
+    body=`<figure class="vibration-art rhythm-art ${live?'pulse':''}" style="--fork-ring-time:${duration}ms" data-tap="[data-action='challenge-ring']">
      ${object('fork')}<figcaption>소리굽쇠</figcaption>
     </figure><div class="sequence-console vibration-controls">
      <div class="rhythm-scope">${wave(live?.7:0,5,!live,live?duration:0)}<span>${live?'울림 · 떨리는 중':'쉼 · 멈춘 상태'}</span></div>
