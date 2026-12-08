@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { introFilm, finaleFilm, assets } from '../src/data.js';
 import { voiceLines } from '../src/voice.js';
+import { filmLines } from '../src/film-lines.js';
 
 const root = new URL('../', import.meta.url);
 const cues = async name => JSON.parse(await readFile(new URL(`docs/film-captions-20261121/${name}.json`, root), 'utf8')).cues;
@@ -24,7 +25,7 @@ test('burned-in captions say the recorded Pio lines word for word, in order', as
     const list = await cues(name);
     for (const id of ids) {
       const said = list.filter(c => c.voice === id).map(c => plain(c.text)).join(' ');
-      assert.equal(said, voiceLines[id].text, `${name} ${id}`);
+      assert.equal(said, filmLines[id] ?? voiceLines[id].text, `${name} ${id}`);
     }
     assert.equal(plain(list.at(-1).text), last, `${name} ends on its invitation / celebration`);
     assert.ok(list.every((c, i) => !i || c.s >= list[i - 1].e), `${name} cues do not overlap`);

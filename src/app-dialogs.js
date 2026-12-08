@@ -4,6 +4,7 @@ import { art, badgeArt } from './illustrations.js';
 import { stages, introFilm, finaleFilm, LESSON_COUNT, lessons, achievements } from './data.js';
 import { stageDone, evidenceCount } from './model.js';
 import { voiceLines } from './voice.js';
+import { filmLines } from './film-lines.js';
 import { settingsContent as copy } from './settings-content.js';
 import { APP_VERSION } from './version.js';
 import { concepts, conceptView, emphasize, conceptTerms } from './concepts.js';
@@ -27,7 +28,7 @@ const INTRO_SEEN='ullim-intro-seen';
 function introSeen(){try{return localStorage.getItem(INTRO_SEEN)==='1';}catch{return false;}}
 function openFilm(film,id,label,lines,footer,onEnd){
  const quiet=state.settings.muted||!state.settings.voice;
- openModal(`<div class="film-stage"><video id="${id}" playsinline preload="auto" poster="/${film.poster}" ${quiet?'muted':''} aria-label="${label} · ${film.seconds}초 영상, 자막 포함"><source src="/${film.src}" type="video/mp4"></video><div class="film-transcript sr-only"><p class="intro-fallback" role="status" hidden>영상을 불러오지 못했어. 이야기 글을 읽어 줘.</p><span class="npc-scene-name">울림새 삐오</span>${lines.map(l=>`<p>${esc(voiceLines[l].text)}</p>`).join('')}</div></div>`,label,footer,'film');
+ openModal(`<div class="film-stage"><video id="${id}" playsinline preload="auto" poster="/${film.poster}" ${quiet?'muted':''} aria-label="${label} · ${film.seconds}초 영상, 자막 포함"><source src="/${film.src}" type="video/mp4"></video><div class="film-transcript sr-only"><p class="intro-fallback" role="status" hidden>영상을 불러오지 못했어. 이야기 글을 읽어 줘.</p><span class="npc-scene-name">울림새 삐오</span>${lines.map(l=>`<p>${esc(filmLines[l] ?? voiceLines[l].text)}</p>`).join('')}</div></div>`,label,footer,'film');
  voice.stop();
  const video=modalRoot.querySelector(`#${id}`);if(!video)return;
  video.addEventListener('playing',()=>{if(!video.muted)sound.holdBgm(film.seconds+2);});
