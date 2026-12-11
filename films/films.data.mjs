@@ -3,6 +3,7 @@
 // highlighted transcript can never drift apart. Scene boundaries match the app's cue clock
 // (src/app.js: Math.floor(currentTime / 4)).
 import { concepts } from '../src/concepts.js';
+import { stages } from '../src/data.js';
 
 export const DURATION = 16;
 export const CUES = [0, 4, 8, 12];
@@ -37,10 +38,17 @@ const question = {
   care: ''
 };
 
-export const films = concepts.map(c => ({
+// 2026-12-11: each film sits in its own facility (the stage background around the notebook sheet, the facility
+// name and colour on the chip), so the film reads as part of the stage that unlocks it.
+const stageBg = ['vibration-lab-day', 'volume-arena-day', 'tuning-workshop-instruments', 'transmission-lab-tanks', 'noise-center-20261201'];
+
+export const films = concepts.map((c, i) => ({
   id: c.id,
   title: c.title,
   summary: c.summary,
   question: question[c.id],
-  captions: c.cues
+  captions: c.cues,
+  src: c.src.slice(1),
+  poster: c.poster.slice(1),
+  stage: { name: stages[i].name, color: stages[i].color, bg: `image/backgrounds/${stageBg[i]}.jpg` }
 }));

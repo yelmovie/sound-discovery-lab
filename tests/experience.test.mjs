@@ -62,7 +62,7 @@ test('concept player retains native playback controls and text when video is una
 test('video seeking returns byte ranges, correct MIME and matching bytes',async()=>{
  const r=await fetch(`${base}${concepts[0].src}`,{headers:{Range:'bytes=0-127'}});
  assert.equal(r.status,206);assert.equal(r.headers.get('content-type'),'video/mp4');assert.equal(r.headers.get('content-length'),'128');assert.match(r.headers.get('content-range'),/^bytes 0-127\/\d+$/);
- const body=Buffer.from(await r.arrayBuffer()),file=await readFile(new URL('../media/concepts/vibration.mp4',import.meta.url));assert.deepEqual(body,file.subarray(0,128));
+ const body=Buffer.from(await r.arrayBuffer()),file=await readFile(new URL(`..${concepts[0].src}`,import.meta.url));assert.deepEqual(body,file.subarray(0,128));
  const tail=await fetch(`${base}${concepts[0].src}`,{headers:{Range:'bytes=-32'}});assert.equal(tail.status,206);assert.deepEqual(Buffer.from(await tail.arrayBuffer()),file.subarray(-32));
 });
 test('invalid ranges and nonpublic project paths are rejected',async()=>{

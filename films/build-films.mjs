@@ -36,9 +36,10 @@ class Film {
   fadeIn(sel, at, d = .3) { this.t(`tl.fromTo('${sel}',{opacity:0},{opacity:1,duration:${d},ease:'power2.out'},${n(at)});`); }
   // Damped back-and-forth: amplitude falls from a0 to a1 over the run. One tween of keyframes.
   osc(sel, prop, at, dur, freq, a0, a1, base = 0, extra = '') {
-    const half = 1 / (2 * freq), count = Math.max(2, Math.floor(dur / half)), kf = [];
+    const half = 1 / (2 * freq), count = Math.max(2, Math.floor(dur / half)), kf = [], sign = Math.sign(a0) || 1;
+    [a0, a1] = [Math.abs(a0), Math.abs(a1)];
     for (let i = 0; i < count; i++) {
-      const a = a0 * Math.pow(Math.max(a1, 1e-4) / a0, i / count);
+      const a = sign * a0 * Math.pow(Math.max(a1, 1e-4) / a0, i / count);
       kf.push(`{${prop}:${n(base + (i % 2 ? -a : a))},duration:${n(i ? half : half / 2)},ease:'sine.inOut'}`);
     }
     kf.push(`{${prop}:${n(base)},duration:${n(half / 2)},ease:'sine.out'}`);
@@ -77,8 +78,10 @@ class Film {
 // ---------- shared frame: notebook ground, header, captions ----------
 function frame(F) {
   const f = F.f;
-  F.clip('ground', 0, DURATION, '<div class="paper"></div>');
-  F.clip('header', 0, DURATION, `<div class="head"><div id="head-chip" class="chip">삐오의 소리 노트</div><h1 id="head-title">${esc(f.title)}</h1>${f.question ? `<p id="head-q" class="question">${esc(f.question)}</p>` : ''}</div>`);
+  // The facility itself (blurred and lightened by ffmpeg in build()) shows around the notebook sheet.
+  F.clip('ground', 0, DURATION, `<img id="stage-bg" class="stage-bg" src="assets/img/stage-bg.jpg" alt=""><div class="paper" style="border-color:${f.stage.color}"></div>`);
+  F.t(`tl.fromTo('#stage-bg',{scale:1.07},{scale:1,duration:${DURATION},ease:'none'},0);`);
+  F.clip('header', 0, DURATION, `<div class="head"><div id="head-chip" class="chip" style="background:${f.stage.color}"><b>${esc(f.stage.name)}</b> · 삐오의 소리 노트</div><h1 id="head-title">${esc(f.title)}</h1>${f.question ? `<p id="head-q" class="question">${esc(f.question)}</p>` : ''}</div>`);
   F.t(`tl.fromTo('#head-chip',{opacity:0,x:-24},{opacity:1,x:0,duration:.45,ease:'expo.out'},.05);`);
   F.t(`tl.fromTo('#head-title',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:.2,ease:'power2.out'},.15);`);
   if (f.question) { F.t(`tl.fromTo('#head-q',{opacity:0,y:12},{opacity:1,y:0,duration:.4,ease:'expo.out'},.35);`); F.out('#head-q', CUES[1] - .25); }
@@ -104,42 +107,64 @@ function strike(F, id, at, power) { // wind up (bigger for a harder hit), land a
   F.t(`tl.to('#${id}',{x:${r.x},y:${r.y},rotation:${r.r},duration:.4,ease:'expo.out'},${n(at)});`);
 }
 
-const HAND = `<svg viewBox="0 0 220 200" width="220" height="200"><g fill="#f6c9a4" stroke="#8a5a3c" stroke-width="6" stroke-linejoin="round">
-<rect x="40" y="70" width="150" height="110" rx="46"/><rect x="18" y="38" width="44" height="96" rx="22" transform="rotate(-24 40 86)"/>
-<rect x="70" y="10" width="34" height="92" rx="17"/><rect x="106" y="4" width="34" height="98" rx="17"/><rect x="142" y="14" width="34" height="90" rx="17"/></g></svg>`;
+// A hand wrapping both prongs from the left: palm, four fingers across the metal, nails at the tips, thumb on top.
+const FINGERS = [[56, 196], [100, 202], [144, 192], [188, 172]];
+const HAND = `<svg viewBox="0 0 260 240" width="260" height="240"><defs><linearGradient id="skin-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcdcc2"/><stop offset="1" stop-color="#e9ad86"/></linearGradient></defs>
+<g fill="url(#skin-g)" stroke="#9b6240" stroke-width="5" stroke-linejoin="round"><rect x="4" y="48" width="96" height="184" rx="44"/>
+${FINGERS.map(([y, w]) => `<rect x="40" y="${y}" width="${w}" height="42" rx="21"/>`).join('')}<rect x="14" y="8" width="150" height="44" rx="22" transform="rotate(-6 90 30)"/></g>
+<g fill="#ffeadc" stroke="#c48a63" stroke-width="3">${FINGERS.map(([y, w]) => `<rect x="${w + 6}" y="${y + 9}" width="24" height="24" rx="10"/>`).join('')}</g>
+<g fill="none" stroke="#b97c55" stroke-width="3.5" stroke-linecap="round">${FINGERS.map(([y]) => `<path d="M150 ${y + 10}q6 11 0 22"/>`).join('')}</g></svg>`;
 
 // ---------- film 1: 떨림이 소리를 만들어 ----------
 function vibration(F) {
-  const fx = 470, fy = 330, fw = 320, fh = 480; // tuning fork, tines in the top 56 %
-  F.clip('fork', 0, DURATION, `<img id="fork-stem" class="abs" src="${F.img('image/generated/tuning-fork.png')}" alt="" style="left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px;clip-path:inset(56% 0 0 0)">
-<img id="fork-tines" class="abs" src="${F.img('image/generated/tuning-fork.png')}" alt="" style="left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px;clip-path:inset(0 0 44% 0);transform-origin:50% 56%">`);
+  const fx = 470, fy = 330, fw = 320, fh = 480; // tuning fork; the prongs are the top 58.5 % (as in the game)
+  const src = F.img('image/generated/tuning-fork.png');
+  const piece = (id, clip, cls = '') => `<img id="${id}" class="abs prong${cls}" src="${src}" alt="" style="left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px;clip-path:${clip}">`;
+  // Built like the game's fork (src/app-views.js toolGraphic, src/vibration-lab.css): each prong hums fast and narrow
+  // between two faint copies at the edge of its tremor, so the metal shivers instead of stretching like rubber.
+  const sides = { l: ['inset(0 50% 41.5% 0)', 1], r: ['inset(0 0 41.5% 50%)', -1] };
+  const prongs = Object.entries(sides).map(([s, [clip]]) => piece(`fork-${s}-in`, clip, ' ghost') + piece(`fork-${s}-out`, clip, ' ghost') + piece(`fork-${s}`, clip)).join('');
+  F.clip('fork', 0, DURATION, `<img id="fork-stem" class="abs" src="${src}" alt="" style="left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px;clip-path:inset(58% 0 0 0)">${prongs}
+<svg id="fork-traces" class="traces abs" viewBox="0 0 480 720" width="${fw}" height="${fh}" style="left:${fx}px;top:${fy}px"><path d="M131 41q-8 27 0 58m-18-42q-4 15 0 29m239-45q8 27 0 58m18-42q4 15 0 29"/></svg>`);
+  F.t(`tl.set('.prong',{transformOrigin:'50% 58.3%'},0);tl.set('.ghost',{opacity:0},0);tl.set('#fork-traces',{opacity:0,transformOrigin:'50% 0%'},0);`);
+  const PEAK = 1.5; // deg at the edge of the tremor, the game's fork-settle start
+  // Ring from `at` for `dur` s; the tremor falls in a straight line from `from` to `to` (shares of PEAK), as in the game.
+  const ring = (at, dur, from, to) => {
+    for (const [s, [, dir]] of Object.entries(sides)) {
+      F.osc(`#fork-${s}`, 'skewX', at, dur, 15, dir * .45 * PEAK * from, dir * .45 * PEAK * to);
+      for (const [g, sign] of [['out', 1], ['in', -1]]) F.t(`tl.fromTo('#fork-${s}-${g}',{skewX:${n(sign * dir * PEAK * from)},opacity:.3},{skewX:${n(sign * dir * PEAK * to)},opacity:${n(.3 * to)},duration:${n(dur)},ease:'none',immediateRender:false},${n(at)});`);
+    }
+    for (let t = 0; t < dur - .05; t += .46) { // motion lines beside the tips, fading with the ring
+      const e = from + (to - from) * t / dur;
+      F.t(`tl.fromTo('#fork-traces',{opacity:${n(.7 * e)},scaleX:.97},{opacity:0,scaleX:1.07,duration:${n(Math.min(.46, dur - t))},ease:'power2.out',immediateRender:false},${n(at + t)});`);
+    }
+  };
   F.clip('fork-mallet', 0, 6.2, mallet(F, 'fm', fx + fw * .64, fy + fh * .2));
   F.t(`tl.to('#fm',{opacity:0,duration:.3},5.6);`);
   // wave of the sound
   const wx = 1120, wy = 380, ww = 520, wh = 210, lam = 150;
   F.clip('w', 0, DURATION, F.wave('wv', wx, wy, ww, wh, lam));
   F.fadeIn('#wv', .2, .4);
- 
   F.waveRun('wv', 1, 8.2, lam);
   // strike 1 → shaking + sound
   strike(F, 'fm', 1, 1.2);
   F.sound('fork', 1, { vol: .9 });
-  F.osc('#fork-tines', 'scaleX', 1, 3.4, 6, .06, .03, 1);
+  ring(1, 3.5, 1, .38);
   F.amp('wv', 1, .02, 1, .12, 'power3.out');
   F.t(`tl.to('#wv-amp',{scaleY:.55,duration:3.3,ease:'power1.in',svgOrigin:'0 ${wh / 2}'},1.12);`);
   F.clip('lab1', 1.4, 7.6, F.tag('t-shake', '떨림', fx - 40, fy + 40, { anchor: 'right' }) + `<svg class="lead abs" width="${W}" height="${H}"><line id="l-shake" x1="${fx - 34}" y1="${fy + 72}" x2="${fx + fw * .4}" y2="${fy + 110}"/></svg>`);
   F.pop('#t-shake', 1.4); F.fadeIn('#l-shake', 1.45, .2);
-  // strike 2 → the sound keeps going while it shakes
+  // strike 2 → the sound keeps going while it shakes; the hand stops it at 9.0 before it dies out
   strike(F, 'fm', 4.5, 1);
   F.sound('fork', 4.5, { vol: .9, dur: 9.0 - 4.5 + .3, fadeOut: .3 });
-  F.osc('#fork-tines', 'scaleX', 4.5, 4.5, 6, .06, .035, 1);
+  ring(4.5, 4.5, .92, .42);
   F.t(`tl.to('#wv-amp',{scaleY:1,duration:.1,ease:'power3.out',svgOrigin:'0 ${wh / 2}'},4.5);tl.to('#wv-amp',{scaleY:.62,duration:4.3,ease:'power1.in',svgOrigin:'0 ${wh / 2}'},4.62);`);
   F.clip('lab2', 4.9, 4.1, F.tag('t-sound', '소리', wx + ww / 2, wy - 70));
   F.pop('#t-sound', 4.9);
-  // a hand holds the tines: shaking and sound fade out together
-  F.clip('hand', 8.2, DURATION - 8.2, `<div id="hand" class="abs" style="left:${fx + 40}px;top:${fy + 30}px">${HAND}</div>`);
+  // a hand grips the prongs: the shiver and the sound stop together
+  F.clip('hand', 8.2, DURATION - 8.2, `<div id="hand" class="abs hand" style="left:${fx + fw / 2 - 140}px;top:${fy + 36}px">${HAND}</div>`);
   F.t(`tl.fromTo('#hand',{x:-520,opacity:0},{x:0,opacity:1,duration:.55,ease:'expo.out'},8.3);tl.fromTo('#hand',{scale:1},{scale:.93,duration:.12,ease:'power2.out'},8.95);tl.to('#hand',{scale:1,duration:.2,ease:'power2.out'},9.07);`);
-  F.t(`tl.to('#fork-tines',{scaleX:1,duration:.3,ease:'power2.out'},9.0);tl.to('#wv-amp',{scaleY:.02,duration:.3,ease:'power2.out',svgOrigin:'0 ${wh / 2}'},9.0);`);
+  F.t(`tl.to('.ghost',{opacity:0,duration:.12,ease:'power2.out'},9.0);tl.to('#wv-amp',{scaleY:.02,duration:.3,ease:'power2.out',svgOrigin:'0 ${wh / 2}'},9.0);`);
   F.out('#t-shake', 8.8); F.out('#l-shake', 8.8); F.out('#t-sound', 8.8);
   F.clip('lab3', 9.4, DURATION - 9.4, F.tag('t-stop', '떨림 멈춤', fx + fw / 2, fy - 76, { kind: 'warm' }));
   F.pop('#t-stop', 9.4);
@@ -152,7 +177,24 @@ function vibration(F) {
 function volume(F) {
   const dx = 330, dy = 400, dw = 480, dh = 400; // drum
   const hit = [dx + 250, dy + 70];
-  F.clip('drum', 0, 8.3, `<img id="drum" class="abs" src="${F.img('image/generated/drum.png')}" alt="" style="left:${dx}px;top:${dy}px;width:${dw}px;height:${dh}px">${mallet(F, 'dm', hit[0], hit[1])}`);
+  // As in the game's drum (src/app-views.js, src/vibration-lab.css): the shell stays put and only the skin moves inside
+  // its own outline, with a dark dent where the mallet lands and rings spreading over the skin. A harder hit = more of each.
+  const drum = F.img('image/generated/drum.png'), sx = dw * .501, sy = dh * .258, rx = dw * .329, ry = dh * .175;
+  F.clip('drum', 0, 8.3, `<div id="drum" class="abs" style="left:${dx}px;top:${dy}px;width:${dw}px;height:${dh}px"><img class="fill" src="${drum}" alt="">
+<div class="fill" style="clip-path:ellipse(${n(rx)}px ${n(ry)}px at ${n(sx)}px ${n(sy)}px)"><img id="skin-tex" class="fill" src="${drum}" alt="">
+<svg class="fill" viewBox="0 0 ${dw} ${dh}"><defs><radialGradient id="dent-g"><stop offset="0" stop-color="#92613a"/><stop offset="1" stop-color="#92613a" stop-opacity="0"/></radialGradient></defs>
+<ellipse id="dent" cx="${hit[0] - dx}" cy="${n(sy)}" rx="${n(rx * .68)}" ry="${n(ry * .78)}" fill="url(#dent-g)" opacity="0"/>
+${[0, 1, 2].map(i => `<ellipse id="dr${i}" class="drum-ring" cx="${hit[0] - dx}" cy="${n(sy)}" rx="${n(rx * .81)}" ry="${n(ry * .86)}" opacity="0"/>`).join('')}</svg></div></div>${mallet(F, 'dm', hit[0], hit[1])}`);
+  const thump = (at, travel, shade, rings, glow, len = .76) => { // the game's drum-rebound, drum-shade and drum-radiate
+    let p0 = 0;
+    const kf = [[.05, 1], [.16, -.65], [.27, .44], [.38, -.28], [.49, .16], [.64, -.08], [1, 0]].map(([p, v]) => { const d = n((p - p0) * len); p0 = p; return `{y:${n(v * travel)},duration:${d},ease:'sine.inOut'}`; });
+    F.t(`tl.to('#skin-tex',{keyframes:[${kf.join(',')}]},${n(at)});`);
+    F.t(`tl.to('#dent',{keyframes:[{opacity:${shade},duration:.04},{opacity:.04,duration:.09},{opacity:${n(shade * .4)},duration:.09},{opacity:0,duration:.32}]},${n(at)});`);
+    for (let i = 0; i < rings; i++) {
+      const s = n(at + .03 + i * .13);
+      F.t(`tl.fromTo('#dr${i}',{scale:.14,opacity:0,transformOrigin:'50% 50%'},{scale:1.1,duration:.5,ease:'power1.out',immediateRender:false},${s});tl.to('#dr${i}',{keyframes:[{opacity:${glow},duration:.1},{opacity:0,duration:.36}]},${s});`);
+    }
+  };
   F.t(`tl.to(['#drum','#dm'],{opacity:0,y:-30,duration:.3,ease:'power3.in'},7.95);`);
   const wx = 1080, wy = 400, ww = 600, wh = 260, lam = 150;
   F.clip('w', 0, 8.3, F.wave('wv', wx, wy, ww, wh, lam));
@@ -161,7 +203,7 @@ function volume(F) {
   // weak hit
   strike(F, 'dm', 1, .3);
   F.sound('drum', 1, { vol: .22 });
-  F.osc('#drum', 'y', 1, 1.2, 9, 3, .4);
+  thump(1, 6, .22, 1, .45);
   F.amp('wv', 1, .02, .24, .1, 'power3.out');
   F.t(`tl.to('#wv-amp',{scaleY:.02,duration:1.8,ease:'power2.in',svgOrigin:'0 ${wh / 2}'},1.6);`);
   F.clip('lab1', 1.3, 2.6, F.tag('t-weak', '약하게', hit[0] + 210, dy - 130) + F.tag('t-small', '작은 소리', wx + ww / 2, wy - 64));
@@ -170,7 +212,7 @@ function volume(F) {
   // strong hit: same drum, same recording, only louder
   strike(F, 'dm', 4.8, 3);
   F.sound('drum', 4.8, { vol: 1 });
-  F.osc('#drum', 'y', 4.8, 1.6, 9, 11, 1);
+  thump(4.8, 18, .5, 3, .75, 1);
   F.amp('wv', 4.8, .02, .95, .1, 'power3.out');
   F.t(`tl.to('#wv-amp',{scaleY:.15,duration:2.6,ease:'power2.in',svgOrigin:'0 ${wh / 2}'},5.5);`);
   F.clip('lab2', 5.1, 2.8, F.tag('t-strong', '세게', hit[0] + 210, dy - 130, { kind: 'warm' }) + F.tag('t-big', '큰 소리', wx + ww / 2, wy - 64, { kind: 'warm' }));
@@ -325,18 +367,25 @@ ${F.tag('t-vol', '음량 줄이기', 550, 260)}`);
   F.fadeIn('#vol-img', 4.05, .35); F.pop('#t-vol', 4.2);
   F.t(`tl.fromTo(['#m2','#m3','#m4'],{opacity:1},{opacity:1,duration:.01},4.0);tl.to(['#m4','#m3','#m2'],{opacity:.15,duration:.12,stagger:.12,ease:'power2.in'},5.0);`);
   F.sound('drum', 4.5, { vol: .85 }); F.sound('drum', 5.6, { vol: .25 });
-  F.clip('pad', 4, 4.1, `<img id="pad-img" class="abs" src="${F.img('image/generated/concepts/care-pad.webp')}" alt="" style="left:1130px;top:320px;width:420px;height:396px;clip-path:inset(0 0 24% 0)">
-${burst('b-chair', 1300, 640)}${F.tag('t-pad', '의자 다리에 패드', 1340, 260)}`);
-  F.fadeIn('#pad-img', 4.1, .35); F.pop('#t-pad', 6.8);
-  F.t(`tl.fromTo('#pad-img',{clipPath:'inset(0% 0% 24% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.35,ease:'power2.out'},6.65);`);
+  // the care stage's own scene (challenge 의자를 끌 때마다 드르륵!): felt pads land on the chair legs, the scrape gets soft
+  const feet = [[260, 311], [307, 298], [343, 329], [374, 311]]; // the four chair feet in the card (care-scene-chair at 0.653)
+  F.clip('pad', 4, 4.1, `<div id="pad-card" class="card abs" style="left:1000px;top:330px;width:600px;height:400px"><img src="${F.img('image/generated/concepts/care-scene-chair.webp')}" alt="">
+${feet.map(([x, y], i) => `<div id="felt${i}" class="felt abs" style="left:${x - 14}px;top:${y - 7}px"></div>`).join('')}</div>
+${burst('b-chair', 1325, 662)}${F.tag('t-pad', '의자 다리에 패드', 1300, 260)}`);
+  F.fadeIn('#pad-card', 4.1, .35); F.pop('#t-pad', 6.8);
+  F.t(`tl.set('.felt',{opacity:0},4);tl.fromTo('.felt',{opacity:0,scale:.2,y:-40},{opacity:1,scale:1,y:0,duration:.3,ease:'back.out(2)',stagger:.08,immediateRender:false},6.62);`);
+  F.osc('#pad-card', 'x', 6.3, .3, 12, 6, 1);
   F.t(`tl.fromTo('#b-chair',{opacity:0,scale:.5},{opacity:1,scale:1.15,duration:.15},6.3);tl.to('#b-chair',{opacity:0,duration:.25},6.55);`);
   F.sound('wood', 6.3, { vol: .9 }); F.sound('wood-pad', 7.3, { vol: 1 });
-  F.t(`tl.fromTo('#b-chair',{opacity:0,scale:.4},{opacity:.6,scale:.55,duration:.12},7.3);tl.to('#b-chair',{opacity:0,duration:.25},7.45);`);
-  F.t(`tl.to(['#vol-img','#pad-img'],{opacity:0,y:-24,duration:.3,ease:'power3.in'},7.8);`); F.out('#t-vol', 7.8); F.out('#t-pad', 7.8); F.out('.meter', 7.8);
+  F.osc('#pad-card', 'x', 7.3, .25, 12, 2, .5);
+  F.t(`tl.fromTo('#b-chair',{opacity:0,scale:.4},{opacity:.6,scale:.55,duration:.12,immediateRender:false},7.3);tl.to('#b-chair',{opacity:0,duration:.25},7.45);`);
+  F.t(`tl.to(['#vol-img','#pad-card'],{opacity:0,y:-24,duration:.3,ease:'power3.in'},7.8);`); F.out('#t-vol', 7.8); F.out('#t-pad', 7.8); F.out('.meter', 7.8);
   // solutions 3–4: another time, another place
   F.clip('time', 8, 4.1, `<img id="time-img" class="abs" src="${F.img('image/generated/concepts/care-time.webp')}" alt="" style="left:330px;top:330px;width:420px;height:384px">
 <svg id="turn" class="lead abs" width="${W}" height="${H}"><path d="M${540 + 230} ${522} A230 230 0 0 1 ${540} ${522 + 230}" /><path d="M${540 + 14} ${522 + 214} l-16 18 l20 10"/></svg>${F.tag('t-time', '쉬는 시간에', 540, 260)}`);
   F.fadeIn('#time-img', 8.05, .35); F.pop('#t-time', 8.6);
+  F.osc('#time-img', 'rotation', 8.6, .7, 9, 5, .5, 0, `,transformOrigin:'50% 92%'`); // the alarm clock rings: practice time
+  F.t(`tl.fromTo('#place-img',{scale:1},{scale:1.07,duration:2.2,ease:'none',immediateRender:false},9.6);`);
   F.t(`tl.fromTo('#turn',{opacity:0,rotation:-40,svgOrigin:'540 522'},{opacity:1,rotation:0,svgOrigin:'540 522',duration:.7,ease:'power2.out'},8.4);`);
   F.clip('place', 8, 4.1, `<img id="place-img" class="abs" src="${F.img('image/generated/concepts/care-place.webp')}" alt="" style="left:900px;top:350px;width:720px;height:360px">${F.tag('t-place', '넓은 운동장에서', 1260, 260)}`);
   F.t(`tl.fromTo('#place-img',{x:320,opacity:0},{x:0,opacity:1,duration:.5,ease:'expo.out'},9.6);`); F.pop('#t-place', 10.1);
@@ -359,9 +408,11 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:${C.paper}}
 #root{position:relative;width:100%;height:100%;font-family:"NanumSquareNeo",sans-serif;color:${C.ink};word-break:keep-all}
 .full{position:absolute;inset:0}
 .abs{position:absolute}
-.paper{position:absolute;inset:0;background-color:${C.paper};background-image:linear-gradient(${C.grid} 2px,transparent 2px),linear-gradient(90deg,${C.grid} 2px,transparent 2px);background-size:60px 60px}
+.stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.paper{position:absolute;left:44px;top:28px;right:44px;bottom:28px;border:7px solid;border-radius:42px;background-color:${C.paper};background-image:linear-gradient(${C.grid} 2px,transparent 2px),linear-gradient(90deg,${C.grid} 2px,transparent 2px);background-size:60px 60px;background-position:-51px -35px;box-shadow:0 20px 60px rgba(23,57,75,.32)}
 .head{position:absolute;left:192px;top:104px}
-.chip{display:inline-block;background:${C.teal};color:#fff;font-size:30px;font-weight:700;padding:8px 22px;border-radius:999px}
+.chip{display:inline-block;color:${C.ink};font-size:30px;font-weight:700;padding:8px 24px;border-radius:999px;box-shadow:0 4px 0 rgba(23,57,75,.18)}
+.chip b{font-weight:800}
 .head h1{font-size:68px;font-weight:800;line-height:1.1;margin-top:14px;letter-spacing:-.01em}
 .question{font-size:40px;font-weight:700;color:${C.teal};margin-top:10px}
 .cap-band{position:absolute;left:192px;right:192px;top:846px;height:124px;background:${C.ink};border-radius:30px;display:flex;align-items:center;justify-content:center}
@@ -375,6 +426,14 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:${C.paper}}
 .wave svg{position:absolute;left:0;top:0;overflow:visible}
 .wave-axis line{stroke:${C.line};stroke-width:3;stroke-dasharray:8 10}
 .wave-run path{fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.fill{position:absolute;inset:0;width:100%;height:100%}
+.traces{overflow:visible}
+.traces path{fill:none;stroke:${C.teal};stroke-width:7;stroke-linecap:round}
+.hand{filter:drop-shadow(0 8px 0 rgba(23,57,75,.16))}
+.drum-ring{fill:none;stroke:${C.warm};stroke-width:6}
+.card{border-radius:26px;overflow:hidden;border:6px solid #fff;box-shadow:0 12px 30px rgba(23,57,75,.25)}
+.card img{width:100%;height:100%;object-fit:cover}
+.felt{width:28px;height:14px;border-radius:6px;background:#1f6a70;border:2px solid #0d3b40;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .blade-window{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
 .blade-window img{position:absolute;left:0}
 .push path{stroke:${C.warm};stroke-width:9;stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -407,6 +466,8 @@ async function build(f) {
     await copyFile(join(root, 'media', 'fonts', font), join(fonts, font));
   }
   for (const [name, src] of F.imgs) await copyFile(join(root, src), join(dir, 'assets', 'img', name));
+  // The facility around the sheet: blurred and lifted so it frames the lesson without competing with it.
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(root, f.stage.bg), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=9,eq=brightness=0.04:saturation=0.9`, '-q:v', '3', join(dir, 'assets', 'img', 'stage-bg.jpg')]);
   const lengths = {};
   for (const name of F.sfx) {
     const spec = SFX[name], out = join(dir, 'assets', 'sfx', `${name}.ogg`);

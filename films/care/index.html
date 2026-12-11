@@ -14,9 +14,11 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
 #root{position:relative;width:100%;height:100%;font-family:"NanumSquareNeo",sans-serif;color:#17394b;word-break:keep-all}
 .full{position:absolute;inset:0}
 .abs{position:absolute}
-.paper{position:absolute;inset:0;background-color:#fffdf3;background-image:linear-gradient(#e4ede0 2px,transparent 2px),linear-gradient(90deg,#e4ede0 2px,transparent 2px);background-size:60px 60px}
+.stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.paper{position:absolute;left:44px;top:28px;right:44px;bottom:28px;border:7px solid;border-radius:42px;background-color:#fffdf3;background-image:linear-gradient(#e4ede0 2px,transparent 2px),linear-gradient(90deg,#e4ede0 2px,transparent 2px);background-size:60px 60px;background-position:-51px -35px;box-shadow:0 20px 60px rgba(23,57,75,.32)}
 .head{position:absolute;left:192px;top:104px}
-.chip{display:inline-block;background:#086a73;color:#fff;font-size:30px;font-weight:700;padding:8px 22px;border-radius:999px}
+.chip{display:inline-block;color:#17394b;font-size:30px;font-weight:700;padding:8px 24px;border-radius:999px;box-shadow:0 4px 0 rgba(23,57,75,.18)}
+.chip b{font-weight:800}
 .head h1{font-size:68px;font-weight:800;line-height:1.1;margin-top:14px;letter-spacing:-.01em}
 .question{font-size:40px;font-weight:700;color:#086a73;margin-top:10px}
 .cap-band{position:absolute;left:192px;right:192px;top:846px;height:124px;background:#17394b;border-radius:30px;display:flex;align-items:center;justify-content:center}
@@ -30,6 +32,14 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
 .wave svg{position:absolute;left:0;top:0;overflow:visible}
 .wave-axis line{stroke:#bad0c8;stroke-width:3;stroke-dasharray:8 10}
 .wave-run path{fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.fill{position:absolute;inset:0;width:100%;height:100%}
+.traces{overflow:visible}
+.traces path{fill:none;stroke:#086a73;stroke-width:7;stroke-linecap:round}
+.hand{filter:drop-shadow(0 8px 0 rgba(23,57,75,.16))}
+.drum-ring{fill:none;stroke:#c76a1c;stroke-width:6}
+.card{border-radius:26px;overflow:hidden;border:6px solid #fff;box-shadow:0 12px 30px rgba(23,57,75,.25)}
+.card img{width:100%;height:100%;object-fit:cover}
+.felt{width:28px;height:14px;border-radius:6px;background:#1f6a70;border:2px solid #0d3b40;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .blade-window{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
 .blade-window img{position:absolute;left:0}
 .push path{stroke:#c76a1c;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -51,8 +61,8 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="16" data-width="1920" data-height="1080">
-    <div id="ground" class="clip full" data-start="0" data-duration="16" data-track-index="2" style="z-index:2"><div class="paper"></div></div>
-    <div id="header" class="clip full" data-start="0" data-duration="16" data-track-index="3" style="z-index:3"><div class="head"><div id="head-chip" class="chip">삐오의 소리 노트</div><h1 id="head-title">필요한 소리는 살리고</h1></div></div>
+    <div id="ground" class="clip full" data-start="0" data-duration="16" data-track-index="2" style="z-index:2"><img id="stage-bg" class="stage-bg" src="assets/img/stage-bg.jpg" alt=""><div class="paper" style="border-color:#ffa0a9"></div></div>
+    <div id="header" class="clip full" data-start="0" data-duration="16" data-track-index="3" style="z-index:3"><div class="head"><div id="head-chip" class="chip" style="background:#ffa0a9"><b>소음 관리센터</b> · 삐오의 소리 노트</div><h1 id="head-title">필요한 소리는 살리고</h1></div></div>
     <div id="cap0" class="clip full" data-start="0" data-duration="4" data-track-index="4" style="z-index:4"><div class="cap-band"><p id="cap0-t">누가, 언제, 어디에서 불편할까?</p></div></div>
     <div id="cap1" class="clip full" data-start="4" data-duration="4" data-track-index="5" style="z-index:5"><div class="cap-band"><p id="cap1-t">음량을 줄이고 의자에 패드를 붙여.</p></div></div>
     <div id="cap2" class="clip full" data-start="8" data-duration="4" data-track-index="6" style="z-index:6"><div class="cap-band"><p id="cap2-t">연습 시간과 장소도 바꿀 수 있어.</p></div></div>
@@ -62,8 +72,9 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
     <div id="vol" class="clip full" data-start="4" data-duration="4.1" data-track-index="10" style="z-index:10"><img id="vol-img" class="abs" src="assets/img/care-volume.webp" alt="" style="left:330px;top:320px;width:440px;height:402px">
 <div class="meter abs" style="left:800px;top:400px"><div id="m4" class="bar"></div><div id="m3" class="bar"></div><div id="m2" class="bar"></div><div id="m1" class="bar on"></div><div id="m0" class="bar on"></div></div>
 <div class="tag-pos" style="left:550px;top:260px;transform:translateX(-50%)"><div id="t-vol" class="tag ">음량 줄이기</div></div></div>
-    <div id="pad" class="clip full" data-start="4" data-duration="4.1" data-track-index="11" style="z-index:11"><img id="pad-img" class="abs" src="assets/img/care-pad.webp" alt="" style="left:1130px;top:320px;width:420px;height:396px;clip-path:inset(0 0 24% 0)">
-<svg id="b-chair" class="burst abs" width="160" height="160" viewBox="0 0 160 160" style="left:1220px;top:560px"><path d="M80 18v26M80 116v26M18 80h26M116 80h26M36 36l18 18M106 106l18 18M124 36l-18 18M54 106l-18 18"/></svg><div class="tag-pos" style="left:1340px;top:260px;transform:translateX(-50%)"><div id="t-pad" class="tag ">의자 다리에 패드</div></div></div>
+    <div id="pad" class="clip full" data-start="4" data-duration="4.1" data-track-index="11" style="z-index:11"><div id="pad-card" class="card abs" style="left:1000px;top:330px;width:600px;height:400px"><img src="assets/img/care-scene-chair.webp" alt="">
+<div id="felt0" class="felt abs" style="left:246px;top:304px"></div><div id="felt1" class="felt abs" style="left:293px;top:291px"></div><div id="felt2" class="felt abs" style="left:329px;top:322px"></div><div id="felt3" class="felt abs" style="left:360px;top:304px"></div></div>
+<svg id="b-chair" class="burst abs" width="160" height="160" viewBox="0 0 160 160" style="left:1245px;top:582px"><path d="M80 18v26M80 116v26M18 80h26M116 80h26M36 36l18 18M106 106l18 18M124 36l-18 18M54 106l-18 18"/></svg><div class="tag-pos" style="left:1300px;top:260px;transform:translateX(-50%)"><div id="t-pad" class="tag ">의자 다리에 패드</div></div></div>
     <div id="time" class="clip full" data-start="8" data-duration="4.1" data-track-index="12" style="z-index:12"><img id="time-img" class="abs" src="assets/img/care-time.webp" alt="" style="left:330px;top:330px;width:420px;height:384px">
 <svg id="turn" class="lead abs" width="1920" height="1080"><path d="M770 522 A230 230 0 0 1 540 752" /><path d="M554 736 l-16 18 l20 10"/></svg><div class="tag-pos" style="left:540px;top:260px;transform:translateX(-50%)"><div id="t-time" class="tag ">쉬는 시간에</div></div></div>
     <div id="place" class="clip full" data-start="8" data-duration="4.1" data-track-index="13" style="z-index:13"><img id="place-img" class="abs" src="assets/img/care-place.webp" alt="" style="left:900px;top:350px;width:720px;height:360px"><div class="tag-pos" style="left:1260px;top:260px;transform:translateX(-50%)"><div id="t-place" class="tag ">넓은 운동장에서</div></div></div>
@@ -82,6 +93,7 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      tl.fromTo('#stage-bg',{scale:1.07},{scale:1,duration:16,ease:'none'},0);
       tl.fromTo('#head-chip',{opacity:0,x:-24},{opacity:1,x:0,duration:.45,ease:'expo.out'},.05);
       tl.fromTo('#head-title',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:.2,ease:'power2.out'},.15);
       tl.fromTo('#cap0-t',{opacity:0,filter:'blur(8px)'},{opacity:1,filter:'blur(0px)',duration:.18,ease:'power2.out'},0.08);
@@ -106,17 +118,21 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#fffdf3}
       tl.fromTo('#vol-img',{opacity:0},{opacity:1,duration:0.35,ease:'power2.out'},4.05);
       tl.fromTo('#t-vol',{opacity:0,scale:.82},{opacity:1,scale:1,duration:.32,ease:'back.out(1.7)'},4.2);
       tl.fromTo(['#m2','#m3','#m4'],{opacity:1},{opacity:1,duration:.01},4.0);tl.to(['#m4','#m3','#m2'],{opacity:.15,duration:.12,stagger:.12,ease:'power2.in'},5.0);
-      tl.fromTo('#pad-img',{opacity:0},{opacity:1,duration:0.35,ease:'power2.out'},4.1);
+      tl.fromTo('#pad-card',{opacity:0},{opacity:1,duration:0.35,ease:'power2.out'},4.1);
       tl.fromTo('#t-pad',{opacity:0,scale:.82},{opacity:1,scale:1,duration:.32,ease:'back.out(1.7)'},6.8);
-      tl.fromTo('#pad-img',{clipPath:'inset(0% 0% 24% 0%)'},{clipPath:'inset(0% 0% 0% 0%)',duration:.35,ease:'power2.out'},6.65);
+      tl.set('.felt',{opacity:0},4);tl.fromTo('.felt',{opacity:0,scale:.2,y:-40},{opacity:1,scale:1,y:0,duration:.3,ease:'back.out(2)',stagger:.08,immediateRender:false},6.62);
+      tl.set('#pad-card',{x:0},6.3);tl.to('#pad-card',{keyframes:[{x:6,duration:0.021,ease:'sine.inOut'},{x:-4.645,duration:0.042,ease:'sine.inOut'},{x:3.596,duration:0.042,ease:'sine.inOut'},{x:-2.784,duration:0.042,ease:'sine.inOut'},{x:2.155,duration:0.042,ease:'sine.inOut'},{x:-1.669,duration:0.042,ease:'sine.inOut'},{x:1.292,duration:0.042,ease:'sine.inOut'},{x:0,duration:0.021,ease:'sine.out'}]},6.3);
       tl.fromTo('#b-chair',{opacity:0,scale:.5},{opacity:1,scale:1.15,duration:.15},6.3);tl.to('#b-chair',{opacity:0,duration:.25},6.55);
-      tl.fromTo('#b-chair',{opacity:0,scale:.4},{opacity:.6,scale:.55,duration:.12},7.3);tl.to('#b-chair',{opacity:0,duration:.25},7.45);
-      tl.to(['#vol-img','#pad-img'],{opacity:0,y:-24,duration:.3,ease:'power3.in'},7.8);
+      tl.set('#pad-card',{x:0},7.3);tl.to('#pad-card',{keyframes:[{x:2,duration:0.021,ease:'sine.inOut'},{x:-1.587,duration:0.042,ease:'sine.inOut'},{x:1.26,duration:0.042,ease:'sine.inOut'},{x:-1,duration:0.042,ease:'sine.inOut'},{x:0.794,duration:0.042,ease:'sine.inOut'},{x:-0.63,duration:0.042,ease:'sine.inOut'},{x:0,duration:0.021,ease:'sine.out'}]},7.3);
+      tl.fromTo('#b-chair',{opacity:0,scale:.4},{opacity:.6,scale:.55,duration:.12,immediateRender:false},7.3);tl.to('#b-chair',{opacity:0,duration:.25},7.45);
+      tl.to(['#vol-img','#pad-card'],{opacity:0,y:-24,duration:.3,ease:'power3.in'},7.8);
       tl.to('#t-vol',{opacity:0,duration:0.2,ease:'power2.in'},7.8);
       tl.to('#t-pad',{opacity:0,duration:0.2,ease:'power2.in'},7.8);
       tl.to('.meter',{opacity:0,duration:0.2,ease:'power2.in'},7.8);
       tl.fromTo('#time-img',{opacity:0},{opacity:1,duration:0.35,ease:'power2.out'},8.05);
       tl.fromTo('#t-time',{opacity:0,scale:.82},{opacity:1,scale:1,duration:.32,ease:'back.out(1.7)'},8.6);
+      tl.set('#time-img',{rotation:0,transformOrigin:'50% 92%'},8.6);tl.to('#time-img',{keyframes:[{rotation:5,duration:0.028,ease:'sine.inOut'},{rotation:-4.127,duration:0.056,ease:'sine.inOut'},{rotation:3.406,duration:0.056,ease:'sine.inOut'},{rotation:-2.812,duration:0.056,ease:'sine.inOut'},{rotation:2.321,duration:0.056,ease:'sine.inOut'},{rotation:-1.916,duration:0.056,ease:'sine.inOut'},{rotation:1.581,duration:0.056,ease:'sine.inOut'},{rotation:-1.305,duration:0.056,ease:'sine.inOut'},{rotation:1.077,duration:0.056,ease:'sine.inOut'},{rotation:-0.889,duration:0.056,ease:'sine.inOut'},{rotation:0.734,duration:0.056,ease:'sine.inOut'},{rotation:-0.606,duration:0.056,ease:'sine.inOut'},{rotation:0,duration:0.028,ease:'sine.out'}]},8.6);
+      tl.fromTo('#place-img',{scale:1},{scale:1.07,duration:2.2,ease:'none',immediateRender:false},9.6);
       tl.fromTo('#turn',{opacity:0,rotation:-40,svgOrigin:'540 522'},{opacity:1,rotation:0,svgOrigin:'540 522',duration:.7,ease:'power2.out'},8.4);
       tl.fromTo('#place-img',{x:320,opacity:0},{x:0,opacity:1,duration:.5,ease:'expo.out'},9.6);
       tl.fromTo('#t-place',{opacity:0,scale:.82},{opacity:1,scale:1,duration:.32,ease:'back.out(1.7)'},10.1);

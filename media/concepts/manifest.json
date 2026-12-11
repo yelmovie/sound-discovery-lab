@@ -1,6 +1,7 @@
 {
   "created": "2026-11-09",
   "method": "HyperFrames 0.9.26 (HTML → video), sources in films/<id>/, built by films/build-films.mjs and rendered by films/render-films.mjs; previous Pillow version replaced",
+  "updated": "2026-12-11: each film sits in its facility (blurred stage background made with ffmpeg around the notebook sheet, facility name and colour on the chip); the vibration fork shivers like the game's (narrow fast prong hum with ghost copies and motion lines, no rubbery stretch) and a shaded hand grips both prongs; the volume drum keeps its shell still and only the skin rebounds, with a dent and rings like the game's drum; the care chair scene is the care stage's own picture with felt pads landing on the feet. Files are <id>-20261211.mp4/.jpg so caches pick them up.",
   "size": "1280x720 H.264 + AAC, faststart (rendered 1920x1080)",
   "fps": 30,
   "duration": 16,

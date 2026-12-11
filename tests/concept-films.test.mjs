@@ -63,7 +63,7 @@ test('app films are 16 s, faststart, within 2.5 MB, with a poster', async () => 
     const { boxes, duration } = mp4Info(buf);
     assert.ok(boxes.indexOf('moov') > -1 && boxes.indexOf('moov') < boxes.indexOf('mdat'), `${c.id} moov before mdat`);
     assert.ok(Math.abs(duration - DURATION) < 0.1, `${c.id} duration ${duration}`);
-    const poster = await stat(new URL(`media/concepts/${c.id}.jpg`, root));
+    const poster = await stat(new URL(c.poster.slice(1), root));
     assert.ok(poster.size > 10_000, `${c.id} poster`);
   }
 });
