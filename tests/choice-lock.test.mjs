@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { lockRules, lockGate, lookTarget } from '../src/choice-lock.js';
+import { lockRules, lockGate, lookTarget, lockRedo, lockLeft, lookKey, redoTarget } from '../src/choice-lock.js';
+import { swingAt, swingHz } from '../src/ruler-swing.js';
 import { lessons } from '../src/data.js';
 import { runChallenge, checkChallenge, challengeMisses } from '../src/challenges.js';
 
@@ -60,11 +61,38 @@ test('pressing the options in turn does not solve a locked question, observing i
 
 test('app wires the lock into every pick path and keeps the help record as before',async()=>{
   const app=(await Promise.all(['app.js','app-actions.js','app-views.js'].map(f=>readFile(new URL('../src/'+f,import.meta.url),'utf8')))).join('\n');
-  assert.match(app,/if\(heldByLock\(i,a,e\.auto\)\)\{updateView\(\);return;\}/,'taps');
+  assert.match(app,/if\(heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset,work\(i\)\)\)\)\{updateView\(\);return;\}/,'taps');
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
-  assert.match(app,/heldByLock\(i,'ruler-length'\)/,'the length slider counts as plucking again');
+  assert.match(app,/heldByLock\(i,'ruler-length',false,`length:\$\{length\}`\)/,'the length slider counts as plucking again at that length');
   // A held-back press is not a miss: only missed() (one help step per wrong pick, as before) calls noteHelp for picks.
   assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,5);
   assert.match(app,/function missed\(i,level,action\)\{noteHelp\(state,i,level\);/);
-  assert.match(app,/if\(choiceLocks\.has\(i\)\)return \{text:.*target:lookTarget\(lockRules\[i\]\)\};/,'the glow moves to the observation');
+  assert.match(app,/if\(choiceLocks\.has\(i\)\)\{[^]*?target:redoTarget\(i,lockSeen\[i\]\)\|\|lookTarget\(lockRules\[i\]\)\};\}/,'the glow moves to the observations still to redo');
+});
+
+// 2026-12-11 (Q4 ㉡): the lock opens only when the observation the hint points at is done again.
+test('one press of any observation no longer opens a lock that asks for two',()=>{
+  for(const [i,redo] of Object.entries(lockRedo)){
+    assert.ok(lockRules[i],`lesson ${i} is a locked activity`);
+    const seen=new Set();assert.ok(lockLeft(i,seen)>=2,`lesson ${i} asks for two observations`);
+    const keys=redo.all||(Number(i)===0?['instrument:fork','instrument:drum']:['length:6','length:18']);
+    seen.add(keys[0]);seen.add(keys[0]);assert.equal(lockLeft(i,seen),1,'the same observation twice is still one');
+    assert.ok(redoTarget(i,seen).length>0,'the glow has somewhere to go');
+    seen.add(keys[1]);assert.equal(lockLeft(i,seen),0);
+  }
+  // Activities without a redo rule (picture cards) open on one look, after the look-again moment.
+  assert.equal(lockLeft(13,new Set()),1);assert.equal(lockLeft(13,new Set(['look'])),0);
+  assert.equal(lookKey('instrument',{tool:'fork'}),'instrument:fork');assert.equal(lookKey('sample-play',{slot:'a'}),'sample-play:a');
+  assert.equal(lookKey('pluck',{},{length:6}),'length:6');assert.equal(lookKey('pluck',{},{}),'length:18');assert.equal(lookKey('noise-before',{}),'noise-before');
+  // After the first sample of activity 6 the glow is on the other one.
+  assert.equal(redoTarget(5,new Set(['sample-play:a'])),'[data-action="sample-play"][data-slot="b"]');
+  assert.doesNotMatch(redoTarget(0,new Set(['instrument:fork'])),/fork/);
+});
+
+test('the ruler picture swings in the heard ratio and dies away',()=>{
+  assert.equal(swingHz(12)/swingHz(18),1.5);assert.equal(swingHz(6)/swingHz(18),2.5);
+  assert.equal(swingAt(18,0),1);assert.equal(swingAt(18,1500),0);assert.equal(swingAt(6,-1),0);
+  const reach=(length,from,to)=>{let m=0;for(let t=from;t<to;t++)m=Math.max(m,Math.abs(swingAt(length,t)));return m;};
+  for(const length of [6,12,18])assert.ok(reach(length,900,1200)<reach(length,0,300)/2,'it dies away');
+  assert.ok(reach(6,400,700)<reach(18,400,700),'a short ruler is still sooner');
 });

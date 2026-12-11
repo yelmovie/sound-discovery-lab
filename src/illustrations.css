@@ -6,7 +6,7 @@
 .illustrated-ruler{display:block;position:relative;width:100%;min-width:0;max-width:360px;height:110px;margin:auto;overflow:hidden}
 .ruler-model{display:block;position:relative;container-type:inline-size;width:100%;height:100%;isolation:isolate}
 .illustrated-ruler .ruler-base-art{position:absolute;left:0;top:calc(51% - 11.76cqw);width:42%;height:21cqw;object-fit:contain;z-index:2;filter:drop-shadow(0 3px 2px rgb(var(--amber-29-rgb) / .141))}
-.ruler-blade-window{position:absolute;left:12%;top:51%;width:calc(28% + var(--free)*52%);height:10%;min-height:5px;overflow:hidden;z-index:1;transform-origin:29% 50%}
+.ruler-blade-window{position:absolute;left:12%;top:51%;width:calc(28% + var(--free)*52%);height:10%;min-height:5px;overflow:hidden;z-index:1;transform-origin:30cqw 50%;will-change:transform}
 .ruler-blade-texture{position:absolute;right:0;top:-12cqw;width:84cqw;height:28cqw;background:url('/image/generated/concepts/ruler-blade.webp') center/100% 100% no-repeat}
 .ruler-measure{position:absolute;left:42%;top:79%;width:calc(var(--free)*52%);height:8px;border-bottom:2px solid var(--teal-51);border-left:2px solid var(--teal-51);border-right:2px solid var(--teal-51)}
 .ruler-edge{position:absolute;left:42%;top:43%;height:44%;border-left:1px dashed var(--teal-54b);opacity:.65}
@@ -21,6 +21,14 @@
 .ruler-swing .swing-fill{fill:var(--teal-51);fill-opacity:.1}
 .ruler-swing .swing-edge{fill:none;stroke:var(--teal-51);stroke-width:1.5;stroke-dasharray:5 5;vector-effect:non-scaling-stroke;opacity:.55}
 :is(.length-card,.mix-device) .ruler-swing{display:block}
+/* 2026-12-11: ruler-swing.js turns the blade about the desk edge after a pluck; the dashed fan shows how far it goes and fades with it. */
+.illustrated-ruler.is-swinging .ruler-swing{display:block}
+.ruler-bench .illustrated-ruler.is-swinging .ruler-swing{opacity:var(--swing-fade,1)}
+.illustrated-ruler.is-swinging .vibrating-part{animation:none!important}
+/* The part held on the desk stays still: a second copy of the blade shows only that part, and the swinging copy only the free part. */
+.ruler-blade-held{clip-path:inset(0 calc(100% - 30cqw) 0 0)}
+.illustrated-ruler.is-swinging .vibrating-part{clip-path:inset(0 0 0 29.4cqw)}
+.ruler-bench .illustrated-ruler.is-swinging .swing-fill{fill-opacity:.24}
 :is(.length-card,.mix-device) .illustrated-ruler .ruler-measure{top:calc(51% + 12cqw)}
 :is(.length-card,.mix-device) .illustrated-ruler .ruler-edge{top:calc(51% - 8cqw);height:21cqw}
 .illustrated-bench .illustrated-ruler{max-width:500px;height:134px;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:visible}

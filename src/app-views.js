@@ -8,9 +8,9 @@ import { settingsContent as copy } from './settings-content.js';
 import { concepts, emphasize, conceptTerms } from './concepts.js';
 import { coachFor } from './companion.js';
 import { evidenceMatches } from './progress.js';
-import { lockRules, lookTarget } from './choice-lock.js';
+import { lockRules, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
 import { recordChip } from './achievement-view.js';
-import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview } from './app.js';
+import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview } from './app.js';
 import { button, icon, esc, arr, voiceButton } from './app-markup.js';
 
 function portrait(who='bird'){return who==='bird'?'<img class="portrait pio" src="/image/generated/concepts/pio-fly.webp" alt="안경 쓴 파란 울림새 삐오" draggable="false">':`<div class="portrait ${who}" role="img" aria-label="${who==='girl'?'기록 파트너':'장비 파트너'}"></div>`;}
@@ -99,7 +99,9 @@ function lessonCue(i,w,saved){
  const coach=coachFor(state,i,hintLevels[i]||0,saved),l=lessons[i];
  if(saved)return {text:i%4===3?'네 활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
  // Locked after a wrong pick: the glow moves to the observation, the options wait (A8).
- if(choiceLocks.has(i))return {text:(l.challenge&&w.challenge?.message)||lockRules[i].say,target:lookTarget(lockRules[i])};
+ // 2026-12-11 (Q4 ㉡): the glow stays on the observations still to redo, and the line counts them (1/2).
+ if(choiceLocks.has(i)){const total=lockRedo[i]?.all?.length||lockRedo[i]?.distinct||1,left=lockLeft(i,lockSeen[i]);
+  return {text:(l.challenge&&w.challenge?.message)||lockRules[i].say+(total>1&&left<total?` (${total-left}/${total})`:''),target:redoTarget(i,lockSeen[i])||lookTarget(lockRules[i])};}
  if(coach.target==='[data-action="predict"]')return coach;
  if(l.challenge){
   const c=w.challenge||{};if(coach.target==='[data-action="challenge-clear"]')return coach;let target=coach.target;
@@ -157,7 +159,8 @@ function lessonPage(i){
     ${button(icon('hint'),'guide','aria-label="힌트 더 보기" title="힌트" aria-describedby="coach-hint"','icon-btn')}
     ${button(icon('book'),'activity-tools','aria-label="노트와 개념 영상" title="노트·영상"','icon-btn')}
    </div>
-   <div class="next-instruction">
+   <div class="next-instruction coach-bubble${feedback?.kind==='error'?' is-retry':''}">
+    <img class="coach-pio" src="/image/generated/concepts/pio-fly.webp" alt="" draggable="false">
     <p id="coach-hint" role="status">${esc(ps.state!=='idle'&&ps.message?ps.message:feedback?.text||cue.text)}</p>${voiceButton('lesson-done')}
    </div>
    <div class="activity-controls">
@@ -206,10 +209,10 @@ function resultPage(){
 // Locked options stay pressable (the press explains why) but look waiting; a picture card becomes the 'look again' control.
 function markChoiceLock(i){
  app.querySelectorAll('.is-locked').forEach(e=>{e.classList.remove('is-locked');if(!e.disabled)e.removeAttribute('aria-disabled');});
- app.querySelectorAll('[data-action="look"]').forEach(e=>{for(const k of ['data-action','role','tabindex','aria-label'])e.removeAttribute(k);});
+ app.querySelectorAll('[data-action="look"]').forEach(e=>{for(const k of ['data-action','role','tabindex','aria-label'])e.removeAttribute(k);e.classList.remove('is-looking');});
  const rule=lockRules[i];if(!rule||!choiceLocks.has(i))return;
  for(const a of rule.pick)app.querySelectorAll(`.experiment-board [data-action="${a}"]`).forEach(e=>{e.classList.add('is-locked');e.setAttribute('aria-disabled','true');});
- if(rule.look.includes('look'))app.querySelectorAll('.experiment-board .scene-question').forEach(e=>{e.dataset.action='look';e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label','그림 다시 보기');});
+ if(rule.look.includes('look'))app.querySelectorAll('.experiment-board .scene-question').forEach(e=>{e.dataset.action='look';e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label','그림 다시 보기');e.classList.toggle('is-looking',Boolean(lookHolds[i]));});
 }
 let fitFrame=0;
 function fitExperiment(){

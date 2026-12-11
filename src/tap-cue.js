@@ -1,0 +1,17 @@
+// 2026-12-11: after a few idle seconds a pointing hand shows where to press next (sooner when a press was just held back).
+// It points at the next control or at a whole group of options, never at one answer among them. One element, kept
+// outside the re-rendered page so the idle wait restarts on every update.
+let cue;
+export function placeTapCue(target, soon = false) {
+  if (typeof document === 'undefined') return;
+  cue?.remove();
+  const box = target?.isConnected ? target.getBoundingClientRect() : null;
+  if (!box?.width || !box.height) return;
+  cue ??= Object.assign(document.createElement('i'), { className: 'tap-cue', innerHTML: '<img src="/image/generated/ui/tap-hand.webp" alt="" draggable="false">' });
+  cue.setAttribute('aria-hidden', 'true');
+  const size = Math.round(Math.max(52, Math.min(72, innerWidth * .05))), below = box.bottom + size * .8 <= innerHeight;
+  cue.style.cssText = `--size:${size}px;left:${Math.round(Math.min(innerWidth - size, Math.max(0, box.left + box.width / 2 - size / 2)))}px;top:${Math.round(below ? box.bottom - size * .2 : box.top - size * .8)}px`;
+  cue.classList.toggle('from-above', !below);
+  cue.classList.toggle('soon', soon);
+  document.body.append(cue);
+}

@@ -2,6 +2,8 @@
 import { saveCertificatePng } from './certificate-png.js';
 import { openNpcScene } from './npc-scene.js';
 import { transferSound } from './samples.js';
+import { lookKey } from './choice-lock.js';
+import { swingRuler } from './ruler-swing.js';
 import { lessons, media, LESSON_COUNT, lengths, instruments, legacyIndex, legacyPitchTarget, transferCases, mediumMiss, diagnosisFields, solutions } from './data.js';
 import { canLesson, canRoute, freshState, evidenceCount, checkFinal, checkLesson, wrongStep, reasonFits, stageDone, recordEvidence } from './model.js';
 import { voiceCue, voiceLines } from './voice.js';
@@ -115,12 +117,12 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='continue')return completion(i);
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   // A held press comes before the reset so the miss hint and its hint step stay on screen.
-  if(heldByLock(i,a,e.auto)){updateView();return;}
+  if(heldByLock(i,a,e.auto,lookKey(a,b.dataset,work(i)))){updateView();return;}
   hintLevels[i]=0;
   set.feedback(null);
   if(a==='look'){finishInteraction(i);return;}
   if(a==='strike')strikeAndCapture(w,Number(b.dataset.value)||1);
-  if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
+  if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});swingRuler('.ruler-bench .illustrated-ruler');}
   if(a.startsWith('challenge-')){
    const solved=w.challenge?.proof?.length||0;runTrial(i,a.slice(10),b.dataset);
    // A tap that solves a round lets go of the button: its focus ring would sit on the same choice in the next round.
@@ -139,12 +141,12 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='sample-play'){const pair=state.evidence[legacyIndex(2)]?.observation;if(!pair)return;const pairKey=`${pair.a},${pair.b}`;if(w.pairKey!==pairKey){w.heardA=false;w.heardB=false;}w.pairKey=pairKey;w[b.dataset.slot==='a'?'heardA':'heardB']=true;sound.play({kind:'drum',frequency:150,level:pair[b.dataset.slot]/3,duration:1});}
   if(a==='length'){const length=Number(b.dataset.length);w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a==='target'){w.targetHeard=true;sound.sequence(legacyPitchTarget.map(value=>({frequency:lengths.find(l=>l.value===value).frequency,level:.5})));}
-  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});if(!w.targetHeard)set.feedback({kind:'hint',text:'먼저 목표 신호를 들어 봐.'});else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){noteHelp(state,i,1);set.feedback({kind:'hint',text:result.message});}}}
+  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});swingRuler(`.length-card[data-length="${length}"] .illustrated-ruler`,.8);if(!w.targetHeard)set.feedback({kind:'hint',text:'먼저 목표 신호를 들어 봐.'});else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){noteHelp(state,i,1);set.feedback({kind:'hint',text:result.message});}}}
   if(a==='pattern-reset'){w.pattern=[];sound.stop();}
   if(a==='medium'){const m=media.find(m=>m.id===b.dataset.medium);w.media=[...new Set([...arr(w.media),m.id])];sound.play({...transferSound(m.id,.5),duration:1.2});}
   if(a==='case'){w.currentCase=Number(b.dataset.case);w.caseChoice=null;sound.stop();}
   if(a==='case-choice')w.caseChoice=b.dataset.medium;
-  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));set.feedback({kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`});delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;set.inputLockedUntil(Date.now()+500);}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;missed(i,tries.miss,a);tries.tried=[...new Set([...tries.tried,w.caseChoice])];set.feedback({kind:'error',text:[mediumMiss[w.caseChoice]||'소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.'][Math.min(3,tries.miss)-1]});}}
+  if(a==='case-choice'){const k=w.currentCase||0;if(w.caseChoice===transferCases[k].answer){w.verified={...w.verified,[k]:w.caseChoice};sound.play(transferCases[k].sound?{kind:transferCases[k].sound,level:.4,duration:1.5}:transferSound(w.caseChoice));set.feedback({kind:'success',text:`맞아! ${media.find(m=>m.id===w.caseChoice).label}${w.caseChoice==='water'?'을':'를'} 통해 전달됐어. ${transferCases[k].why}`});delete caseTries[`${i}:${k}`];const next=transferCases.findIndex((_,n)=>!w.verified[n]);if(next>=0){w.currentCase=next;w.caseChoice=null;set.inputLockedUntil(Date.now()+500);}}else{if(w.caseChoice)void sound.effect('retry',{polite:true});const tries=caseTry(i,k);tries.miss++;missed(i,tries.miss,a);tries.tried=[...new Set([...tries.tried,w.caseChoice])];set.feedback({kind:'error',text:[mediumMiss[w.caseChoice]||'소리를 내는 물체와 듣는 곳 사이를 다시 살펴봐. 다른 물질을 눌러 다시 확인해 봐.','그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?','골라 본 것에는 표시를 해 뒀어. 소리가 지나간 길을 그림에서 따라가 봐.'][Math.min(3,tries.miss)-1]});}}
   if(a==='noise-scene'){w.heard=true;sound.sequence([0,1,2].map(()=>({kind:'drum',frequency:150,level:.85})));}
   if(a==='diagnostic'){w[b.dataset.field]=b.dataset.value;if(diagnosisFields.find(f=>f.key===b.dataset.field)?.answer!==b.dataset.value)missed(i,1,a);}
   if(a==='solution'){const id=b.dataset.solution;w.solutions=arr(w.solutions).includes(id)?w.solutions.filter(x=>x!==id):[...arr(w.solutions),id];set.feedback({kind:'hint',text:w.solutions.includes(id)?`「${solutions.find(s=>s.id===id).label}」 도구를 썼어. ‘적용 후 듣기’를 눌러 달라진 점을 들어 봐.`:w.solutions.length?'도구 하나를 뺐어. ‘적용 후 듣기’를 눌러 다시 들어 봐.':'도구를 모두 뺐어. 쓸 도구를 골라 봐.'});w.after=false;sound.stop();void sound.effect('drop');}

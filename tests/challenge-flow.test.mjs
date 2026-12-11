@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runChallenge, challengeView, checkChallenge, cleanChallenge } from '../src/challenges.js';
+import { runChallenge, challengeView, checkChallenge, cleanChallenge, challengeMisses } from '../src/challenges.js';
 
 function trial(id,initial={}){
   const w=initial,events=[];
@@ -51,15 +51,16 @@ test('melody slots accept a dragged ruler, clear on tap and check when every slo
   drop(12,1);assert.equal(count(t),1,'the filled slots match the target melody');
 });
 
-test('signal and mixer controls prepare silently and the performance submits once',()=>{
+test('the signal control prepares silently, mixer sliders are heard but not judged, and the performance submits once',()=>{
   const signal=trial('signal');signal.act('force',1);
   assert.deepEqual(signal.events,[]);assert.equal(count(signal),0);
   signal.act('strike');assert.equal(count(signal),1);assert.equal(signal.events.length,1);
   signal.act('strike',2);assert.equal(count(signal),1,'wrong strength is not awarded');
   signal.act('strike',3);assert.equal(count(signal),2,'drag strength also submits');
+  // 2026-12-11: a slider move is heard at once (free listening); only the performance is judged.
   const mix=trial('mix');mix.act('length',6);mix.act('force',1);
-  assert.deepEqual(mix.events,[]);assert.equal(count(mix),0);
-  mix.act('check');assert.equal(count(mix),1);assert.equal(mix.events.length,1);
+  assert.deepEqual(mix.events.map(e=>e[0]),['play','play']);assert.equal(count(mix),0);assert.equal(challengeMisses(mix.w.challenge),0);
+  mix.act('check');assert.equal(count(mix),1);assert.equal(mix.events.length,3);
 });
 
 test('listening selects the sound parcel and the last placement checks the order',()=>{

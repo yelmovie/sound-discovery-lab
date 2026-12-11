@@ -3,18 +3,18 @@
 // passes. Nothing here is saved or counted as a miss, nothing blocks for good, and no line names the answer.
 // Keys are lesson indexes. Activities that build the answer (rhythm, sort, melody, mix, festival, signal swipe) are not here.
 export const lockRules = {
-  0: { pick: ['choice'], look: ['instrument'], say: '물체를 다시 울려 보고 골라 봐.' },
-  1: { pick: ['choice'], look: ['fork-start'], say: '소리굽쇠를 다시 울려 보고 골라 봐.' },
+  0: { pick: ['choice'], look: ['instrument'], say: '물체 두 개를 다시 울려 보고 골라 봐.' },
+  1: { pick: ['choice'], look: ['fork-start', 'fork-stop'], say: '소리굽쇠를 다시 울리고 잡아 본 뒤 골라 봐.' },
   2: { pick: ['challenge-select'], look: ['challenge-listen'], say: '다시 울려 보고 골라 봐.' },
-  5: { pick: ['choice'], look: ['sample-play'], say: 'A와 B를 다시 듣고 골라 봐.' },
-  8: { pick: ['choice'], look: ['pluck', 'ruler-length'], say: '자를 다시 튕겨 듣고 골라 봐.' },
-  12: { pick: ['choice'], look: ['medium'], say: '실험을 다시 듣고 골라 봐.' },
-  13: { pick: ['case-choice'], look: ['look'], say: '그림을 다시 보고 골라 봐.' },
-  14: { pick: ['challenge-zone'], look: ['look'], say: '그림을 다시 보고 골라 봐.' },
-  15: { pick: ['challenge-zone'], look: ['look'], say: '이야기를 다시 보고 골라 봐.' },
+  5: { pick: ['choice'], look: ['sample-play'], say: 'A와 B를 둘 다 다시 듣고 골라 봐.' },
+  8: { pick: ['choice'], look: ['pluck', 'ruler-length'], say: '길이를 바꿔 두 소리를 다시 듣고 골라 봐.' },
+  12: { pick: ['choice'], look: ['medium'], say: '물과 고체 실험을 다시 듣고 골라 봐.' },
+  13: { pick: ['case-choice'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },
+  14: { pick: ['challenge-zone'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },
+  15: { pick: ['challenge-zone'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },
   16: { pick: ['diagnostic'], look: ['noise-scene'], say: '현장 소리를 다시 듣고 골라 봐.' },
-  17: { pick: ['reason', 'choice'], look: ['noise-before', 'noise-after'], say: '적용 전과 후를 다시 듣고 골라 봐.' },
-  18: { pick: ['challenge-solution'], look: ['look'], say: '그림을 다시 보고 골라 봐.' }
+  17: { pick: ['reason', 'choice'], look: ['noise-before', 'noise-after'], say: '적용 전과 후를 둘 다 다시 듣고 골라 봐.' },
+  18: { pick: ['challenge-solution'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' }
 };
 
 /** Where the glow goes while locked. 'look' is the picture card (.scene-question) of a picture-only question. */
@@ -28,4 +28,39 @@ export function lockGate(locked, index, action, missed = false) {
   if (!rule.pick.includes(action)) return 'pass';
   if (locked) return 'block';
   return missed ? 'lock' : 'pass';
+}
+
+// 2026-12-11 (Q4 ㉡): one press of any observation no longer opens the options. The lock opens when the observation the
+// hint points at is done again: every key in `all`, or `distinct` different ones. Activities not listed open on one look.
+// Nothing is saved or counted, and the picture cards ('look') stay open-able forever, so nobody is stuck.
+/** How long the redone observation is listened to or looked at before the options open. */
+export const LOOK_AGAIN_MS = 1300;
+export const lockRedo = {
+  0: { distinct: 2 },
+  1: { all: ['fork-start', 'fork-stop'] },
+  5: { all: ['sample-play:a', 'sample-play:b'] },
+  8: { distinct: 2 },
+  12: { all: ['medium:water', 'medium:solid'] },
+  17: { all: ['noise-before', 'noise-after'] }
+};
+/** What one observation press counts as: the object, the recording, the material or the ruler length it was made with. */
+export const lookKey = (action, data = {}, w = {}) => action === 'instrument' ? `instrument:${data.tool}`
+  : action === 'sample-play' ? `sample-play:${data.slot}` : action === 'medium' ? `medium:${data.medium}`
+  : action === 'pluck' ? `length:${w.length || 18}` : action === 'ruler-length' ? `length:${data.length}` : action;
+/** Observations still to redo before the options open (0 = open). */
+export function lockLeft(index, seen = new Set()) {
+  const redo = lockRedo[index];
+  if (!redo) return seen.size ? 0 : 1;
+  return redo.all ? redo.all.filter(key => !seen.has(key)).length : Math.max(0, redo.distinct - seen.size);
+}
+const keySelector = key => { const [action, value] = key.split(':'); return value === undefined ? `[data-action="${action}"]` : `[data-action="${action}"][data-${action === 'sample-play' ? 'slot' : action}="${value}"]`; };
+/** Where the glow goes next while locked: the observations not redone yet. */
+export function redoTarget(index, seen = new Set()) {
+  const rule = lockRules[index], redo = lockRedo[index];
+  if (!rule) return '';
+  if (index === 1) return '#fork-control'; // one button: ring, then hold
+  if (redo?.all) return redo.all.filter(key => !seen.has(key)).map(keySelector).join(', ') || lookTarget(rule);
+  if (index === 0) return ['rubber', 'ruler', 'drum', 'fork'].filter(tool => !seen.has(`instrument:${tool}`)).map(tool => `[data-action="instrument"][data-tool="${tool}"]`).join(', ');
+  if (index === 8) return '#ruler-length';
+  return lookTarget(rule);
 }

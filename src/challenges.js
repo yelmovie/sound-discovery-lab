@@ -92,9 +92,10 @@ export function challengeView(id,w,h) {
   const {button:b,icon,toolGraphic,prop,wave}=h;
   const round=c.proof?.length||0,x=transient.get(w.challenge)||{};
   const control=(text,action,attrs='',cls='btn secondary')=>b(text,`challenge-${action}`,`data-round="${round}" ${attrs}`,cls);
-  // After the third miss the options already tried are dimmed and cannot be pressed (half worked out together).
+  // 2026-12-11 (Q4 ㉡): after the third miss the options already tried only carry a small mark. They are not dimmed or
+  // disabled any more, so going through the options in turn is no shortcut; the mark is the learner's own record.
   const ruled=value=>x.miss>=3&&(x.tried||[]).includes(String(value));
-  const out=value=>ruled(value)?'disabled aria-disabled="true"':'',dim=value=>ruled(value)?'ruled-out':'';
+  const out=()=>'',dim=value=>ruled(value)?'tried-before':'';
   const choose=(text,value,selected)=>control(text,'select',`data-value="${value}" aria-pressed="${selected===value}" ${out(value)}`,`choice ${selected===value?'selected':''} ${dim(value)}`);
   const check=alt=>`<img class="right-mark" src="/image/generated/map-nodes/badge-check.webp" alt="${alt}" draggable="false">`;
   const scene=missionScene(id,c,challengeRoundCount(id));
@@ -231,7 +232,7 @@ export function runChallenge(id,w,action,data={},sound) {
     tried(n);
     return wrong(n===p.also?p.alsoHint:'‘다시 울리기’를 눌러. 직접 튕기거나 두드린 곳이 어디인지, 어디가 먼저 움직이는지 비교해 봐.',
      '소리가 나는 동안 번호가 붙은 세 곳을 비교해 봐. 가만히 있는 곳과 흔들리는 곳이 달라.',
-     '지금까지 고른 곳은 흐리게 해 뒀어. 남은 곳을 ‘다시 울리기’로 확인하고 골라 봐.');
+     '골라 본 곳에는 표시를 해 뒀어. ‘다시 울리기’를 누르고 번호가 붙은 곳을 하나씩 봐.');
   }
   if(id==='rhythm'){
     if(!['ring','rest'].includes(action))return;
@@ -257,7 +258,7 @@ export function runChallenge(id,w,action,data={},sound) {
     // The friend's reaction tells what happened; it does not tell which strength to use.
     x.reaction=c.force<t.target?'quiet':'loud';tried(c.force);
     const seen=x.reaction==='quiet'?`${t.name}${subject(t.name)} 잘 못 들었대. 소리가 너무 작았나 봐.`:`${t.name}${subject(t.name)} 깜짝 놀랐어. 소리가 너무 컸나 봐.`;
-    return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 이미 쳐 본 세기는 흐리게 해 뒀어. 남은 세기로 쳐 봐.`);
+    return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?`);
   }
   if(id==='sort'){
     if(['parcel','select'].includes(action)){
@@ -313,8 +314,9 @@ export function runChallenge(id,w,action,data={},sound) {
       c.message=v==='pitch'?'세기는 그대로 두고 긴 자, 짧은 자를 차례로 들었어. 무엇이 달라졌어?':'길이는 그대로 두고 약하게, 세게 차례로 들었어. 무엇이 달라졌어?';return;
     }
     delete c.compare;
-    if(action==='length'){if([6,12,18].includes(n))c.length=n;return;}
-    if(action==='force'){if([1,2,3].includes(n))c.force=n;return;}
+    // 2026-12-11: a slider move is heard at once, so the two sliders can be told apart by ear before the judged play.
+    if(action==='length'){if([6,12,18].includes(n)){c.length=n;tone(n,c.force||1);}return;}
+    if(action==='force'){if([1,2,3].includes(n)){c.force=n;tone(c.length||18,n);}return;}
     if(action!=='check')return;
     tone(c.length||18,c.force||1);
     const pitchOff=(c.length||18)!==mixes[k].length,forceOff=(c.force||1)!==mixes[k].force;
@@ -328,7 +330,7 @@ export function runChallenge(id,w,action,data={},sound) {
     c.zone=v;const scene=id==='sensor'?sensorScenes[k]:situations[k],expected=id==='sensor'?scene.id:scene.answer;
     if(v!==expected){tried(v);return wrong(mediumMiss[v],
      '그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?',
-     '지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.');}
+     '골라 본 것에는 표시를 해 뒀어. 소리가 지나간 길을 그림에서 따라가 봐.');}
     sound.play(scene.sound?{kind:scene.sound,level:.4,duration:1.5}:transferSound(expected));
     return finish(`${media.find(m=>m.id===expected).label}로 도착했어! ${scene.why}`);
   }
@@ -341,7 +343,7 @@ export function runChallenge(id,w,action,data={},sound) {
     // A tool that does not fit is not applied: only the 'before' sound plays and the reason is told.
     if(v!==cases[k].answer){
      c.after=false;tried(v);sound.sequence([loud,loud]);const why=cases[k].no[v];
-     return wrong(`${why} 다른 도구를 골라 봐.`,`${why} 그림에서 소리를 내는 것이 무엇인지, 무엇을 바꿀 수 있는지 살펴봐.`,`${why} 지금까지 고른 도구는 흐리게 해 뒀어. 남은 도구 가운데에서 골라 봐.`);
+     return wrong(`${why} 다른 도구를 골라 봐.`,`${why} 그림에서 소리를 내는 것이 무엇인지, 무엇을 바꿀 수 있는지 살펴봐.`,`${why} 골라 본 도구에는 표시를 해 뒀어. 그림에서 바꿀 수 있는 것을 찾아봐.`);
     }
     c.after=true;c.afterKey=v;const after={...loud,level:v==='time'?0:.2};
     sound.sequence([loud,loud,after,after]);

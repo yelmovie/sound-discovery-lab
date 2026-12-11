@@ -22,12 +22,15 @@ test('a wrong answer walks through three different steps and never names the ans
   for(const zone of ['water','solid','water']){t.act('zone',zone);seen.push(t.w.challenge.message);assert.equal(count(t),0);}
   assert.equal(new Set(seen).size,3,'three steps');
   for(const line of seen)assert.ok(!line.includes(answer),line);
-  // Third miss: what was already tried is dimmed and cannot be pressed; the answer stays open.
+  // Third miss (2026-12-11, Q4 ㉡): what was already tried only carries a mark. Nothing is dimmed or disabled, so
+  // pressing the options in turn is no shortcut.
   const html=t.view();
-  assert.match(html,/data-value="water"[^>]*disabled/);assert.match(html,/data-value="solid"[^>]*disabled/);
-  assert.doesNotMatch(html,/data-value="air"[^>]*disabled/);
+  assert.doesNotMatch(html,/data-value="(water|solid|air)"[^>]*disabled/);
+  assert.match(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="water"/);assert.match(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="solid"/);
+  assert.doesNotMatch(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="air"/);assert.doesNotMatch(html,/ruled-out/);
+  assert.doesNotMatch(seen.join(' '),/흐리게/);
   t.act('zone','air');assert.equal(count(t),1);assert.ok(t.w.challenge.message.includes(sensorScenes[0].why),'the success line recalls the evidence');
-  assert.doesNotMatch(t.view(),/disabled/,'a new round starts clean');
+  assert.doesNotMatch(t.view(),/disabled|tried-before/,'a new round starts clean');
 });
 
 test('round feedback is kept beside the saved object, not in it',()=>{

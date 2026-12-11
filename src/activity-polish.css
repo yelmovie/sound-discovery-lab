@@ -2,7 +2,9 @@
    Every visible object here is a picture; this sheet never draws one. */
 
 /* Options ruled out after the third miss, and the picture check on what is already right. */
-.lesson-page .ruled-out{opacity:.5;filter:grayscale(.7);cursor:not-allowed;box-shadow:none}
+/* 2026-12-11 (Q4 ㉡): an option tried before only carries a small dot (the learner's own record). It stays pressable. */
+.lesson-page .tried-before{position:relative}
+.lesson-page .tried-before::before{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--orange-55);pointer-events:none}
 /* 2026-12-05: options waiting for one more observation after a wrong pick (choice-lock.js); the picture card is the look-again control. */
 .lesson-page .is-locked{opacity:.6;filter:grayscale(.5);cursor:not-allowed}
 .lesson-page .scene-question[data-action="look"]{cursor:pointer}
@@ -165,3 +167,30 @@
 @keyframes cue-breathe{50%{box-shadow:inset 0 0 0 5px rgb(var(--amber-88-rgb) / .376),0 0 0 7px rgb(var(--amber-88-rgb) / .45)}}
 @keyframes cue-group{50%{outline-offset:5px}}
 @keyframes lock-nudge{0%,100%{translate:0 0}20%{translate:-5px 0}40%{translate:5px 0}60%{translate:-3px 0}80%{translate:3px 0}}
+
+/* 2026-12-11: the next step is said by 삐오 in a speech bubble (a face, bigger words) that pops when the line changes,
+   and after a few idle seconds a pointing hand shows where to press (tap-cue.js). */
+.lesson-page .activity-footer .next-instruction.coach-bubble{gap:8px;min-height:56px;padding:6px 16px 6px 8px;border:2px solid var(--amber-86c);border-radius:28px 28px 28px 8px;background:var(--scene-paper);box-shadow:var(--scene-shadow)}
+.lesson-page .next-instruction.coach-bubble.is-retry{border-color:var(--orange-55)}
+.lesson-saved .next-instruction.coach-bubble{border-color:var(--green-80)}
+.coach-pio{flex:none;width:54px;height:54px;margin:-14px 0 -6px -2px;object-fit:contain;filter:drop-shadow(0 2px 2px rgb(var(--ink-18-rgb) / .2))}
+.coach-bubble #coach-hint{font-weight:700}
+@media (min-width:981px){.coach-bubble #coach-hint{font-size:clamp(20px,1.65vw,24px)}}
+@media (max-width:600px),(max-height:480px){.coach-pio{width:40px;height:40px;margin:-6px 0 -2px -2px}.lesson-page .activity-footer .next-instruction.coach-bubble{min-height:44px;padding:4px 10px 4px 6px}}
+/* The hand comes, taps a few times and steps back, so it never sits on top of the words for long. */
+.tap-cue{position:fixed;z-index:30;width:var(--size);height:var(--size);pointer-events:none;opacity:0;animation:tap-cue-in 6.5s 3.2s infinite}
+.tap-cue.soon{animation-delay:.5s}
+.tap-cue>img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px rgb(var(--ink-18-rgb) / .3))}
+.tap-cue.from-above>img{rotate:180deg}
+body:has(dialog[open]) .tap-cue{display:none}
+@keyframes tap-cue-in{0%,62%,100%{opacity:0}6%,54%{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ .coach-bubble.is-fresh{animation:coach-pop .45s cubic-bezier(.3,1.4,.5,1)}
+ .coach-bubble.is-fresh .coach-pio{animation:coach-hop .6s ease-out}
+ .tap-cue>img{animation:tap-cue-bob 1s ease-in-out infinite}
+ .tap-cue.from-above>img{animation-name:tap-cue-bob-down}
+}
+@keyframes coach-pop{0%{scale:.9}60%{scale:1.05}}
+@keyframes coach-hop{30%{translate:0 -9px;rotate:-8deg}60%{translate:0 0;rotate:5deg}}
+@keyframes tap-cue-bob{50%{translate:0 9px}}
+@keyframes tap-cue-bob-down{50%{translate:0 -9px}}

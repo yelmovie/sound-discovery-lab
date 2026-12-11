@@ -255,3 +255,6 @@
 .lesson-saved .challenge-recap .challenge-summary{display:none}
 /* 2026-12-11: 질문 앞 내 예측 꼬리표(“와 비교해 봐” 문장 대신) */
 .answer-question .my-guess{display:inline-block;margin-right:4px;padding:1px 8px;border-radius:999px;background:var(--sage-94);color:var(--ink-30d);font-weight:600;vertical-align:.06em}
+/* 2026-12-11: the three cards are named as the goal, so it is clear what the presses are filling in. */
+.challenge-shell .signal-score{position:relative;margin-top:10px}
+.challenge-shell .signal-score::before{content:"목표 신호";position:absolute;z-index:1;top:-13px;left:8px;padding:1px 10px;border-radius:999px;background:var(--amber-86c);color:var(--amber-21);font-size:18px;font-weight:800;line-height:1.3}

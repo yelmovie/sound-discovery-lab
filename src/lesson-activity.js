@@ -107,7 +107,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
     ${art(['case-door','case-underwater','case-table'][k],t.title,'scene-art')}
    </figure><div class="scene-copy"><p>${t.text}</p></div></div>
    <div class="medium-choices" role="group" aria-label="소리가 지나온 물질">
-    ${media.map(m=>{const tries=caseTry(k),ruled=tries.miss>=3&&tries.tried.includes(m.id);return button(`${icon(m.id)} ${m.label}`,'case-choice',`data-medium="${m.id}" aria-pressed="${w.caseChoice===m.id}" ${ruled?'disabled aria-disabled="true"':''}`,`choice ${w.caseChoice===m.id?'selected':''} ${ruled?'ruled-out':''}`);}).join('')}
+    ${media.map(m=>{const tries=caseTry(k),ruled=tries.miss>=3&&tries.tried.includes(m.id);return button(`${icon(m.id)} ${m.label}`,'case-choice',`data-medium="${m.id}" aria-pressed="${w.caseChoice===m.id}" `,`choice ${w.caseChoice===m.id?'selected':''} ${ruled?'tried-before':''}`);}).join('')}
    </div>`;
   }
   if(i===8)return `<div class="noise-story illustrated-noise" data-tap="[data-action='noise-scene']">

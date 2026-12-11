@@ -8,7 +8,9 @@ import { createVoice, voiceFor, voiceCue } from './voice.js';
 import { conceptTerms, emphasize } from './concepts.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
 import { noteHelp, closeRun, openRun } from './achievement.js';
-import { lockRules, lockGate } from './choice-lock.js';
+import { lockRules, lockGate, lockLeft, LOOK_AGAIN_MS } from './choice-lock.js';
+import { swingRuler } from './ruler-swing.js';
+import { placeTapCue } from './tap-cue.js';
 import { button, icon, icons, esc, arr } from './app-markup.js';
 import { topic, mapViewLabel, playerLabel, lessonCue, header, home, mapPage, finalPage, resultPage, lessonPage, adminDock, adminTargets, markChoiceLock, fitExperiment } from './app-views.js';
 import { residentDialogue } from './app-dialogs.js';
@@ -33,9 +35,18 @@ const misses={},caseTries={};
 const caseTry=(i,k)=>caseTries[`${i}:${k}`]??={miss:0,tried:[]};
 // Activities whose options wait for one more observation after a wrong pick (choice-lock.js). Never saved.
 const choiceLocks=new Set();
-function missed(i,level,action){noteHelp(state,i,level);if(lockGate(choiceLocks.has(i),i,action,true)==='lock')choiceLocks.add(i);}
+// 2026-12-11 (Q4 ㉡): the observations redone since the wrong pick, and picture cards being looked at again. Never saved.
+const lockSeen={},lookHolds={};
+function missed(i,level,action){noteHelp(state,i,level);if(lockGate(choiceLocks.has(i),i,action,true)==='lock'){choiceLocks.add(i);lockSeen[i]=new Set();}}
+function openLock(i){choiceLocks.delete(i);delete lockSeen[i];clearTimeout(lookHolds[i]);delete lookHolds[i];}
 // True when the press is held back by the lock. An observation opens it; the autoplay demo never waits on it.
-function heldByLock(i,action,auto=false){const gate=lockGate(choiceLocks.has(i),i,action);if(gate==='open'||auto&&gate==='block')choiceLocks.delete(i);if(gate!=='block'||auto)return false;lockNudge=true;if(feedback?.kind!=='error')feedback={kind:'hint',text:lockRules[i].say};return true;}
+function heldByLock(i,action,auto=false,key=action){const gate=lockGate(choiceLocks.has(i),i,action);
+ if(auto&&gate!=='pass')openLock(i);
+ // The lock opens when the hinted observation is done again (choice-lock.js lockRedo).
+ else if(gate==='open'&&choiceLocks.has(i)){const seen=lockSeen[i]??=new Set();seen.add(key);
+  // The options light up a moment after the last observation: time to listen or look before choosing.
+  if(!lockLeft(i,seen))lookHolds[i]??=setTimeout(()=>{openLock(i);if(route===`lesson/${i}`)updateView();},LOOK_AGAIN_MS);}
+ if(gate!=='block'||auto)return false;lockNudge=true;if(feedback?.kind!=='error')feedback={kind:'hint',text:lockRules[i].say};return true;}
 // A held press keeps the miss hint on screen (it says what to look for) and nudges the look-again control instead.
 let lockNudge=false;
 const sound=new SoundEngine();configureSound();
@@ -143,6 +154,9 @@ function runTrial(i,action,data){
  runChallenge(id,w,action,data,sound);
  // A miss gets the soft retry cue; it stays out of the way while an experiment sound is being compared.
  if((challengeMisses?.(w.challenge)||0)>missesBefore){missed(i,challengeMisses(w.challenge),'challenge-'+action);void sound.effect('retry',{polite:true});}
+ // 2026-12-11: the ruler that was just plucked swings at its own length; a harder pluck swings wider.
+ if(id==='melody'&&action==='note')swingRuler(`.length-card[data-value="${data.value}"] .illustrated-ruler`,.8);
+ if(id==='mix'&&['check','length','force'].includes(action))swingRuler('.mix-device .illustrated-ruler',(w.challenge?.force||1)/3);
  if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(1100);
  if(id==='signal'&&action==='strike')playVisualFor(900,strikeForce);
  if(id==='sort'&&['parcel','select'].includes(action))playVisualFor(900);
@@ -208,23 +222,28 @@ function releaseExperimentPointer(){
  clearTimeout(pointerReleaseTimer);experimentPointer=null;syncExperimentPlayer();
 }
 function syncLessonCue(){
- if(!route.startsWith('lesson/'))return;
+ if(!route.startsWith('lesson/')){placeTapCue(null);return;}
  const i=Number(route.split('/')[1]),ps=(experimentPlayer?.status()||idlePlayer),cue=lessonCue(i,work(i),evidenceMatches(state,i));
  const text=app.querySelector('#coach-hint');if(text)text.textContent=ps.state!=='idle'&&ps.message?ps.message:feedback?.text||cue.text;
  const said=voiceFor(text?.textContent),replay=app.querySelector('.next-instruction .voice-replay');if(replay){replay.hidden=!said;if(said)replay.dataset.voice=said;}
- if(voiceSeen.route!==route)voiceSeen={route,text:text?.textContent||''};else if(text&&text.textContent!==voiceSeen.text){voiceSeen.text=text.textContent;if(said)voice.say(voiceCue(said,Boolean(app.querySelector('.challenge-complete'))),said==='retry'?150:1300);}
+ // 2026-12-11: 삐오's bubble pops when its line changes, so a new hint is noticed without reading the corner.
+ const bubble=text?.closest('.next-instruction');
+ if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||''};bubble?.classList.add('is-fresh');}else if(text&&text.textContent!==voiceSeen.text){voiceSeen.text=text.textContent;bubble?.classList.add('is-fresh');if(said)voice.say(voiceCue(said,Boolean(app.querySelector('.challenge-complete'))),said==='retry'?150:1300);}
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
  markChoiceLock(i);
  const selector=ps.state!=='idle'&&ps.nextSelector?ps.nextSelector:cue.target;
- if(!selector)return;
+ if(!selector){placeTapCue(null);return;}
  const targets=[...app.querySelectorAll(selector)].filter(e=>!e.disabled);
+ let pointed=targets[0];
  if(targets.length>1){
   let group=targets[0].closest('fieldset,.instruments,.medium-grid,.sample-pair,.challenge-tools,.medium-choices,.sort-slots,.sort-cards,.sensor-zones,.context-cards,.length-options,.solution-grid');
   if(group&&!targets.every(e=>group.contains(e)))group=null;
   if(!group){group=targets[0].parentElement;while(group&&!targets.every(e=>group.contains(e)))group=group.parentElement;}
-  group?.classList.add('next-choice-group');
+  group?.classList.add('next-choice-group');pointed=group;
  }
  else targets[0]?.classList.add('next-target');
+ // The hand waits out the idle seconds; it stays away while the demo plays itself or a window is open.
+ placeTapCue(ps.state==='idle'&&!modalRoot.querySelector('dialog')?pointed:null,lockNudge||choiceLocks.has(i));
  if(lockNudge){lockNudge=false;for(const e of targets){e.classList.remove('lock-nudge');void e.offsetWidth;e.classList.add('lock-nudge');}}
 }
 async function performExperimentStep(step,meta){
@@ -370,9 +389,9 @@ app.addEventListener('input',e=>{if(e.target.id==='ruler-length'){const n=Number
 app.addEventListener('change',e=>{
  if(e.target.id!=='ruler-length'||!route.startsWith('lesson/'))return;
  const i=Number(route.split('/')[1]),w=work(i),length=Number(e.target.value);
- heldByLock(i,'ruler-length');
+ heldByLock(i,'ruler-length',false,`length:${length}`);
  w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];
- voice.stop();sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});finishInteraction(i);
+ voice.stop();sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});finishInteraction(i);swingRuler('.ruler-bench .illustrated-ruler');
  app.querySelector('#ruler-length')?.focus({preventScroll:true});
 });
 
@@ -421,4 +440,4 @@ window.addEventListener('resize',()=>{syncExperimentPlayer();fitExperiment();});
 window.visualViewport?.addEventListener('resize',fitExperiment);
 document.fonts.ready.then(fitExperiment);
 // Shared with the modules split out of this file (2026-12-05): app-markup, app-views, app-dialogs, app-actions.
-export { set, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, cancelAdvance, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
+export { set, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, cancelAdvance, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };

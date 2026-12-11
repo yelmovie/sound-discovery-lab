@@ -70,7 +70,18 @@ async function record(label,{shot=false,allowIssues=false}={}){
 async function click(selector,label=selector){
  lastAction=label;const before=await saved();
  // Since 12-05 a wrong pick locks the options until the activity is observed again (choice-lock.js): observe first, as a child would.
- if(await page.locator(selector).first().evaluate(e=>e.classList.contains('is-locked')).catch(()=>false)){const i=Number((await domRoute()).split('/')[1]);await page.locator(lookTarget(lockRules[i])).first().click();await page.waitForTimeout(400);}
+ // 2026-12-11 (Q4 ㉡): the hinted observation has to be redone (two objects, both recordings, another length, a look at the picture).
+ if(await page.locator(selector).first().evaluate(e=>e.classList.contains('is-locked')).catch(()=>false)){
+  const i=Number((await domRoute()).split('/')[1]),looks=lookTarget(lockRules[i]);
+  for(let n=0;n<8&&await page.locator('.experiment-board .is-locked').count();n++){
+   const slider=page.locator('#ruler-length');
+   if(looks.includes('#ruler-length')&&await slider.count())await slider.evaluate((e,n)=>{e.value=[6,18,12][n%3];e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},n);
+   else{const controls=page.locator(looks),count=await controls.count();assert.ok(count,'a locked activity shows its look-again control');await controls.nth(n%count).click();}
+   await page.waitForTimeout(450);
+  }
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.experiment-board .is-locked').count(),0,'redoing the observation opens the options');
+ }
  await page.locator(selector).click();await page.waitForTimeout(90);
  events.push({type:'click',label,route:await domRoute(),beforeEvidence:Object.keys(before?.evidence||{}).length});
 }
