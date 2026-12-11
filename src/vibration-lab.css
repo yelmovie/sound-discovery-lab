@@ -43,6 +43,21 @@
 .part-stage{position:relative;width:min(100cqw,150cqh);aspect-ratio:3/2}
 .part-stage>.part-art{width:100%;height:100%;object-fit:contain}
 .part-illustration.is-ringing .part-stage{filter:drop-shadow(0 4px 12px rgb(var(--teal-47-rgb) / .549))}
+/* 2026-12-11: the plucked or struck part trembles (partVibration in challenges.js). */
+.part-vibration{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.part-trace,.part-impact{fill:none;stroke:var(--teal-46b);stroke-width:5;stroke-linecap:round}
+.part-string{fill:none;stroke:var(--paper);stroke-width:1.8}
+.part-lens{fill:rgb(var(--white-rgb) / .6)}
+.part-ring{fill:none;stroke:var(--paper);stroke-width:3;opacity:0}
+@media(prefers-reduced-motion:reduce){.part-vibration .part-motion{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ .part-trace,.part-lens{animation:part-fade 1.1s linear both}
+ .part-ring{transform-box:fill-box;transform-origin:center;animation:part-ring .6s .22s ease-out both}
+ .part-ring+.part-ring{animation-delay:.45s}
+}
+@keyframes part-fade{0%{opacity:.95}55%{opacity:.6}100%{opacity:0}}
+/* The body takes up the strings' vibration a moment later. */
+@keyframes part-ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
 .part-marker{
  position:absolute;translate:-50% -50%;display:grid;place-items:center;width:32px;height:32px;
  border:2px solid var(--white);border-radius:50%;background:var(--ink-34);color:var(--white);

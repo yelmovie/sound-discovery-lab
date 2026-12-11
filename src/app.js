@@ -143,7 +143,7 @@ function runTrial(i,action,data){
  runChallenge(id,w,action,data,sound);
  // A miss gets the soft retry cue; it stays out of the way while an experiment sound is being compared.
  if((challengeMisses?.(w.challenge)||0)>missesBefore){missed(i,challengeMisses(w.challenge),'challenge-'+action);void sound.effect('retry',{polite:true});}
- if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(950);
+ if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(1100);
  if(id==='signal'&&action==='strike')playVisualFor(900,strikeForce);
  if(id==='sort'&&['parcel','select'].includes(action))playVisualFor(900);
  if(id==='rhythm'){

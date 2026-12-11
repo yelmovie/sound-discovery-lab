@@ -1,5 +1,5 @@
 import { missionScene } from './action-missions.js';
-import { art } from './illustrations.js';
+import { art, conceptArtwork } from './illustrations.js';
 import { transferSound } from './samples.js';
 import { lengths, media, mediumMiss } from './data.js';
 import { liveWave, rulerKey } from './manipulations.js';
@@ -7,6 +7,36 @@ import { liveWave, rulerKey } from './manipulations.js';
 import {sensorScenes,parts,rhythms,signals,sortOrders,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
 import {alignProof} from './challenge-rules.js';
+
+// 2026-12-11: while it rings, only the part that was plucked or struck trembles over the art (720x480 user units),
+// narrow and fast like the tuning fork, and settles within the ring (app.js playVisualFor(1100), the sound's length). Moving layers are
+// .part-motion (hidden for reduced motion); the lens and traces stay as a still mark of which part vibrated.
+const RING=1.1,STEPS=24,swing=f=>Array.from({length:STEPS+1},(_,i)=>f((i%2?-1:1)*(1-i/STEPS)**1.2)).join(';');
+const smil=(attr,values,dur=RING)=>`<animate attributeName="${attr}" dur="${dur}s" values="${values}" fill="freeze"/>`;
+const partShakes={
+  ukulele:{strings:[[180,94,592,275],[174,106,585,293],[167,119,577,311],[161,133,568,330]],hit:[470,252],hole:[452,245,56]},
+  // The clips leave out the beater and the rope knot (triangle) and the frame, mallets and next bars (xylophone).
+  triangle:{clip:'M120 470H490L512 425L515 400L352 145H332V184H286V145H275L115 405Z',shift:[4.5,0],hit:[432,300],traces:'M176 262q-16 38 0 76M455 262q16 38 0 76M235 468q75 12 150 0'},
+  xylophone:{clip:'M215 110L222 101L258 94L266 99L347 244L349 256L340 264L308 271L299 266Z',shift:[0,4.5],hit:[300,215],traces:'M226 84q22-12 44 0M238 70q12-6 24 0'}
+};
+function partVibration(p){
+  const v=partShakes[p.tool];if(!v)return '';
+  const [hx,hy]=v.hit,impact=`<circle class="part-impact part-motion" cx="${hx}" cy="${hy}" r="4">${smil('r','4;22',.32)}${smil('opacity','.95;0',.32)}</circle>`;
+  let body='';
+  if(v.strings)body=v.strings.map(([x0,y0,x1,y1])=>{
+    const L=Math.hypot(x1-x0,y1-y0),nx=-(y1-y0)/L,ny=(x1-x0)/L,mx=(x0+x1)/2,my=(y0+y1)/2;
+    const c=s=>`${(mx+nx*12*s).toFixed(1)} ${(my+ny*12*s).toFixed(1)}`,at=s=>`M${x0} ${y0}Q${c(s)} ${x1} ${y1}`;
+    return `<path class="part-lens" d="M${x0} ${y0}Q${c(1)} ${x1} ${y1}Q${c(-1)} ${x0} ${y0}Z"/><path class="part-string part-motion" d="${at(0)}">${smil('d',swing(at))}</path>`;
+  }).join('')+`<circle class="part-ring part-motion" cx="${v.hole[0]}" cy="${v.hole[1]}" r="${v.hole[2]}"/>`.repeat(2);
+  else{
+    const [dx,dy]=v.shift,pic=`<g clip-path="url(#part-clip)"><image href="/${conceptArtwork[p.art]}" width="720" height="480"/></g>`;
+    const ghost=k=>`<g class="part-motion" transform="translate(${dx*k} ${dy*k})" opacity="0">${smil('opacity','.45;.3;0')}${pic}</g>`;
+    body=`<defs><clipPath id="part-clip"><path d="${v.clip}"/></clipPath></defs>${ghost(1)}${ghost(-1)}
+     <g class="part-motion"><animateTransform attributeName="transform" type="translate" dur="${RING}s" values="${swing(s=>`${(dx*s).toFixed(2)} ${(dy*s).toFixed(2)}`)}" fill="freeze"/>${pic}</g>
+     <path class="part-trace" d="${v.traces}"/>`;
+  }
+  return `<svg class="part-vibration" viewBox="0 0 720 480" aria-hidden="true">${body}${impact}</svg>`;
+}
 
 // 받침이 있으면 '이', 없으면 '가'.
 const subject = word => (word.charCodeAt(word.length-1)-0xac00)%28 ? '이' : '가';
@@ -80,7 +110,7 @@ export function challengeView(id,w,h) {
   if(id==='parts'){
     const p=parts[k],live=h.playingUntil>Date.now();
     body=`<figure class="vibration-art part-illustration ${live?'is-ringing':''}" data-tap="[data-action='challenge-listen']">
-     <div class="part-stage">${art(p.art,p.name,'part-art')}${p.pins.map(([x,y],n)=>`<span class="part-marker" aria-hidden="true" style="left:${x}%;top:${y}%" data-tap="${c.heard?`[data-action='challenge-select'][data-value='${n}']`:`[data-action='challenge-listen']`}">${n+1}</span>`).join('')}</div>
+     <div class="part-stage">${art(p.art,p.name,'part-art')}${live?partVibration(p):''}${p.pins.map(([x,y],n)=>`<span class="part-marker" aria-hidden="true" style="left:${x}%;top:${y}%" data-tap="${c.heard?`[data-action='challenge-select'][data-value='${n}']`:`[data-action='challenge-listen']`}">${n+1}</span>`).join('')}</div>
      <figcaption>${p.name}</figcaption>
     </figure><div class="vibration-controls">
      ${control(`${icon('play')} ${c.heard?'다시 울리기':'울려 보기'}`,'listen',`aria-label="${p.name} ${c.heard?'다시 울리기':'울려 보기'}"`,'btn primary')}
