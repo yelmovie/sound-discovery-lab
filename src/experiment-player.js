@@ -23,7 +23,7 @@ export function experimentPlan(index,work={},evidence={}){
  switch(lesson.base){
   // The prediction is the learner's own: playback waits for it and never picks one.
   case 0:if(!(Array.isArray(w.seen)&&w.seen.length)&&!lesson.predict.choices[w.predict])return [end('울리기 전에 먼저 예측을 하나 골라 봐.','[data-action="predict"]')];
-   return [...instruments.map(t=>action('instrument',{tool:t.id},`${t.name}의 떨림을 관찰해 봐.`,1900)),end('소리가 나는 물체의 공통점을 골라 봐.',choices)];
+   return [...instruments.map(t=>action('instrument',{tool:t.id},`${t.name}의 떨림을 관찰해 봐.`,1900)),end('떨림 그림을 떠올리며 골라 봐.',choices)];
   case 1:return [action('fork-start',{},'소리굽쇠가 떨릴 때 소리를 들어 봐.',1600),action('fork-stop',{},'떨림을 멈추고, 소리가 어떻게 바뀌는지 봐.',1300),end('멈추기 전과 뒤를 비교해 골라 봐.',choices)];
   case 2:{
    const first=[1,2,3].includes(w.a)?w.a:1,second=first===3?1:3;
@@ -31,11 +31,11 @@ export function experimentPlan(index,work={},evidence={}){
   }
   case 3:
    if(!records[legacyIndex(2)]?.observation)return [end('먼저 관찰 활동에서 A와 B를 기록해 줘.',`[data-action="goto"][data-route="lesson/${legacyIndex(2)}"]`)];
-   return [action('sample-play',{slot:'a'},'네가 기록한 실험 A를 들어 봐.',1600),action('sample-play',{slot:'b'},'실험 B도 듣고 크기를 비교해 봐.',1600),end('어느 실험의 소리가 더 컸는지 골라 봐.',choices)];
-  case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('떨리는 부분이 짧아질 때의 소리를 골라 봐.',choices)];
+   return [action('sample-play',{slot:'a'},'네가 기록한 실험 A를 들어 봐.',1600),action('sample-play',{slot:'b'},'실험 B도 듣고 크기를 비교해 봐.',1600),end('A와 B를 들은 그대로 골라 봐.',choices)];
+  case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('들은 소리를 떠올리며 골라 봐.',choices)];
   case 5:return [action('target',{},'목표 신호의 세 음을 들어 봐.',2600),end('길이가 다른 자를 눌러 네가 연주해 봐.','[data-action="note"]')];
-  case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('소리가 전달될 수 있는 물질을 골라 봐.',choices)];
-  case 7:return [preview('path',null,{},'.case-story','소리가 난 곳과 듣는 곳 사이를 살펴봐.',1800),end('이 상황에서 소리를 전달한 물질을 골라 봐.','[data-action="case-choice"]')];
+  case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('들은 것을 떠올리며 골라 봐.',choices)];
+  case 7:return [preview('path',null,{},'.case-story','소리가 난 곳과 듣는 곳 사이를 살펴봐.',1800),end('그림 속 소리 길을 따라가며 골라 봐.','[data-action="case-choice"]')];
   case 8:return [action('noise-scene',{},'현장 소리를 듣고 누가 불편한지 살펴봐.',2600),end('위치, 상황, 영향을 받는 사람을 직접 골라 봐.','[data-action="diagnostic"]')];
   case 9:{
    if(!records[legacyIndex(8)])return [end('먼저 관찰 활동에서 친구의 불편을 살펴봐.',`[data-action="goto"][data-route="lesson/${legacyIndex(8)}"]`)];

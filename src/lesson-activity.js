@@ -10,7 +10,8 @@ function answerChoices(i,w,button){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
  const guess=lesson.predict?.choices[w.predict];
- const question=lesson.base===4?`${guess?`내 예측 “${guess}”와 비교해 봐. `:''}짧아질수록 소리의 높낮이는?`:guess?`내 예측 “${guess}”와 비교해 봐. ${lesson.question}`:lesson.question;
+ // 2026-12-11: the prediction stays beside the question as a small tag (no extra sentence to read).
+ const q=lesson.base===4?'짧아질수록 소리의 높낮이는?':lesson.question,question=guess?`<span class="my-guess">내 예측 “${esc(guess)}”</span> ${q}`:q;
  const labels=lesson.base===4?['높아져.','낮아져.']:lesson.choices;
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
   <h2 class="answer-question" id="answer-question-${i}">${question}</h2>
@@ -42,7 +43,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
      <div class="instruments ${predicted?'':'is-waiting'}" role="group" aria-label="관찰할 악기">${instruments.map(t=>button(
        `${icon(arr(w.seen).includes(t.id)?'check':'play')} <b>${t.name}</b>`,'instrument',
        `data-tool="${t.id}" aria-pressed="${observed?.id===t.id}" ${predicted?'':'disabled'}`,`instrument ${arr(w.seen).includes(t.id)?'observed':''}`)).join('')}</div>
-     ${predicted?`<div class="observation-window">${observed?`<span>${observed.observation}</span>`:guess?`<span>내 예측: ${guess} 울려서 확인해 봐.</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>`:''}
+     ${predicted?`<div class="observation-window">${observed?`<span>${observed.observation}</span>`:guess&&arr(w.seen).length<2?`<span>내 예측: ${guess} 울려서 확인해 봐.</span>`:''}${wave(observed ? .8 : 0,6,!observed,live?1700:0)}</div>`:''}
      ${arr(w.seen).length>=2?choiceGroup(index,w):''}
     </div>
    </div>`;
@@ -81,7 +82,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
     }).join('')}
    </div>${heardPair&&w.heardA&&w.heardB?choiceGroup(index,w):''}`;
   }
-  if(i===4)return `<div class="ruler-demonstration"><div class="fixed-conditions"><span>같은 자 · 같은 재료와 두께 · 같은 힘</span></div><div class="ruler-bench illustrated-bench" data-tap="[data-action='pluck']">${rulerIllustration(w.length||18)}</div><div class="ruler-play-row">${button(`${icon('play')} ${arr(w.lengths).length?'다시 듣기':'튕겨 보기'}`,'pluck','','btn secondary')}<span>관찰 ${arr(w.lengths).length} / 3</span></div></div><div class="ruler-adjustment"><div class="ruler-slider"><label for="ruler-length">떨리는 길이 <output id="ruler-value">${w.length||18} cm</output></label><input id="ruler-length" type="range" min="6" max="18" step="6" value="${w.length||18}" aria-valuetext="${w.length||18} 센티미터"><div class="range-ticks"><span>짧게 · 6 cm</span><span>12 cm</span><span>길게 · 18 cm</span></div></div><div class="live-scope" id="ruler-scope">${liveWave(.65,w.length===6?9:w.length===12?6:3)}</div>${arr(w.lengths).length>=2?choiceGroup(index,w):''}</div>`;
+  if(i===4)return `<div class="ruler-demonstration"><div class="fixed-conditions"><span>같은 자 · 같은 힘</span></div><div class="ruler-bench illustrated-bench" data-tap="[data-action='pluck']">${rulerIllustration(w.length||18)}</div><div class="ruler-play-row">${button(`${icon('play')} ${arr(w.lengths).length?'다시 듣기':'튕겨 보기'}`,'pluck','','btn secondary')}<span>관찰 ${arr(w.lengths).length} / 3</span></div></div><div class="ruler-adjustment"><div class="ruler-slider"><label for="ruler-length">떨리는 길이 <output id="ruler-value">${w.length||18} cm</output></label><input id="ruler-length" type="range" min="6" max="18" step="6" value="${w.length||18}" aria-valuetext="${w.length||18} 센티미터"><div class="range-ticks"><span>6 cm</span><span>12 cm</span><span>18 cm</span></div></div><div class="live-scope" id="ruler-scope">${liveWave(.65,w.length===6?9:w.length===12?6:3)}</div>${arr(w.lengths).length>=2?choiceGroup(index,w):''}</div>`;
   if(i===5)return `<div class="target-row">
    ${button(`${icon('play')} 목표 신호 듣기`,'target','','btn secondary')}
    ${pitchScore(legacyPitchTarget,w.targetHeard)}

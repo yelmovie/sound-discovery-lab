@@ -113,12 +113,12 @@ function lessonCue(i,w,saved){
   if(!w.stopped)return {text:hintLevels[i]?coach.text:'‘소리굽쇠 울리기’를 눌러 소리와 그림을 살펴봐.',target:'[data-action="fork-start"]'};
   return {text:hintLevels[i]?coach.text:'누르기 전과 뒤를 비교해 골라 봐.',target:hintLevels[i]===2?'[data-action="fork-start"]':coach.target};
  }
- if(l.base===8&&w.heard){const field=nextDiagnosisField(w);if(field)return {text:hintLevels[i]?coach.text:`${field.label}${field.key==='place'?'를':'을'} ${w[field.key]?'다시 살펴보고 ':''}골라 봐.`,target:hintLevels[i]===2?'[data-action="noise-scene"]':`[data-action="diagnostic"][data-field="${field.key}"]`};}
+ if(l.base===8&&w.heard){const field=nextDiagnosisField(w);if(field)return {text:hintLevels[i]?coach.text:w[field.key]?'그림과 제보를 다시 살펴보고 골라 봐.':'그림과 제보에서 단서를 찾아 골라 봐.',target:hintLevels[i]===2?'[data-action="noise-scene"]':`[data-action="diagnostic"][data-field="${field.key}"]`};}
  if(hintLevels[i])return coach;
- if(l.base===0)return coach.target.includes('predict')?coach:{text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'관찰한 물체의 공통점을 골라 봐.',target:coach.target};
+ if(l.base===0)return coach.target.includes('predict')?coach:{text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'떨림 그림을 떠올리며 골라 봐.',target:coach.target};
  if(l.base===2)return coach;
- if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'A와 B를 번갈아 들어 봐.':'더 큰 소리가 난 실험을 골라 봐.',target:coach.target};
- if(l.base===4)return {text:arr(w.lengths).length<2?'길이 손잡이를 움직여 두 소리를 비교해 봐.':'길이가 짧아졌을 때의 소리를 골라 봐.',target:coach.target};
+ if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'A와 B를 번갈아 들어 봐.':'A와 B를 들은 그대로 골라 봐.',target:coach.target};
+ if(l.base===4)return {text:arr(w.lengths).length<2?'길이 손잡이를 움직여 두 소리를 비교해 봐.':'들은 소리를 떠올리며 골라 봐.',target:coach.target};
  if(l.base===6&&media.every(m=>arr(w.media).includes(m.id)))return {text:'세 실험에서 알게 된 것을 아래에서 골라 봐.',target:coach.target};
  return coach;
 }

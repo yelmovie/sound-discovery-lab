@@ -75,7 +75,7 @@ function roundOf(id,c){return Math.min(c.proof?.length||0,challengeRoundCount(id
 // Guidance reads the same request as validation, without changing an answer.
 export function adjustmentCue(id, c = {}) {
   if (id === 'signal') {
-    return { text: '불빛을 받은 친구에게 알맞은 크기로 신호를 보내 줘. 북을 아래로 쓸어 치면 돼.', target: '.swipe-pad' };
+    return { text: '요청에 맞는 크기로 북을 쓸어 쳐 봐.', target: '.swipe-pad' };
   }
   if (id === 'mix') {
     if (c.length === undefined) {
@@ -89,7 +89,7 @@ export function adjustmentCue(id, c = {}) {
   if (id === 'sort') {
     const unheard = [0, 1, 2].find(index => !(c.listened || []).includes(index));
     if (unheard !== undefined) {
-      return { text: `먼저 상자 ${'ABC'[unheard]}를 눌러 들어 봐. 세 상자의 크기를 비교해.`, target: `[data-action="challenge-parcel"][data-value="${unheard}"]` };
+      return { text: `상자 ${'ABC'[unheard]}를 눌러 들어 봐.`, target: `[data-action="challenge-parcel"][data-value="${unheard}"]` };
     }
     return Number.isInteger(c.selected)
       ? { text: `상자 ${'ABC'[c.selected]}를 놓을 크기 칸을 눌러 줘.`, target: '[data-action="challenge-slot"]' }

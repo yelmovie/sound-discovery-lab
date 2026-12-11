@@ -176,7 +176,7 @@ export function challengeView(id,w,h) {
   }else if(id==='solutions'){
     const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${solutionTools.map(t=>control(`${art(`care-${t.id}`,'','concept-thumb')}<b>${t.name}${c.solution===t.id?' <img class="mini-check" src="/image/generated/map-nodes/badge-check.webp" alt="고름" draggable="false">':''}</b>`,'solution',`data-value="${t.id}" data-drag-kind="solution" aria-pressed="${c.solution===t.id}" ${out(t.id)}`,`solution ${c.solution===t.id?'selected':''} ${dim(t.id)}`)).join('')}</div>`;
   }else if(id==='festival'){
-    const music=c.music??3,announcement=c.announcement??1,marks=festivalMarks(c),ticks='<div class="range-ticks"><span>끔</span><span>작게</span><span>보통</span><span>크게</span></div>';
+    const music=c.music??3,announcement=c.announcement??1,marks=festivalMarks(c),ticks='<div class="range-ticks"><span>끔</span><span>크게</span></div>';
     body=`<div class="mixer-controls festival-controls slider-mixer">
       <section class="mixer-channel" role="group" aria-labelledby="music-request">
         <h3 class="mixer-title" id="music-request">음악이 조금 작으면 좋겠어${marks.music?check('해결했어'):''}</h3>
@@ -277,7 +277,7 @@ export function runChallenge(id,w,action,data={},sound) {
     // Listening again is not an answer: a wrong order counts as a miss only when a parcel lands in a slot.
     if(action!=='slot'&&![0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1))return;
     return [0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1)?finish('작은 소리부터 큰 소리까지 순서대로 놓았어! 크게 떨린 상자일수록 큰 소리가 났지.')
-     :wrong('크기 순서를 다시 들어 봐. 상자를 누르면 소리가 클수록 상자가 크게 떨려.',
+     :wrong('크기 순서를 다시 들어 봐. 상자가 떨리는 크기도 함께 비교해 봐.',
       '가장 작게 떨리는 상자를 먼저 찾아 「작은 소리」 칸에 놓아 봐.',
       '자리가 맞은 상자에 표시를 해 뒀어. 표시가 없는 상자끼리 자리를 바꿔 봐.');
   }
@@ -318,7 +318,7 @@ export function runChallenge(id,w,action,data={},sound) {
     if(action!=='check')return;
     tone(c.length||18,c.force||1);
     const pitchOff=(c.length||18)!==mixes[k].length,forceOff=(c.force||1)!==mixes[k].force;
-    if(!pitchOff&&!forceOff)return finish(`주문한 소리가 났어! 길이를 ${mixes[k].length} cm로 하니 ${pitchName(mixes[k].length)==='높음'?'높은':pitchName(mixes[k].length)==='낮음'?'낮은':'중간'} 소리, ${strength[mixes[k].force]} 튕기니 ${['','작은','중간','큰'][mixes[k].force]} 소리가 됐지.`);
+    if(!pitchOff&&!forceOff)return finish(`주문대로 났어! ${mixes[k].length} cm는 ${pitchName(mixes[k].length)==='높음'?'높은':pitchName(mixes[k].length)==='낮음'?'낮은':'중간'} 소리, ${strength[mixes[k].force]} 튕기면 ${['','작은','중간','큰'][mixes[k].force]} 소리.`);
     return wrong('주문 카드와 방금 낸 소리를 비교해 봐. 높낮이와 크기 가운데 무엇이 달랐어?',
      '‘길이만 바꿔 듣기’와 ‘세기만 바꿔 듣기’를 눌러 봐. 어느 쪽이 높낮이를 바꾸는지 들어 봐.',
      `${pitchOff&&forceOff?'높낮이와 크기가 모두 주문과 달라.':pitchOff?'크기는 맞았어. 높낮이가 주문과 달라.':'높낮이는 맞았어. 크기가 주문과 달라.'} 그 소리를 바꾸는 손잡이를 찾아 움직여 봐.`);
@@ -330,7 +330,7 @@ export function runChallenge(id,w,action,data={},sound) {
      '그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?',
      '지금까지 고른 것은 흐리게 해 뒀어. 남은 것 가운데에서 골라 봐.');}
     sound.play(scene.sound?{kind:scene.sound,level:.4,duration:1.5}:transferSound(expected));
-    return finish(`${media.find(m=>m.id===expected).label}${expected==='water'?'을':'를'} 통해 소리가 도착했어! ${scene.why}`);
+    return finish(`${media.find(m=>m.id===expected).label}로 도착했어! ${scene.why}`);
   }
   if(id==='solutions'){
     const loud={kind:cases[k].sound||'drum',frequency:160,level:.7};
@@ -345,7 +345,7 @@ export function runChallenge(id,w,action,data={},sound) {
     }
     c.after=true;c.afterKey=v;const after={...loud,level:v==='time'?0:.2};
     sound.sequence([loud,loud,after,after]);
-    return finish(`${v==='time'?'독서 시간이 조용해졌어!':'적용 후 소리가 줄었어!'} ${cases[k].why}`);
+    return finish(`해결! ${cases[k].why}`);
   }
   if(id==='festival'){
     if(action==='preview'){sound.sequence([{kind:'music',frequency:220,level:(c.music??3)/5},{kind:'fork',frequency:660,level:(c.announcement??1)/5},{kind:'chair',frequency:140,level:c.pads?.07:.4}]);return;}
@@ -356,6 +356,6 @@ export function runChallenge(id,w,action,data={},sound) {
     else return;
     const marks=festivalMarks(c);
     if(marks.music&&marks.announcement&&marks.pads)return finish('음악은 조금 줄이고, 안내 방송은 잘 들리고, 의자 끄는 소리도 줄었어!');
-    c.message=(c.music??3)===0?'음악이 꺼지면 축제가 심심해. 조금만 줄여 봐.':'체크가 켜지지 않은 요청을 다시 읽어 봐. ‘전체 듣기’로 지금 소리를 들을 수 있어.';
+    c.message=(c.music??3)===0?'음악이 꺼지면 축제가 심심해. 조금만 줄여 봐.':'체크 안 된 요청을 읽고 다시 들어 봐.';
   }
 }

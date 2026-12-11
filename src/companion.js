@@ -74,14 +74,14 @@ export function coachFor(state,index,level=0,saved){
    if(level===0)text=adjustment.text;
    if(l.challenge==='mix'&&level===2)target='[data-action="challenge-check"]';
   }
-  if(l.challenge==='parts'&&level===0)text=c.heard?'직접 튕기거나 두드렸을 때 먼저 떨리기 시작한 부분을 골라 봐.':'‘울려 보기’를 눌러 그림과 소리를 살펴봐.';
-  if(l.challenge==='melody'&&!c.heard)text='목표 듣기를 눌러. 음마다 높이가 어떻게 바뀌는지 들어 봐.';
-  if(l.challenge==='solutions'&&level===0)text='현장 그림을 보고 알맞은 도구를 눌러 봐. 적용 전과 후 소리가 이어서 나와.';
+  if(l.challenge==='parts'&&level===0)text=c.heard?'울리는 동안 그림을 보고 골라 봐.':'‘울려 보기’를 눌러 그림과 소리를 살펴봐.';
+  if(l.challenge==='melody'&&!c.heard)text='목표 듣기를 눌러 음 높이를 들어 봐.';
+  if(l.challenge==='solutions'&&level===0)text='현장에 맞는 도구를 눌러 봐.';
  }
  if(l.base===0&&(w.seen||[]).length<2&&level>0)text='아직 안 울려 본 물체를 눌러. 먼저 본 물체와 움직임을 비교해 봐.';
  if(level===0&&l.base===0&&(w.seen||[]).length>=2)text='관찰한 물체의 공통점을 아래에서 골라 봐.';
- if(l.base===5&&!w.targetHeard&&level===0)text='목표 신호 듣기를 눌러. 음마다 높이가 어떻게 바뀌는지 들어 봐.';
+ if(l.base===5&&!w.targetHeard&&level===0)text='목표 신호 듣기를 눌러 음 높이를 들어 봐.';
  if(l.base===9&&!(w.solutions||[]).length&&level===0)text=w.before?'해결 방법 하나를 고르고 적용 후 듣기를 눌러 봐.':'적용 전 듣기를 눌러 지금 들리는 소리를 기억해 봐.';
- if(l.base===9&&level===0&&w.before&&w.after&&(w.solutions||[]).length)text=w.reason?'바꾼 뒤 독서 시간이 어떻게 됐는지 골라 봐.':'소리가 줄어든 까닭을 네가 한 일에서 골라 봐.';
+ if(l.base===9&&level===0&&w.before&&w.after&&(w.solutions||[]).length)text=w.reason?'적용 전과 후를 떠올리며 골라 봐.':'소리가 줄어든 까닭을 네가 한 일에서 골라 봐.';
  return {text,target,ready};
 }
