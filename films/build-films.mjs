@@ -67,7 +67,7 @@ class Film {
   }
   pio(at, text, { x = 1508, y = 560 } = {}) {
     const end = DURATION - at;
-    this.clip('pio', at, end, `<img id="pio-img" class="pio" src="${this.img('image/generated/pio-guide.svg')}" alt="" style="left:${x}px;top:${y}px">
+    this.clip('pio', at, end, `<img id="pio-img" class="pio" src="${this.img('image/generated/concepts/pio-cheer.webp')}" alt="" style="left:${x}px;top:${y}px">
 <div class="bubble-pos" style="left:${x - 16}px;top:${y + 70}px"><div id="pio-say" class="bubble">${esc(text)}</div></div>`);
     this.t(`tl.fromTo('#pio-img',{y:320},{y:0,duration:.55,ease:'back.out(1.5)'},${n(at)});`);
     this.t(`tl.fromTo('#pio-img',{scaleY:1,scaleX:1},{scaleY:.9,scaleX:1.06,duration:.12,ease:'power2.out',transformOrigin:'50% 100%'},${n(at + .62)});tl.to('#pio-img',{scaleY:1,scaleX:1,duration:.3,ease:'back.out(2.2)'},${n(at + .74)});`);
@@ -107,13 +107,9 @@ function strike(F, id, at, power) { // wind up (bigger for a harder hit), land a
   F.t(`tl.to('#${id}',{x:${r.x},y:${r.y},rotation:${r.r},duration:.4,ease:'expo.out'},${n(at)});`);
 }
 
-// A hand wrapping both prongs from the left: palm, four fingers across the metal, nails at the tips, thumb on top.
-const FINGERS = [[56, 196], [100, 202], [144, 192], [188, 172]];
-const HAND = `<svg viewBox="0 0 260 240" width="260" height="240"><defs><linearGradient id="skin-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcdcc2"/><stop offset="1" stop-color="#e9ad86"/></linearGradient></defs>
-<g fill="url(#skin-g)" stroke="#9b6240" stroke-width="5" stroke-linejoin="round"><rect x="4" y="48" width="96" height="184" rx="44"/>
-${FINGERS.map(([y, w]) => `<rect x="40" y="${y}" width="${w}" height="42" rx="21"/>`).join('')}<rect x="14" y="8" width="150" height="44" rx="22" transform="rotate(-6 90 30)"/></g>
-<g fill="#ffeadc" stroke="#c48a63" stroke-width="3">${FINGERS.map(([y, w]) => `<rect x="${w + 6}" y="${y + 9}" width="24" height="24" rx="10"/>`).join('')}</g>
-<g fill="none" stroke="#b97c55" stroke-width="3.5" stroke-linecap="round">${FINGERS.map(([y]) => `<path d="M150 ${y + 10}q6 11 0 22"/>`).join('')}</g></svg>`;
+// A child's sleeved arm reaches in from outside the frame and closes its fist over both prongs.
+// GPT image (image/generated/concepts/hand-grip.webp, 2026-12-11); the sleeve is stretched left so the arm never ends on the sheet.
+const HAND = { w: 855, h: 256, fist: [695, 128] }; // shown size, and the fist's centre inside it
 
 // ---------- film 1: 떨림이 소리를 만들어 ----------
 function vibration(F) {
@@ -162,15 +158,15 @@ function vibration(F) {
   F.clip('lab2', 4.9, 4.1, F.tag('t-sound', '소리', wx + ww / 2, wy - 70));
   F.pop('#t-sound', 4.9);
   // a hand grips the prongs: the shiver and the sound stop together
-  F.clip('hand', 8.2, DURATION - 8.2, `<div id="hand" class="abs hand" style="left:${fx + fw / 2 - 140}px;top:${fy + 36}px">${HAND}</div>`);
-  F.t(`tl.fromTo('#hand',{x:-520,opacity:0},{x:0,opacity:1,duration:.55,ease:'expo.out'},8.3);tl.fromTo('#hand',{scale:1},{scale:.93,duration:.12,ease:'power2.out'},8.95);tl.to('#hand',{scale:1,duration:.2,ease:'power2.out'},9.07);`);
+  F.clip('hand', 8.2, DURATION - 8.2, `<img id="hand" class="abs hand" src="${F.img('image/generated/concepts/hand-grip.webp')}" alt="" style="left:${fx + fw / 2 - HAND.fist[0]}px;top:${fy + 170 - HAND.fist[1]}px;width:${HAND.w}px;height:${HAND.h}px">`);
+  F.t(`tl.fromTo('#hand',{x:-520,opacity:0},{x:0,opacity:1,duration:.55,ease:'expo.out'},8.3);tl.fromTo('#hand',{scale:1,transformOrigin:'${HAND.fist[0]}px ${HAND.fist[1]}px'},{scale:.93,duration:.12,ease:'power2.out'},8.95);tl.to('#hand',{scale:1,duration:.2,ease:'power2.out'},9.07);`);
   F.t(`tl.to('.ghost',{opacity:0,duration:.12,ease:'power2.out'},9.0);tl.to('#wv-amp',{scaleY:.02,duration:.3,ease:'power2.out',svgOrigin:'0 ${wh / 2}'},9.0);`);
-  F.out('#t-shake', 8.8); F.out('#l-shake', 8.8); F.out('#t-sound', 8.8);
+  F.out('#t-shake', 8.1); F.out('#l-shake', 8.1); F.out('#t-sound', 8.8); // the 떨림 tag clears before the sleeve crosses its spot
   F.clip('lab3', 9.4, DURATION - 9.4, F.tag('t-stop', '떨림 멈춤', fx + fw / 2, fy - 76, { kind: 'warm' }));
   F.pop('#t-stop', 9.4);
   F.clip('lab4', 12.3, DURATION - 12.3, F.tag('t-quiet', '소리 없음', wx + ww / 2, wy - 70, { kind: 'warm' }));
   F.pop('#t-quiet', 12.3);
-  F.pio(12.7, '조용해졌어!', { x: 1490, y: 590 });
+  F.pio(12.7, '조용해졌어!', { x: 1596, y: 590 });
 }
 
 // ---------- film 2: 큰 떨림, 큰 소리 ----------
@@ -437,7 +433,7 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:${C.paper}}
 .blade-window{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
 .blade-window img{position:absolute;left:0}
 .push path{stroke:${C.warm};stroke-width:9;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.pio{position:absolute;width:250px;height:250px}
+.pio{position:absolute;width:250px;height:292px;margin-top:-42px;filter:drop-shadow(0 8px 0 rgba(23,57,75,.16))}
 .bubble-pos{position:absolute;transform:translateX(-100%)}
 .bubble{background:#fff;border:4px solid ${C.teal};border-radius:28px;padding:14px 30px;font-size:46px;font-weight:800;color:${C.teal};white-space:nowrap;box-shadow:0 6px 0 rgba(8,106,115,.18)}
 .arc path{stroke:${C.teal};stroke-width:9;stroke-linecap:round;fill:none}

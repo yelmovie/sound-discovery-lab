@@ -431,6 +431,36 @@
       "alpha": true,
       "bytes": 28214,
       "sha256": "7bb3b186d7a172d1b874c9032015099ec257558a002d4d711e06801c2758ffe9"
+    },
+    {
+      "id": "pio-cheer",
+      "created": "2026-12-11",
+      "tool": "Codex built-in image generation (GPT image) via gpt-imagegen",
+      "prompt": "The same character as the references (dialogue/pio.webp, concepts/pio-fly.webp): one full-body pose, front three-quarter view, standing on two small orange feet, both wings raised in a happy cheer, beak open in a joyful smile; same soft glossy painterly cartoon style; transparent background, no ground, no shadow, no text.",
+      "original": "image/generated/concepts/pio-cheer-20261211.png",
+      "preparation": "Alpha levelled 3–97 %, trimmed, resized to 640 px high, WebP q92.",
+      "usedBy": "films/build-films.mjs (concept films only; not shipped to the app)",
+      "path": "image/generated/concepts/pio-cheer.webp",
+      "width": 548,
+      "height": 640,
+      "alpha": true,
+      "bytes": 64378,
+      "sha256": "4b910859fbc6ed0e104e08141f5431ace63bc1d1340f41fa1d9248065dd245c7"
+    },
+    {
+      "id": "hand-grip",
+      "created": "2026-12-11",
+      "tool": "Codex built-in image generation (GPT image) via gpt-imagegen",
+      "prompt": "Wide 2D cartoon illustration in the style of the reference character (pio-cheer): a small child's hand and forearm reaching in horizontally from the left edge, the hand closed in a gentle fist-like grip seen from the front (four curled fingers stacked, thumb across the top) holding nothing, warm-yellow sweater sleeve with ribbed cuff running to the left edge; crisp edges, no glow, no shadow, transparent background, no text.",
+      "original": "image/generated/concepts/hand-grip-20261211.png",
+      "preparation": "Alpha levelled 3–97 %, rows 100–811 kept, the outlined cut edge (40 px) dropped and the sleeve stretched 640 px to the left so the arm leaves the frame, resized to 54 %, WebP q92.",
+      "usedBy": "films/build-films.mjs (concept films only; not shipped to the app)",
+      "path": "image/generated/concepts/hand-grip.webp",
+      "width": 1282,
+      "height": 384,
+      "alpha": true,
+      "bytes": 39728,
+      "sha256": "a38a12df8ccb965e3ad0126b3e4ebbfd5f0b78b06280424727ef427e80f7e799"
     }
   ]
 }
