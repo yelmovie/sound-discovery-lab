@@ -5,7 +5,7 @@
 // (sub-steps, gravity only in the air, jump only from the floor), with box and disc floors instead of an octree.
 import * as THREE from './vendor/three/three.module.min.js';
 import { lengths, runStageAssets, runStageModels } from './data.js';
-import { checkChallenge, challengeRoundCount } from './challenge-rules.js';
+import { checkChallenge, challengeRoundCount, rhythms } from './challenge-rules.js';
 import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
@@ -41,6 +41,44 @@ function sign(text, { color = '#17394b' } = {}) {
   });
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true })); sprite.scale.set(width / 104 * .6, .6, 1);
   return sprite;
+}
+
+// 2026-12-11: each drum carries its own step on the skin. The skin is tinted by the move it asks for (orange: jump,
+// blue: walk) and shows the goal's wave (울림) or flat line (쉼) with the move under it. The camera sees the skin at
+// a low angle, so the drawing is made SQUASH times taller to read upright.
+const SQUASH = 2.6, MOVE = { jump: { text: '점프', skin: '#ff9a3c', ink: '#7a2f06' }, walk: { text: '걷기', skin: '#5aa7e6', ink: '#0d3b66' } };
+function paintDrumMark(g, { signal, move, played, current }) {
+  const W = 512, cx = W / 2, look = MOVE[move]; g.clearRect(0, 0, W, W);
+  g.lineCap = g.lineJoin = 'round';
+  g.globalAlpha = played ? .55 : .93; g.fillStyle = played ? '#9fd3cd' : look.skin;
+  g.beginPath(); g.arc(cx, cx, 250, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  g.lineWidth = current ? 18 : 10; g.strokeStyle = current ? '#ffd257' : '#fffdf3';
+  g.beginPath(); g.arc(cx, cx, 240, 0, Math.PI * 2); g.stroke();
+  g.save(); g.setTransform(1, 0, 0, SQUASH, 0, 0);
+  const ink = played ? '#086a73' : look.ink, outline = (draw, width) => { g.strokeStyle = ink; g.lineWidth = width + 10; draw(); g.stroke(); g.strokeStyle = '#fffdf3'; g.lineWidth = width; draw(); g.stroke(); };
+  const word = (text, x, y, size) => { g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = ink; g.strokeText(text, x, y); g.fillStyle = '#fffdf3'; g.fillText(text, x, y); };
+  const moveRow = signal ? 132 : 98, size = signal ? 62 : 76;
+  if (signal) {
+    const line = () => {
+      g.beginPath(); g.moveTo(80, 62);
+      if (signal === '울림') [[104, 62], [124, 40], [148, 84], [172, 40], [196, 84], [220, 40], [240, 62], [262, 62]].forEach(([x, y]) => g.lineTo(x, y));
+      else g.lineTo(262, 62);
+    };
+    g.globalAlpha = played ? .6 : 1; outline(line, 14); word(signal, 352, 64, 58); g.globalAlpha = 1;
+  }
+  // The move: an arc for a jump, two footprints for a walk. A done step shows a tick instead.
+  const ix = cx - (signal ? 92 : 108), iy = moveRow;
+  if (played) outline(() => { g.beginPath(); g.moveTo(ix - 24, iy); g.lineTo(ix - 6, iy + 16); g.lineTo(ix + 26, iy - 18); }, 12);
+  else if (move === 'jump') {
+    outline(() => { g.beginPath(); g.moveTo(ix - 32, iy + 22); g.quadraticCurveTo(ix - 2, iy - 40, ix + 24, iy + 10); }, 10);
+    g.fillStyle = '#fffdf3'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.moveTo(ix + 36, iy + 24); g.lineTo(ix + 34, iy - 4); g.lineTo(ix + 10, iy + 12); g.closePath(); g.stroke(); g.fill();
+  } else for (const [dx, dy] of [[-15, 10], [15, -10]]) {
+    g.fillStyle = '#fffdf3'; g.strokeStyle = ink; g.lineWidth = 5;
+    g.beginPath(); g.ellipse(ix + dx, iy + dy + 6, 10, 15, 0, 0, Math.PI * 2); g.stroke(); g.fill();
+    g.beginPath(); g.arc(ix + dx, iy + dy - 17, 6, 0, Math.PI * 2); g.stroke(); g.fill();
+  }
+  word(played ? '완료' : look.text, cx + 40, moveRow + 2, size);
+  g.restore();
 }
 
 export function openRunStage(host, o) {
@@ -92,7 +130,15 @@ export function openRunStage(host, o) {
         const material = keep(new THREE.MeshBasicMaterial({ color: '#0b8f9c', transparent: true, opacity: 0, depthWrite: false }));
         const ring = add(new THREE.RingGeometry(.46, .54, 40), material, p.x, p.top + .03 + n * .002, z(p.s)); ring.rotation.x = -Math.PI / 2; return ring;
       });
-      const entry = { p, side, top, rings, ringFrom: 0, ringEnds: 0 };
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512;
+      const face = keep(new THREE.CanvasTexture(canvas)); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 4;
+      add(new THREE.PlaneGeometry(1.84, 1.84), keep(new THREE.MeshBasicMaterial({ map: face, transparent: true, depthWrite: false })), 0, 0, .006, top).renderOrder = 1;
+      // The drum to step on next: a gold rim that breathes.
+      const glow = add(new THREE.RingGeometry(.9, 1.02, 48), keep(new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, opacity: 0, depthWrite: false })), 0, 0, .012, top);
+      glow.renderOrder = 2;
+      let look = '';
+      const mark = state => { const next = JSON.stringify(state); if (next === look) return; look = next; paintDrumMark(canvas.getContext('2d'), state); face.needsUpdate = true; };
+      const entry = { p, side, top, rings, glow, mark, ringFrom: 0, ringEnds: 0, tried: false, current: false, redraw: () => { look = ''; } };
       stones.set(sectionOf(p), entry); animated.push(entry);
     } else if (p.kind === 'key') {
       // A ruler held on the bench at its near end. The free part hangs clear of the floor, is 6, 12 or 18 cm
@@ -179,6 +225,7 @@ export function openRunStage(host, o) {
       safe = platform;
       if (id === 'rhythm') {
         const entry = stones.get(sectionOf(platform));
+        entry.tried ||= how === (platform.index ? 'walk' : 'jump');
         if (how === 'jump') { practice.jumped = true; entry.ringFrom = now; entry.ringEnds = now + 1500; entry.finale = true; o.voice?.stop(); o.sound.play({ frequency: 520, kind: 'fork', duration: .65 }); say(guide.ring, 2.6, ''); }
         else { practice.walked = true; for (const s of stones.values()) s.ringEnds = 0; o.sound.stop(); say(guide.rest, 2.6, ''); }
       } else {
@@ -215,6 +262,7 @@ export function openRunStage(host, o) {
 
   // ---- state → pictures ----
   let stamp = '';
+  document.fonts?.ready.then(() => { if (destroyed) return; for (const entry of stones.values()) entry.redraw(); stamp = ''; });
   function syncState() {
     let c = o.challenge();
     if (id === 'rhythm' && !finished && rhythmNeedsRestart(c) && !checkChallenge(id, c)) {
@@ -232,7 +280,8 @@ export function openRunStage(host, o) {
     // 2026-12-05 (I2): practice then lights the walk on and off the drums; while playing, the goal step to read and both moves light up
     // together, so following the light leads to the target signal without telling which move it asks for.
     else if (inPractice && !notice && firstStone) action = 'forward';
-    else if (id === 'rhythm' && !inPractice && !done) action = 'choose';
+    // 2026-12-11: the drums now show each step, so the move that the next drum asks for lights up on its own.
+    else if (id === 'rhythm' && !inPractice && !done) action = rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
     const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
     // The key stays marked after landing. The target contour has no matching key colour.
@@ -242,6 +291,14 @@ export function openRunStage(host, o) {
       if (played !== entry.played) { entry.played = played; entry.paint(played); }
     }
     lamps.forEach((lamp, n) => lamp.material.color.set(n < solved ? '#ffd257' : '#8a8f99'));
+    const nextPractice = [...stones.values()].find(e => e.p.section === 'practice' && !e.tried);
+    for (const entry of stones.values()) {
+      const { section, index } = entry.p, trial = section === 'practice';
+      const signal = trial ? null : rhythms[section][index], move = trial ? (index ? 'walk' : 'jump') : signal === '울림' ? 'jump' : 'walk';
+      const played = trial ? entry.tried : done || section < solved || (section === at.round && index < at.step);
+      entry.current = !done && (trial ? inPractice && entry === nextPractice : !inPractice && section === at.round && index === at.step);
+      entry.mark({ signal, move, played, current: entry.current });
+    }
     const prompt = action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : notice || c.message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
     hud.update({
@@ -305,6 +362,7 @@ export function openRunStage(host, o) {
         const strength = ringing ? Math.max(0, (entry.ringEnds - now) / (entry.ringEnds - entry.ringFrom || 1)) ** .6 : 0;
         entry.top.position.y = entry.p.top + .012 + Math.sin(now * .09) * .012 * strength;
         entry.rings.forEach((ring, n) => { const t = (now / 520 + n / 3) % 1; ring.scale.setScalar(.5 + t * 1.3); ring.material.opacity = (1 - t) * .8 * strength; });
+        entry.glow.material.opacity = entry.current ? .5 + .35 * Math.sin(now * .006) : 0;
       } else if (entry.pivot) {
         // Shorter free length, faster shake: 6 cm fastest, 18 cm slowest. Size of the shake is the same.
         const left = Math.max(0, (entry.shakeEnds - now) / (entry.shakeEnds - entry.shakeFrom || 1));
