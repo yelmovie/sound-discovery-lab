@@ -65,15 +65,18 @@
 .fork-motion,.drum-membrane{display:none}
 .waveform-live{overflow:hidden}
 
-/* Separate the prongs at their bend. A shared pivot keeps the stem still as the tips spread and close. */
+/* Separate the prongs at their bend. A shared pivot keeps the stem still as the tips spread and close.
+   Steel barely bends: the prongs hum in a narrow, fast tremor and faint copies mark its edges like motion blur. */
 @media(prefers-reduced-motion:no-preference){
  .pulse .fork-static{display:none}
  .pulse .fork-motion{display:inline;animation:fork-settle var(--fork-ring-time,1.7s) ease-out both}
  .fork-base{clip-path:inset(58% 0 0) view-box}
- .fork-prong{transform-box:view-box;transform-origin:50% 58.3%;animation:fork-flex 190ms ease-in-out infinite alternate}
+ .fork-prong{transform-box:view-box;transform-origin:50% 58.3%;animation:fork-flex 46ms ease-in-out infinite alternate}
+ .fork-ghost{animation:none;opacity:.3;transform:skewX(calc(var(--fork-direction) * var(--fork-deflection)))}
+ .fork-ghost-in{transform:skewX(calc(-1 * var(--fork-direction) * var(--fork-deflection)))}
  .fork-prong-left{clip-path:inset(0 50% 41.5% 0) view-box;--fork-direction:1}
  .fork-prong-right{clip-path:inset(0 0 41.5% 50%) view-box;--fork-direction:-1}
- .fork-motion-traces{fill:none;stroke:var(--teal-46b);stroke-width:5;stroke-linecap:round;animation:fork-traces 620ms ease-out both}
+ .fork-motion-traces{fill:none;stroke:var(--teal-46b);stroke-width:5;stroke-linecap:round;transform-box:view-box;transform-origin:50% 0;animation:fork-traces 460ms ease-out infinite}
  .pulse .drum-mallet{transform-box:view-box;transform-origin:578px 200px;animation:drum-strike 650ms ease-out both}
  .pulse .drum-membrane{display:inline;clip-path:ellipse(28.9% 16.15% at 44% 30.6%) view-box}
  .pulse .drum-membrane-texture{animation:drum-rebound 760ms 87ms ease-out both}
@@ -89,12 +92,18 @@
  .waveform-live .wave-scroll{transform-box:view-box;animation:wave-travel 520ms linear infinite}
 }
 @property --fork-deflection{syntax:"<angle>";inherits:true;initial-value:0deg}
-@keyframes fork-settle{0%{--fork-deflection:5.3deg}29%{--fork-deflection:3.7deg}72%{--fork-deflection:1.35deg}100%{--fork-deflection:0deg}}
-@keyframes fork-flex{
- from{transform:skewX(calc(-1 * var(--fork-direction) * var(--fork-deflection)))}
- to{transform:skewX(calc(var(--fork-direction) * var(--fork-deflection)))}
+@property --fork-energy{syntax:"<number>";inherits:true;initial-value:0}
+/* --fork-deflection is the edge of the tremor: 1.5deg moves the tip about a quarter of a prong width. */
+@keyframes fork-settle{
+ 0%{--fork-deflection:1.5deg;--fork-energy:1}29%{--fork-deflection:1.05deg;--fork-energy:.7}
+ 72%{--fork-deflection:.38deg;--fork-energy:.25}100%{--fork-deflection:0deg;--fork-energy:0}
 }
-@keyframes fork-traces{from{opacity:.62}to{opacity:0}}
+@keyframes fork-flex{
+ from{transform:skewX(calc(-.45 * var(--fork-direction) * var(--fork-deflection)))}
+ to{transform:skewX(calc(.45 * var(--fork-direction) * var(--fork-deflection)))}
+}
+/* Ripples keep leaving the tips while it rings and fade with the tremor. */
+@keyframes fork-traces{from{opacity:calc(.7 * var(--fork-energy));transform:scaleX(.97)}to{opacity:0;transform:scaleX(1.07)}}
 @keyframes drum-strike{
  0%,100%{transform:none}
  14%{transform:translateY(96px) rotate(-108deg)}

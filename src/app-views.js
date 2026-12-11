@@ -81,12 +81,13 @@ function toolGraphic(id){
  </svg></span>`;
  if(id==='fork'){
   const metal=`<image href="/${props['tuning-fork']}" width="480" height="720"/>`;
+  // Faint copies at the edge of the tremor read as motion blur; the sharp prong hums between them.
+  const prongs=['left','right'].flatMap(side=>[' fork-ghost fork-ghost-in',' fork-ghost',''].map(ghost=>`<g class="fork-prong fork-prong-${side}${ghost}">${metal}</g>`)).join('');
   return `<span class="prop-assembly fork-assembly">${prop('fork-stand','')}<svg class="fork-metal" viewBox="0 0 480 720" role="img" aria-label="받침대에 세운 소리굽쇠">
    <g class="fork-static">${metal}<path class="vibration-detail" d="M180 48v124m123-124v124"/></g>
    <g class="fork-motion">
     <g class="fork-base">${metal}</g>
-    <g class="fork-prong fork-prong-left">${metal}</g>
-    <g class="fork-prong fork-prong-right">${metal}</g>
+    ${prongs}
     <path class="fork-motion-traces" d="M131 41q-8 27 0 58m-18-42q-4 15 0 29m239-45q8 27 0 58m18-42q4 15 0 29"/>
    </g>
   </svg></span>`;
