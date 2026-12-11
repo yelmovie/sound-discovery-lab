@@ -7,8 +7,10 @@ import {mapVillainStages} from './map-villain-content.js';
 import {findRoute,distance} from './map-world.js';
 
 const HITS=3,ART='/image/generated/map-nodes/';
-// Junctions with a sparkle to pick up, the companions' rest stop, and where the base stands (world pixels, off the roads).
-export const treasureNodes=['northWest','eastMid','westBottom'];
+// Road points with a sparkle to pick up, the companions' rest stop, and where the base stands (world pixels, off the roads).
+// 2026-12-11: the first sparkle moved from the northWest junction up the forest path; the junction lies on the top edge
+// of the opening view, so its medallion was cut by the screen and sat under the home button.
+export const treasureNodes=['forest','eastMid','westBottom'];
 export const restNode='spawn';
 export const basePlace={x:1530,y:528,width:200};
 // Sprites painted on the map canvas (data.js lists every file of the folder for the build: mapNodeAssets).

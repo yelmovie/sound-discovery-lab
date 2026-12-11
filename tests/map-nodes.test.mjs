@@ -18,6 +18,12 @@ test('sparkle and rest nodes stand on roads, away from doors; the base stands of
   const half=basePlace.width/2,h=basePlace.width*512/420/2;
   for(let x=basePlace.x-half;x<=basePlace.x+half;x+=8)for(let y=basePlace.y-h;y<=basePlace.y+h;y+=8)assert.ok(!canWalk({x,y}),`base covers road at ${x},${y}`);
 });
+// 2026-12-11: the map opens with the explorer at the meeting place, and on screens up to 16:9 the view then starts at
+// 37.5% of the map height (.map-world is 1.6 screens tall). A sparkle on that line is cut by the screen top, under the header buttons.
+test('no sparkle straddles the top edge of the opening view',()=>{
+  const top=worldMap.height*(1-1/1.6);
+  for(const id of treasureNodes){const y=worldMap.nodes[id].y;assert.ok(y+38<top||y-54>top+60,`${id} at y ${y}, view top ${top}`);}
+});
 test('stars and the base gauge come only from the existing record',()=>{
   const state=freshState();assert.deepEqual(mapStars(state,0),[false,false,false]);assert.equal(defeatedCount(state.mapHits),0);
   state.evidence={0:{},1:{},2:{},3:{}};state.mapHits={0:3,1:2};state.restoration={0:[0,1,2]};
