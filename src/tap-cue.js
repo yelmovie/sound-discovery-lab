@@ -9,8 +9,9 @@ export function placeTapCue(target, soon = false) {
   if (!box?.width || !box.height) return;
   cue ??= Object.assign(document.createElement('i'), { className: 'tap-cue', innerHTML: '<img src="/image/generated/ui/tap-hand.webp" alt="" draggable="false">' });
   cue.setAttribute('aria-hidden', 'true');
-  const size = Math.round(Math.max(52, Math.min(72, innerWidth * .05))), below = box.bottom + size * .8 <= innerHeight;
-  cue.style.cssText = `--size:${size}px;left:${Math.round(Math.min(innerWidth - size, Math.max(0, box.left + box.width / 2 - size / 2)))}px;top:${Math.round(below ? box.bottom - size * .2 : box.top - size * .8)}px`;
+  // On a big target (a drum to swipe, a picture) the hand sits inside it: below it there may be buttons it would seem to point at.
+  const size = Math.round(Math.max(52, Math.min(72, innerWidth * .05))), inside = box.height >= size * 2, below = inside || box.bottom + size * .8 <= innerHeight;
+  cue.style.cssText = `--size:${size}px;left:${Math.round(Math.min(innerWidth - size, Math.max(0, box.left + box.width / 2 - size / 2)))}px;top:${Math.round(inside ? box.top + box.height / 2 : below ? box.bottom - size * .2 : box.top - size * .8)}px`;
   cue.classList.toggle('from-above', !below);
   cue.classList.toggle('soon', soon);
   document.body.append(cue);

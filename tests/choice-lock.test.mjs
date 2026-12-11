@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { lockRules, lockGate, lookTarget, lockRedo, lockLeft, lookKey, redoTarget } from '../src/choice-lock.js';
+import { lockRules, lockGate, lookTarget, lockRedo, lockLeft, lookKey, redoTarget, lookActions } from '../src/choice-lock.js';
 import { swingAt, swingHz } from '../src/ruler-swing.js';
 import { lessons } from '../src/data.js';
 import { runChallenge, checkChallenge, challengeMisses } from '../src/challenges.js';
@@ -95,4 +95,11 @@ test('the ruler picture swings in the heard ratio and dies away',()=>{
   const reach=(length,from,to)=>{let m=0;for(let t=from;t<to;t++)m=Math.max(m,Math.abs(swingAt(length,t)));return m;};
   for(const length of [6,12,18])assert.ok(reach(length,900,1200)<reach(length,0,300)/2,'it dies away');
   assert.ok(reach(6,400,700)<reach(18,400,700),'a short ruler is still sooner');
+});
+
+// 2026-12-11: the pointing hand may rest on a group of observations, never on a group of options.
+test('the pointing hand never rests on a group of options',async()=>{
+ for(const rule of Object.values(lockRules))for(const pick of rule.pick)assert.equal(lookActions.has(pick),false,pick);
+ for(const look of ['instrument','sample-play','medium'])assert.equal(lookActions.has(look),true,look);
+ assert.match(await readFile(new URL('../src/app.js',import.meta.url),'utf8'),/pointed=targets\.every\(e=>lookActions\.has\(e\.dataset\.action\)\)\?group:null/);
 });

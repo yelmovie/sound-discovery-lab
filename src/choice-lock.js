@@ -17,6 +17,9 @@ export const lockRules = {
   18: { pick: ['challenge-solution'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' }
 };
 
+/** Things to observe. The pointing hand may rest on a group of these, never on a group of options to choose among. */
+export const lookActions = new Set(Object.values(lockRules).flatMap(rule => rule.look));
+
 /** Where the glow goes while locked. 'look' is the picture card (.scene-question) of a picture-only question. */
 export const lookTarget = rule => rule.look.map(a => a === 'look' ? '.scene-question' : a === 'ruler-length' ? '#ruler-length' : `[data-action="${a}"]`).join(', ');
 

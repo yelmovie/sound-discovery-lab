@@ -8,7 +8,7 @@ import { createVoice, voiceFor, voiceCue } from './voice.js';
 import { conceptTerms, emphasize } from './concepts.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
 import { noteHelp, closeRun, openRun } from './achievement.js';
-import { lockRules, lockGate, lockLeft, LOOK_AGAIN_MS } from './choice-lock.js';
+import { lockRules, lockGate, lockLeft, lookActions, LOOK_AGAIN_MS } from './choice-lock.js';
 import { swingRuler } from './ruler-swing.js';
 import { placeTapCue } from './tap-cue.js';
 import { button, icon, icons, esc, arr } from './app-markup.js';
@@ -239,7 +239,9 @@ function syncLessonCue(){
   let group=targets[0].closest('fieldset,.instruments,.medium-grid,.sample-pair,.challenge-tools,.medium-choices,.sort-slots,.sort-cards,.sensor-zones,.context-cards,.length-options,.solution-grid');
   if(group&&!targets.every(e=>group.contains(e)))group=null;
   if(!group){group=targets[0].parentElement;while(group&&!targets.every(e=>group.contains(e)))group=group.parentElement;}
-  group?.classList.add('next-choice-group');pointed=group;
+  group?.classList.add('next-choice-group');
+  // A hand resting on a set of options would read as pointing at one of them, so it only rests on things to observe.
+  pointed=targets.every(e=>lookActions.has(e.dataset.action))?group:null;
  }
  else targets[0]?.classList.add('next-target');
  // The hand waits out the idle seconds; it stays away while the demo plays itself or a window is open.
