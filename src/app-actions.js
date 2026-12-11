@@ -11,7 +11,7 @@ import { settingsContent as copy } from './settings-content.js';
 import { evidenceMatches } from './progress.js';
 import { noteHelp } from './achievement.js';
 import { recordView, recordPrintDocument } from './achievement-view.js';
-import { set, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, cancelAdvance, finalStep, configureSound, save, studentState, finalReview, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
+import { set, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, cancelAdvance, finalStep, configureSound, save, studentState, finalReview, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
 import { button, esc, icon, voiceButton, arr } from './app-markup.js';
 import { adminDock, hasSave, syncMuteButton } from './app-views.js';
 import { introSeen, openIntro, showSettings, showConcept, openFinale, pioPortrait, completion } from './app-dialogs.js';
@@ -117,7 +117,8 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='continue')return completion(i);
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   // A held press comes before the reset so the miss hint and its hint step stay on screen.
-  if(heldByLock(i,a,e.auto,lookKey(a,b.dataset,work(i)))){updateView();return;}
+  // 2026-12-11 (Q4 ㉠): a pick in a flurry of presses is not taken (choice-lock.js rushed).
+  if(rushedPick(i,a,e.auto)||heldByLock(i,a,e.auto,lookKey(a,b.dataset,work(i)))){updateView();return;}
   hintLevels[i]=0;
   set.feedback(null);
   if(a==='look'){finishInteraction(i);return;}
@@ -130,7 +131,9 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
    finishInteraction(i);return;
   }
-  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}}
+  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok&&!result.basis){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}}
+  // The second question: a card that was not observed sends the learner back to observe, like a wrong conclusion.
+  if(a==='basis'){w.basis=Number(b.dataset.basis);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:result.message});}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)set.feedback({kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`});}
   if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))missed(i,1,a);if(!reasonFits(w))set.feedback({kind:'hint',text:checkLesson(state,i).message});}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];set.lastObject(t.id);playVisualFor(1700);sound.play({frequency:t.frequency,kind:t.id,duration:1.7});}

@@ -4,7 +4,7 @@ import { freshState, normalize, readState, writeState, canLesson, canRoute, chec
 import { lessons, legacyIndex, LESSON_COUNT, finalTasks, stageLessons } from '../src/data.js';
 import { runChallenge, checkChallenge, challengeRoundCount } from '../src/challenges.js';
 
-const oldWork=[{seen:['rubber','fork'],choice:0},{started:true,stopped:true,choice:1},{a:1,b:3},{heardA:true,heardB:true,pairKey:'1,3',choice:1},{lengths:[18,6],choice:0},{targetHeard:true,pattern:[18,6,12]},{media:['air','water','solid'],choice:1},{verified:{0:'air',1:'water',2:'solid'}},{heard:true,place:'library',situation:'reading',person:'reader'},{solutions:['pad'],before:true,after:true,afterKey:'pad',reason:'path',choice:0}];
+const oldWork=[{seen:['rubber','fork'],choice:0,basis:1},{started:true,stopped:true,choice:1,basis:0},{a:1,b:3},{heardA:true,heardB:true,pairKey:'1,3',choice:1,basis:2},{lengths:[18,6],choice:0,basis:0},{targetHeard:true,pattern:[18,6,12]},{media:['air','water','solid'],choice:1,basis:1},{verified:{0:'air',1:'water',2:'solid'}},{heard:true,place:'library',situation:'reading',person:'reader'},{solutions:['pad'],before:true,after:true,afterKey:'pad',reason:'path',choice:0}];
 const sound={play(){},sequence(){},stop(){}};
 const correctFinal=()=>Object.fromEntries(finalTasks.map((t,i)=>[i,t.answer]));
 function complete(s,i,work){s.work[i]=structuredClone(work);assert.equal(recordEvidence(s,i).ok,true,'activity '+(i+1)+': '+lessons[i].title);}
@@ -51,7 +51,7 @@ test('every activity blocks empty work and incorrect science choices',()=>{
 });
 test('A/B compares the actual pair and retains the original comparison snapshot',()=>{
   const s=freshState(),a=legacyIndex(2),b=legacyIndex(3);s.work[a]={a:2,b:2};assert.equal(checkLesson(s,a).ok,false);
-  complete(s,a,{a:3,b:1});s.work[b]={heardA:true,heardB:true,pairKey:'3,1',choice:1};assert.equal(checkLesson(s,b).ok,false);
+  complete(s,a,{a:3,b:1});s.work[b]={heardA:true,heardB:true,pairKey:'3,1',choice:1,basis:2};assert.equal(checkLesson(s,b).ok,false);
   s.work[b].choice=0;assert.equal(recordEvidence(s,b).ok,true);assert.equal(s.evidence[b].observation.pair.a,3);
   complete(s,a,{a:1,b:3});assert.equal(checkLesson(s,b).ok,false);assert.equal(s.evidence[b].observation.pair.a,3);
   const saved=normalize(s);assert.equal(saved.evidence[b].observation.pair.a,3);assert.equal(saved.evidence[a].observation.a,1);

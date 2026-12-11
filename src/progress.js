@@ -3,9 +3,9 @@ import { lessons } from './data.js';
 
 // Presentation state must not rewrite an already collected observation.
 const evidenceFields = [
-  ['seen','choice'], ['started','stopped','choice'], ['a','b'],
-  ['heardA','heardB','pairKey','choice'], ['lengths','choice'], ['targetHeard','pattern'],
-  ['media','choice'], ['verified'], ['heard','place','situation','person'],
+  ['seen','choice','basis'], ['started','stopped','choice','basis'], ['a','b'],
+  ['heardA','heardB','pairKey','choice','basis'], ['lengths','choice','basis'], ['targetHeard','pattern'],
+  ['media','choice','basis'], ['verified'], ['heard','place','situation','person'],
   ['solutions','before','after','afterKey','reason','choice']
 ];
 function snapshot(value) {

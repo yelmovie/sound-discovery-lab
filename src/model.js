@@ -9,7 +9,7 @@ function cleanWork(raw) {
   if (!object(raw)) return {};
   const result={};
   for(const key of ['started','stopped','heardA','heardB','targetHeard','heard','before','after']) result[key]=raw[key]===true;
-  for(const key of ['choice','force','a','b','length','currentCase','predict']) if(Number.isInteger(raw[key]))result[key]=raw[key];
+  for(const key of ['choice','force','a','b','length','currentCase','predict','basis']) if(Number.isInteger(raw[key]))result[key]=raw[key];
   for(const [key,allowed] of Object.entries({seen:['rubber','ruler','drum','fork'],lengths:[6,12,18],pattern:[6,12,18],media:['air','water','solid'],solutions:['pad','volume','time']})) result[key]=Array.isArray(raw[key])?raw[key].filter(x=>allowed.includes(x)).slice(0,key==='pattern'?3:10):[];
   for(const key of ['caseChoice','place','situation','person','afterKey','pairKey','reason']) if(typeof raw[key]==='string')result[key]=raw[key].slice(0,80);
   result.verified={};for(let k=0;k<3;k++)if(['air','water','solid'].includes(raw.verified?.[k]))result.verified[k]=raw.verified[k];
@@ -117,7 +117,7 @@ const begun={2:w=>w.a||w.b,4:w=>list(w.lengths).length,6:w=>list(w.media).length
 export const needsGuess = (i,w={},done=false) => {const l=lessons[i];return Boolean(l?.predict&&begun[l.base]&&!done&&!l.predict.choices[w.predict]&&!begun[l.base](w));};
 export const reasonFits = w => noiseReasons.some(r=>r.id===w?.reason&&r.tools.some(t=>list(w.solutions).includes(t)));
 export function checkLesson(s,i,stored=false) {
-  const w=s.work[i]||{};
+  const w=s.work[i]||{},earned=s.evidence?.[i]?.observation;
   if(!lessons[i])return fail('올바른 실험을 선택해 줘.');
   if(lessons[i].challenge)return checkChallenge(lessons[i].challenge,w.challenge)?{ok:true,message:lessons[i].summary}:fail('의뢰가 아직 남았어. 손잡이를 조절하고 한 번 더 들어 보자.');
   const current=lessons[i];i=current.base;
@@ -151,8 +151,14 @@ export function checkLesson(s,i,stored=false) {
     if (!stored && !reasonFits(w)) return fail(w.reason?'그 까닭은 네가 쓴 도구와 맞지 않아. 적용한 도구를 보고 적용 후 소리를 다시 들어 봐.':'소리가 줄어든 까닭을 네가 한 일에서 하나 골라 줘.');
   }
   if (legacyLessons[i]?.answer!==undefined && w.choice!==legacyLessons[i].answer) return fail(wrongChoice[i] || '관찰한 떨림과 소리를 다시 떠올려 봐. 선택을 바꾸고 다시 확인할 수 있어.');
+  // 2026-12-11 (Q4 ㉠): the right conclusion is followed by how the learner knows. `basis` marks that only this card is missing.
+  // Evidence earned before this step existed (no card in it) stays earned and is not asked again.
+  if (!stored && current.basis && w.basis!==current.basis.answer && !(earned && earned.basis===undefined && w.basis===undefined))
+    return {...fail(w.basis===undefined?'어떻게 알았는지 관찰한 것에서 하나 골라 줘.':'그건 네가 관찰한 것과 달라. 다시 살펴보고 골라 봐.'),basis:true};
   return {ok:true,message:current.summary};
 }
+/** True while the second question (how do you know?) is the one on screen. */
+export const basisStep = (s,i) => {const r=checkLesson(s,i);return Boolean(r.basis||r.ok&&lessons[i]?.basis&&s.work[i]?.basis!==undefined);};
 // Wrong-answer prompts point back to the evidence each activity actually produced.
 const wrongChoice={
   1:'누르기 전과 누른 뒤를 다시 비교해 봐. 떨림이 멈췄을 때 소리는 어땠어?',

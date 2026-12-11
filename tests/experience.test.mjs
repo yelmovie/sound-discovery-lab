@@ -42,7 +42,7 @@ test('five concept films and credited instrument effects ship in the offline ass
 test('every lesson has progressive hints and ready feedback requires actual evidence work',()=>{
  const state=freshState();
  for(let i=0;i<20;i++)for(let level=0;level<3;level++){const coach=coachFor(state,i,level);assert.equal(coach.ready,false);assert.equal(typeof coach.text,'string');assert.ok(coach.text.length>5);}
- state.work[0]={seen:['rubber','drum'],choice:0};assert.equal(coachFor(state,0).ready,true);assert.equal(coachFor(state,0).target,'[data-action="submit"]');
+ state.work[0]={seen:['rubber','drum'],choice:0,basis:1};assert.equal(coachFor(state,0).ready,true);assert.equal(coachFor(state,0).target,'[data-action="submit"]');
 });
 test('a restored rhythm guides a fresh performance instead of adding another first beat',()=>{
  const state=freshState();state.work[3]={challenge:{sequence:['울림'],sounding:true}};

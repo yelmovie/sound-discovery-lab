@@ -61,11 +61,12 @@ test('pressing the options in turn does not solve a locked question, observing i
 
 test('app wires the lock into every pick path and keeps the help record as before',async()=>{
   const app=(await Promise.all(['app.js','app-actions.js','app-views.js'].map(f=>readFile(new URL('../src/'+f,import.meta.url),'utf8')))).join('\n');
-  assert.match(app,/if\(heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset,work\(i\)\)\)\)\{updateView\(\);return;\}/,'taps');
+  assert.match(app,/if\(rushedPick\(i,a,e\.auto\)\|\|heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset,work\(i\)\)\)\)\{updateView\(\);return;\}/,'taps');
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
   assert.match(app,/heldByLock\(i,'ruler-length',false,`length:\$\{length\}`\)/,'the length slider counts as plucking again at that length');
   // A held-back press is not a miss: only missed() (one help step per wrong pick, as before) calls noteHelp for picks.
-  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,5);
+  // 2026-12-11: six pick paths with the second question (how do you know?).
+  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,6);
   assert.match(app,/function missed\(i,level,action\)\{noteHelp\(state,i,level\);/);
   assert.match(app,/if\(choiceLocks\.has\(i\)\)\{[^]*?target:redoTarget\(i,lockSeen\[i\]\)\|\|lookTarget\(lockRules\[i\]\)\};\}/,'the glow moves to the observations still to redo');
 });

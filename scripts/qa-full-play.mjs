@@ -8,7 +8,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import assert from 'node:assert/strict';
 import {lessons,finalTasks} from '../src/data.js';
-import {lockRules,lookTarget} from '../src/choice-lock.js';
+import {lockRules,lookTarget,RUSH_MS} from '../src/choice-lock.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const run=process.argv[2]||'exploratory';
@@ -82,6 +82,8 @@ async function click(selector,label=selector){
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('.experiment-board .is-locked').count(),0,'redoing the observation opens the options');
  }
+ // 2026-12-11 (Q4 ㉠): a pick in a flurry of presses is not taken (choice-lock.js rushed), so picks are made unhurried.
+ if(/data-action="(choice|basis|reason|case-choice|diagnostic|challenge-(select|zone|solution|strike))"/.test(selector))await page.waitForTimeout(RUSH_MS+100);
  await page.locator(selector).click();await page.waitForTimeout(90);
  events.push({type:'click',label,route:await domRoute(),beforeEvidence:Object.keys(before?.evidence||{}).length});
 }
@@ -115,6 +117,8 @@ async function autoplay(i,label){
 async function roundWait(i,n){await page.waitForFunction(({i,n,key})=>JSON.parse(localStorage.getItem(key))?.work?.[i]?.challenge?.proof?.length===n,{i,n,key},{timeout:3000});await page.waitForTimeout(560);}
 async function evidence(i){await page.waitForFunction(({i,key})=>Boolean(JSON.parse(localStorage.getItem(key))?.evidence?.[i]),{i,key},{timeout:3000});assert.equal(await page.locator('[data-action="continue"]').count(),1);await record(`lesson-${i}-complete`,{shot:i%4===3||i===4||i===8});checks.push(`lesson ${i}: earned evidence and visible continue`);}
 const choices=async(i,n)=>{await action('choice',`[data-choice="${n}"]`,`lesson-${i}-choice-${n}`);await record(`lesson-${i}-choice-${n}`);};
+// 2026-12-11 (Q4 ㉠): after the right conclusion, how the learner knows. One right pick alone earns nothing.
+const basis=async(i,n=lessons[i].basis.answer)=>{assert.equal(Boolean((await saved()).evidence?.[i]),false,'the conclusion alone earns no evidence');await action('basis',`[data-basis="${n}"]`,`lesson-${i}-basis-${n}`);await record(`lesson-${i}-basis-${n}`,{shot:n===lessons[i].basis.answer});};
 const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,0,2],[2,1,0]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[18,3],[6,3]],sensor:['air','water','solid'],classify:['air','water','solid','solid'],solutions:['pad','volume','time','place'],festival:['balanced']};
 let reloadChecked=false,rhythmReloadChecked=false;
 async function playLesson(i){
@@ -140,15 +144,15 @@ async function playLesson(i){
   // 2026-11-30: the first observation opens with the learner's own prediction; playback waits for it. 2026-12-02: facilities 2~5 too.
   if(await page.locator('[data-action="predict"]').count())await action('predict','[data-choice="1"]');
   await autoplay(i,`lesson-${i}-auto`);
-  if(i===0){await choices(i,1);assert.equal(Boolean((await saved()).evidence?.[i]),false);await choices(i,0);}
-  if(i===1)await choices(i,1);
-  if(i===5){const pair=(await saved()).evidence[4].observation;await choices(i,pair.a>pair.b?0:1);}
+  if(i===0){await choices(i,1);assert.equal(Boolean((await saved()).evidence?.[i]),false);await choices(i,0);await basis(i,0);await basis(i);}
+  if(i===1){await choices(i,1);await basis(i);}
+  if(i===5){const pair=(await saved()).evidence[4].observation;await choices(i,pair.a>pair.b?0:1);await basis(i);}
   if(i===8){
    if(!reloadChecked){const before=await saved();await page.reload({waitUntil:'domcontentloaded'});await page.locator(`.lesson-page[data-lesson="${i}"]`).waitFor();assert.deepEqual((await saved()).work[i].lengths,before.work[i].lengths);assert.equal(await player(),'idle');reloadChecked=true;checks.push('lesson8 reload restores actual observation work and route, player remains stopped');await record('lesson-8-after-real-reload',{shot:true});}
-   await choices(i,0);
+   await choices(i,0);await basis(i);
   }
   if(i===9){await action('pattern-reset');for(const n of [18,6,12]){await action('note',`[data-length="${n}"]`);await record(`lesson-${i}-note-${n}`);}}
-  if(i===12)await choices(i,1);
+  if(i===12){await choices(i,1);await basis(i);}
   if(i===13){for(let k=0;k<3;k++){await page.waitForTimeout(560);await action('case-choice',`[data-medium="${['air','water','solid'][k]}"]`);const text=await page.locator('#coach-hint').textContent();if(/물를/.test(text)){issues.push({severity:'copy',label:'lesson13 water grammar',text,lastAction});console.log('COPY '+JSON.stringify({lesson:i,text}));}await record(`lesson-${i}-case-${k}`);}}
   if(i===16){await action('diagnostic','[data-field="place"][data-value="library"]');await record('diagnosis-place');await action('diagnostic','[data-field="situation"][data-value="reading"]');await record('diagnosis-situation');await action('diagnostic','[data-field="person"][data-value="drummer"]');await record('diagnosis-wrong-person',{shot:true});const hint=await page.locator('#coach-hint').textContent();const target=await page.locator('.next-target,.next-choice-group').evaluateAll(es=>es.map(e=>({text:e.textContent,person:Boolean(e.matches('[data-field="person"]')||e.querySelector('[data-field="person"]'))})));assert.ok(target.some(e=>e.person)||/다시|틀|불편한 사람|영향/.test(hint),`Wrong person received unrelated cue: ${JSON.stringify({hint,target})}`);await action('diagnostic','[data-field="person"][data-value="reader"]');}
   if(i===17){await action('solution','[data-solution="pad"]');await record('lesson-17-pad');await action('noise-after');await action('reason','[data-reason="source"]');assert.equal(Boolean((await saved()).evidence?.[i]),false,'a reason for an unused tool does not pass');await action('reason','[data-reason="path"]');await choices(i,0);}
@@ -193,7 +197,9 @@ async function revisit(i){
  await action('notebook-stage',`[data-stage="${Math.floor(i/4)}"]`);await click(`dialog [data-action="goto"][data-route="lesson/${i}"]`,`notebook-revisit-${i}`);await page.waitForTimeout(380);assert.equal(await domRoute(),`lesson/${i}`);
 }
 async function viewportRegressions(viewports=process.env.QA_VIEWPORTS?process.env.QA_VIEWPORTS.split(',').map(v=>v.split('x').map(Number)):[[915,412],[1024,768],[1920,1080],[830,515]]){
- for(const [width,height]of viewports){await page.setViewportSize({width,height});for(const i of [0,5,8,12,17]){await revisit(i);await record(`${width}x${height}-lesson-${i}-revisit`,{shot:i===8});await autoplay(i,`${width}x${height}-lesson-${i}-auto`);const correct=i===5?((await saved()).evidence[4].observation.a>(await saved()).evidence[4].observation.b?0:1):i===12?1:0;await choices(i,1-correct);assert.equal(await page.locator('[data-action="continue"]').count(),0);assert.equal(Object.keys((await saved()).evidence).length,20);await choices(i,correct);await evidence(i);await advance(i);checks.push(`${width}x${height} lesson ${i}: actual earned work, auto, wrong/correct choice, continue`);}
+ for(const [width,height]of viewports){await page.setViewportSize({width,height});for(const i of [0,5,8,12,17]){await revisit(i);await record(`${width}x${height}-lesson-${i}-revisit`,{shot:i===8});await autoplay(i,`${width}x${height}-lesson-${i}-auto`);// A finished activity with a second question reopens on its cards (the conclusion is the chip above them), so the revisit re-picks the card.
+   const card=lessons[i].basis,correct=card?card.answer:0,wrong=card?(correct+1)%3:1,pick=async n=>{if(!card)return choices(i,n);await action('basis',`[data-basis="${n}"]`,`lesson-${i}-basis-${n}`);await record(`lesson-${i}-basis-${n}`);};
+   await pick(wrong);assert.equal(await page.locator('[data-action="continue"]').count(),0);assert.equal(Object.keys((await saved()).evidence).length,20);await pick(correct);await evidence(i);await advance(i);checks.push(`${width}x${height} lesson ${i}: actual earned work, auto, wrong/correct ${card?'card':'choice'}, continue`);}
   if(width<=915){await revisit(11);if(await page.locator('[data-action="challenge-replay"]').count())await action('challenge-replay');await page.locator('#experiment-speed').selectOption('2');await action('auto-play');await page.waitForFunction(()=>document.querySelector('#mix-length')?.value==='6',{},{timeout:6000});await physicalClick('[data-action="challenge-check"]');assert.equal(await page.locator('.challenge-shell').getAttribute('data-round'),'0');assert.match(await page.locator('#coach-hint').textContent(),/멈췄어/);await record(`${width}x${height}-handoff-message`,{shot:true});await revisit(16);await action('diagnostic','[data-field="person"][data-value="drummer"]');assert.ok(await page.locator('.next-target[data-field="person"],.next-choice-group [data-field="person"],.next-target[data-action="noise-scene"]').count(),'the glow goes to the person options or, while locked after the miss (12-05), to the scene sound');await record(`${width}x${height}-wrong-diagnosis-message`,{shot:true});await action('diagnostic','[data-field="person"][data-value="reader"]');await evidence(16);checks.push(`${width}x${height}: new handoff and wrong-person guidance remain visible and recoverable`);}
  }
 }
@@ -213,7 +219,7 @@ async function boundaryIssue(label,detail){const item={severity:'confirmed',labe
 async function tracePointer(){
  assert.equal(await domRoute(),'lesson/5');assert.equal((await saved()).restored,true);await page.setViewportSize({width:830,height:515});await autoplay(5,'trace-auto');await record('trace-before-pointer',{shot:true});
  await page.evaluate(()=>{window.__qaPointerTrace=[];const rect=e=>{const r=e?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height}:null;};for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{const control=e.target.closest('[data-action]');const snapshot=phase=>window.__qaPointerTrace.push({type,phase,target:e.target.tagName,action:control?.dataset.action,choice:control?.dataset.choice,x:e.clientX,y:e.clientY,footer:rect(document.querySelector('.activity-footer')),board:rect(document.querySelector('.experiment-board')),choices:[...document.querySelectorAll('[data-action="choice"]')].map(b=>({choice:b.dataset.choice,rect:rect(b),class:b.className})),player:document.querySelector('.autoplay-controls')?.dataset.playerState});snapshot('capture');requestAnimationFrame(()=>snapshot('next-frame'));},{capture:true});});
- const before=await saved();await physicalClick('[data-action="choice"][data-choice="0"]');await record('trace-after-pointer',{shot:true});const trace=await page.evaluate(()=>window.__qaPointerTrace),after=await saved();await writeFile(path.join(out,'pointer-trace.json'),JSON.stringify({before,after,trace},null,2));checks.push(`pointer trace: work choice ${before.work[5].choice} -> ${after.work[5].choice}, events ${trace.length}`);assert.equal(after.work[5].choice,0,'first real click after autoplay must apply the chosen answer');
+ const before=await saved();await physicalClick('[data-action="basis"][data-basis="0"]');await record('trace-after-pointer',{shot:true});const trace=await page.evaluate(()=>window.__qaPointerTrace),after=await saved();await writeFile(path.join(out,'pointer-trace.json'),JSON.stringify({before,after,trace},null,2));checks.push(`pointer trace: work basis ${before.work[5].basis} -> ${after.work[5].basis}, events ${trace.length}`);assert.equal(after.work[5].basis,0,'first real click after autoplay must apply the chosen answer');
 }
 async function fontProbeExisting(){assert.equal((await saved()).restored,true);for(const [width,height]of [[1280,800],[1920,1080]]){await page.setViewportSize({width,height});for(const i of [8,11]){await revisit(i);await record(`${width}x${height}-lesson-${i}-font-entered`);await autoplay(i,`${width}x${height}-lesson-${i}-font-probe`);await record(`${width}x${height}-lesson-${i}-font-final`,{shot:true});}}}
 async function boundaryChecks(){

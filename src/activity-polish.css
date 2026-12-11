@@ -194,3 +194,20 @@ body:has(dialog[open]) .tap-cue{display:none}
 @keyframes coach-hop{30%{translate:0 -9px;rotate:-8deg}60%{translate:0 0;rotate:5deg}}
 @keyframes tap-cue-bob{50%{translate:0 9px}}
 @keyframes tap-cue-bob-down{50%{translate:0 -9px}}
+/* 2026-12-11 (Q4 ㉠): on short landscape screens the three "어떻게 알았어?" cards sit in one row under the fork pictures
+   and the ruler, so the experiment is not shrunk to fit a third row. */
+@container experiment (max-height:405px){
+ .experiment-content :is(.fork-workspace .vibration-controls,.ruler-adjustment .answer-group) .basis-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .experiment-content :is(.fork-workspace,.ruler-adjustment) .basis-options .choice{padding:4px 6px;line-height:1.25}
+ /* The saved ruler screen has a two-line title, so the column tightens instead of scaling the text below 16px. */
+ .experiment-content .ruler-adjustment:has(.basis-group){gap:3px}
+ .experiment-content .ruler-adjustment .basis-options .choice{min-height:44px;padding:2px 6px}
+}
+/* The comparison and three-materials screens stack the answer under wide pictures. Three cards in one row keep the
+   answer as tall as it was with two options, so it never slides over the listen buttons (also once the activity is saved). */
+@container experiment (min-height:371px) and (min-width:700px){
+ .experiment-content:is(.activity-base-3,.activity-base-6)>.basis-group .basis-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* The second question adds a heading row under the two drums, so the drums give that row back (the listen buttons
+   used to slide over the heading once the saved line took its own row). */
+@media(min-height:521px){.experiment-content.activity-base-3:has(>.basis-group) .sample-pair.large .sample-drum .prop-img{height:clamp(56px,29vh,300px)}}

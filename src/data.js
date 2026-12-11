@@ -69,20 +69,22 @@ export const stages = [
   {name:'전달 네트워크', short:'전달', color:'#69dcb4', icon:'network', x:456,y:277, mission:'끊어진 도시의 통신을 되살려 줘.', reward:'소리가 전달되는 길을 찾는 힘', standards:['4과07-03'], objective:'소리가 공기·물·고체를 통해 전달되는 것을 관찰하고 생활 상황에 적용한다.', review:CURRICULUM_REVIEW, restored:'물속과 땅 위의 친구들이 연결됐어!'},
   {name:'소음 관리센터', short:'배려', color:'#ffa0a9', icon:'leaf', x:188,y:280, mission:'모두가 편안한 도서관을 만들어 줘.', reward:'상황에 맞게 소리를 다루는 힘', standards:['4과07-03'], objective:'불편한 소리를 줄이는 방법을 찾아 상황에 맞게 실천하고 필요한 소리는 살린다.', review:CURRICULUM_REVIEW, restored:'책 읽는 친구들이 편안해졌어!'}
 ];
+// 2026-12-11 (Q4 ㉠): `basis` is the second question after the right conclusion, "어떻게 알았어?". Its cards are
+// observations; the two wrong ones were never seen in that activity. The evidence is earned only with the right card.
 export const legacyLessons = [
-  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','북처럼 큰 물체만 떨려.'], answer:0, summary:'소리가 나는 물체는 떨려.',
+  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','북처럼 큰 물체만 떨려.'], answer:0, basis:{cards:['북만 떨렸어.','울린 물체가 모두 떨렸어.','모두 가만히 있었어.'],answer:1}, summary:'소리가 나는 물체는 떨려.',
    // 2026-11-30: a prediction comes before the first ring. It has no right answer and is never graded.
    predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.']}},
   // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
-  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
+  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,basis:{cards:['잡으니 선이 평평해졌어.','잡아도 선이 물결쳤어.','잡으니 선이 더 커졌어.'],answer:0},summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
   {title:'나만의 소리 실험 A와 B',task:'같은 북을 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳐서 두 소리 A와 B를 담았어.',
    // 2026-12-01: every facility opens with a prediction, like the first one. No right answer, never graded.
    predict:{question:'쳐 보기 전에 예측해 봐. 같은 북을 더 세게 치면 소리는 어떻게 될까?',choices:['더 커질 거야.','더 작아질 거야.','잘 모르겠어.']}},
-  {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],summary:'더 세게 친 쪽이 더 크게 떨렸고 소리도 더 컸어.'},
-  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
+  {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],basis:{cards:['두 그림이 똑같았어.','더 살짝 친 쪽 그림이 컸어.','더 세게 친 쪽 그림이 컸어.'],answer:2},summary:'더 세게 친 쪽이 더 크게 떨렸고 소리도 더 컸어.'},
+  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,basis:{cards:['짧은 자 소리가 더 높았어.','긴 자 소리가 더 높았어.','두 소리가 똑같았어.'],answer:0},summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
    predict:{question:'튕겨 보기 전에 예측해 봐. 자의 떨리는 부분을 짧게 하면 소리는 어떻게 될까?',choices:['더 높아질 거야.','더 낮아질 거야.','잘 모르겠어.']}},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
-  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
+  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,basis:{cards:['공기 실험만 들렸어.','세 실험 모두 들렸어.','아무것도 안 들렸어.'],answer:1},summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
    predict:{question:'실험하기 전에 예측해 봐. 물속에서도 소리가 들릴까?',choices:['들릴 거야.','안 들릴 거야.','잘 모르겠어.']}},
   {title:'새로운 곳에서도 통할까?',task:'상황을 읽고 주로 어떤 물질을 통해 소리가 전해지는지 확인해 봐.',goal:'새 상황 3개에 전달 원리 적용하기',summary:'목소리는 공기, 물속 돌 소리는 물, 탁자의 두드림은 고체로 전달돼.'},
   {title:'누구에게 불편한 소리일까?',task:'동아리의 북소리 때문에 책 읽기가 어려워졌어. 현장 정보를 살펴봐.',goal:'위치 · 상황 · 영향을 받는 사람 연결하기',summary:'도서관 옆 복도의 북소리가 독서 중인 친구들의 집중을 방해했어.',

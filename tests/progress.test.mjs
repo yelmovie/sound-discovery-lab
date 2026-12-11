@@ -4,7 +4,7 @@ import { freshState, normalize, checkLesson, canLesson, evidenceCount } from '..
 import { collectReadyEvidence, evidenceMatches, captureStrike } from '../src/progress.js';
 
 test('a meaningful last observation records once and unlocks the next activity',()=>{
- const s=freshState();s.work[0]={seen:['rubber'],choice:0};
+ const s=freshState();s.work[0]={seen:['rubber'],choice:0,basis:1};
  assert.equal(collectReadyEvidence(s,0),false);assert.equal(canLesson(s,1),false);
  s.work[0].seen.push('drum');assert.equal(collectReadyEvidence(s,0),true);
  const evidence=s.evidence[0];assert.equal(evidenceMatches(s,0),true);assert.equal(canLesson(s,1),true);
@@ -12,14 +12,14 @@ test('a meaningful last observation records once and unlocks the next activity',
  assert.equal(evidenceCount(s),1);
 });
 test('revisiting a collected activity does not erase its evidence on a wrong attempt',()=>{
- const s=freshState();s.work[0]={seen:['rubber','drum'],choice:0};collectReadyEvidence(s,0);
+ const s=freshState();s.work[0]={seen:['rubber','drum'],choice:0,basis:1};collectReadyEvidence(s,0);
  const original=structuredClone(s.evidence[0]);s.work[0].choice=1;
  assert.equal(evidenceMatches(s,0),false);assert.equal(collectReadyEvidence(s,0),false);
  assert.deepEqual(s.evidence[0],original);
  s.work[0].choice=0;assert.equal(evidenceMatches(s,0),true);
 });
 test('normalized autosaved observations remain ready across a reload',()=>{
- const s=freshState();s.work[0]={seen:['rubber','drum'],choice:0};collectReadyEvidence(s,0);
+ const s=freshState();s.work[0]={seen:['rubber','drum'],choice:0,basis:1};collectReadyEvidence(s,0);
  const reloaded=normalize(JSON.parse(JSON.stringify(s)));
  assert.equal(evidenceMatches(reloaded,0),true);assert.equal(collectReadyEvidence(reloaded,0),false);
 });
@@ -32,7 +32,7 @@ test('strikes capture two different sounds and repeated identical hits do not fa
 });
 test('changed A/B evidence requires a fresh comparison and keeps the earlier comparison snapshot',()=>{
  const s=freshState();s.work[4]={a:1,b:3};collectReadyEvidence(s,4);
- s.work[5]={heardA:true,heardB:true,pairKey:'1,3',choice:1};collectReadyEvidence(s,5);
+ s.work[5]={heardA:true,heardB:true,pairKey:'1,3',choice:1,basis:2};collectReadyEvidence(s,5);
  s.work[4].b=2;collectReadyEvidence(s,4);
  assert.equal(checkLesson(s,5).ok,false);assert.equal(evidenceMatches(s,5),false);
  assert.equal(s.evidence[5].observation.pair.b,3);
@@ -46,7 +46,7 @@ test('transient challenge messages do not issue a second observation',()=>{
 test('preparing a new force or ruler length leaves the collected comparison usable',()=>{
  const s=freshState();s.work[4]={a:1,b:3,force:3};collectReadyEvidence(s,4);
  s.work[4].force=2;assert.equal(evidenceMatches(s,4),true);assert.equal(collectReadyEvidence(s,4),false);
- s.work[8]={lengths:[18,6],length:6,choice:0};collectReadyEvidence(s,8);
+ s.work[8]={lengths:[18,6],length:6,choice:0,basis:0};collectReadyEvidence(s,8);
  s.work[8].length=12;assert.equal(evidenceMatches(s,8),true);
 });
 test('automatic collection still requires listening and correct science',()=>{

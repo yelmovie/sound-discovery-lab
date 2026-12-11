@@ -1,14 +1,20 @@
 import {art,rulerIllustration} from './illustrations.js';
 import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
-import {reasonFits,needsGuess} from './model.js';
+import {reasonFits,needsGuess,basisStep} from './model.js';
 import {liveWave,rulerKey} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function answerChoices(i,w,button){
+// 2026-12-11 (Q4 ㉠): the second question after the right conclusion. The conclusion stays beside it as a small tag.
+const basisCards=(i,w,button)=>`<div class="answer-options basis-options">${lessons[i].basis.cards.map((card,k)=>button(card,'basis',`data-basis="${k}" aria-pressed="${w.basis===k}"`,`choice ${w.basis===k?'selected':''}`)).join('')}</div>`;
+function answerChoices(i,w,button,how=false){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
+ if(how)return `<section class="answer-group basis-group" role="group" aria-labelledby="answer-question-${i}">
+  <h2 class="answer-question" id="answer-question-${i}"><span class="my-guess">${esc((lesson.base===4?['높아져.','낮아져.']:lesson.choices)[w.choice])}</span> 어떻게 알았어?</h2>
+  ${basisCards(i,w,button)}
+ </section>`;
  const guess=lesson.predict?.choices[w.predict];
  // 2026-12-11: the prediction stays beside the question as a small tag (no extra sentence to read).
  const q=lesson.base===4?'짧아질수록 소리의 높낮이는?':lesson.question,question=guess?`<span class="my-guess">내 예측 “${esc(guess)}”</span> ${q}`:q;
@@ -19,7 +25,7 @@ function answerChoices(i,w,button){
  </section>`;
 }
 export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record='',caseTry=()=>({miss:0,tried:[]})}){
- const choiceGroup=(i,w)=>answerChoices(i,w,button);
+ const how=basisStep(state,index),choiceGroup=(i,w)=>answerChoices(i,w,button,how);
  const diagnostic=(...args)=>diagnosticChoices(button,...args);
  const missing=(...args)=>missingRecord(button,icon,...args);
   const i=lessons[index].base;
@@ -51,17 +57,17 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
   if(i===1){
    // Once both pictures are recorded they become the two answers: the learner points at the evidence itself.
    const both=w.started&&w.stopped;
-   const picture=(k,label,body)=>both?button(`<b>${label}</b>${body}`,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}" aria-label="${lessons[index].choices[k]}"`,`choice evidence-card ${w.choice===k?'selected':''}`):`<div><b>${label}</b>${body}</div>`;
+   const picture=(k,label,body)=>both&&!how?button(`<b>${label}</b>${body}`,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}" aria-label="${lessons[index].choices[k]}"`,`choice evidence-card ${w.choice===k?'selected':''}`):`<div><b>${label}</b>${body}</div>`;
    return `<div class="vibration-workspace fork-workspace">
    <figure class="vibration-art ${live?'pulse':''}" data-tap="#fork-control">${toolGraphic('fork')}</figure>
    <div class="vibration-controls">
     ${button(live?`${icon('hand')} 잡아서 멈추기`:`${icon('play')} 소리굽쇠 울리기`,live?'fork-stop':'fork-start','id="fork-control"','btn primary fork-control')}
     <section class="${both?'answer-group':''}" role="group" aria-labelledby="answer-question-${index}">
-     <h2 class="answer-question" id="answer-question-${index}" ${both?'':'hidden'}>${lessons[index].question}</h2>
+     <h2 class="answer-question" id="answer-question-${index}" ${both?'':'hidden'}>${how?'어떻게 알았어?':lessons[index].question}</h2>
      <div class="comparison">
       ${picture(0,'잡기 전',w.started?wave(.8,5,false,live?4000:0):'<span class="wave-placeholder" aria-label="잡기 전 기록 대기"></span>')}
       ${picture(1,'잡은 뒤',w.stopped?wave(0,0,true):'<span class="wave-placeholder" aria-label="잡은 뒤 기록 대기"></span>')}
-     </div>
+     </div>${how?basisCards(index,w,button):''}
     </section>
    </div>
   </div>`;

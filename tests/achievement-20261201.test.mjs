@@ -6,7 +6,7 @@ import { freshState, normalize, recordEvidence } from '../src/model.js';
 import { lessons, LESSON_COUNT } from '../src/data.js';
 import { standardGoals, cleanAchievement, noteHelp, closeRun, openRun, activityLevel, standardLevel } from '../src/achievement.js';
 
-const finished=()=>{const s=freshState();s.work[0]={predict:0,seen:['rubber','fork'],choice:0};assert.equal(recordEvidence(s,0).ok,true);return s;};
+const finished=()=>{const s=freshState();s.work[0]={predict:0,seen:['rubber','fork'],choice:0,basis:1};assert.equal(recordEvidence(s,0).ok,true);return s;};
 const reload=s=>normalize(JSON.parse(JSON.stringify(s)));
 
 test('every activity belongs to exactly one standard and no standard is left out',()=>{

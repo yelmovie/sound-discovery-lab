@@ -8,7 +8,7 @@ import { createVoice, voiceFor, voiceCue } from './voice.js';
 import { conceptTerms, emphasize } from './concepts.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
 import { noteHelp, closeRun, openRun } from './achievement.js';
-import { lockRules, lockGate, lockLeft, lookActions, LOOK_AGAIN_MS } from './choice-lock.js';
+import { lockRules, lockGate, lockLeft, lookActions, LOOK_AGAIN_MS, rushed, isPick, RUSH_TAPS, RUSH_SAY } from './choice-lock.js';
 import { swingRuler } from './ruler-swing.js';
 import { placeTapCue } from './tap-cue.js';
 import { button, icon, icons, esc, arr } from './app-markup.js';
@@ -49,6 +49,11 @@ function heldByLock(i,action,auto=false,key=action){const gate=lockGate(choiceLo
  if(gate!=='block'||auto)return false;lockNudge=true;if(feedback?.kind!=='error')feedback={kind:'hint',text:lockRules[i].say};return true;}
 // A held press keeps the miss hint on screen (it says what to look for) and nudges the look-again control instead.
 let lockNudge=false;
+// 2026-12-11 (Q4 ㉠): when the last presses on an activity were made. A pick that lands in a flurry is not taken;
+// 삐오 asks to slow down. The autoplay demo never picks. Never saved, nothing counted.
+const presses=[];
+function rushedPick(i,action,auto=false){if(auto)return false;const now=Date.now(),fast=rushed(presses,now);presses.push(now);if(presses.length>RUSH_TAPS)presses.shift();
+ if(!fast||!isPick(i,action))return false;if(feedback?.kind!=='error')feedback={kind:'hint',text:RUSH_SAY};return true;}
 const sound=new SoundEngine();configureSound();
 // Voices (characters, narration, villain lines, concept captions) have their own switch since 2026-11-20.
 function voiceOn(){return !state.settings.muted&&state.settings.voice;}
@@ -442,4 +447,4 @@ window.addEventListener('resize',()=>{syncExperimentPlayer();fitExperiment();});
 window.visualViewport?.addEventListener('resize',fitExperiment);
 document.fonts.ready.then(fitExperiment);
 // Shared with the modules split out of this file (2026-12-05): app-markup, app-views, app-dialogs, app-actions.
-export { set, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, cancelAdvance, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
+export { set, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, cancelAdvance, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
