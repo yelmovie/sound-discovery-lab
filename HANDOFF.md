@@ -1,3 +1,8 @@
+# 직관·탐구 흐름 다듬기 (2026-12-11)
+지침 `_shared/INTUITIVE-FLOW-20261211.md` 11번 줄. 흐름·저장·음성 문장은 그대로, 화면 글만 줄였다: 질문을 되풀이하던 하단·자동재생 안내 정리, 질문 앞 「내 예측」 꼬리표(`.my-guess`), 저장 뒤 의뢰 돌아보기 요약 숨김(`.lesson-saved .challenge-recap .challenge-summary`), 첫 오답 한 문장, 세 번째 오답은 결론 대신 「고른 답이 맞다면 보여야 할 것」. 고칠 목록 `docs/INTUITIVE-FLOW-20261211.md`, 성적표 `docs/reviews/SCORE-20261211.md`, 120점 계획 `docs/SCORE-120-20261211.md`.
+점수: 86 → 89(실기기 제외 90 → 93), 가산 19/20 → 112/120. 커밋 `e548a24` → Worker 버전 `d68d73ed-372a-4d06-8ea2-c35b020495a7`, 운영 해시 일치.
+남은 것: Q4 막 눌러 통과 FAIL은 사용자 결정(㉠ 근거 카드 / ㉡ 틀린 뒤 힌트 관찰만 다시 / ㉢ 보기 늘리기), 실물 대기 B16·B19·D10·D13·D1. 측정 스크립트는 `.tmp/intuitive-flow-20261211/`(`measure.mjs`·`random-tap.mjs`·`text-summary.mjs`).
+---
 # 좌측 상단 홈·이전·지도 버튼 (2026-12-11)
 지침 `_shared/NAV-BUTTONS-20261211.md` 11번 줄. `src/app-views.js` `header()`의 `nav-left`에 지도 아이콘 버튼(`icon('map')`, `goto` → `navigate('map')`, `aria-label="지도"`)을 이전 버튼 뒤에 추가했다. 시작 화면은 버튼 없음, 지도 화면은 홈·이전만, 그 밖(활동·로딩·실패·최종 미션·인증서)은 홈·이전·지도. 활동 화면 제목 카드가 세 번째 버튼에 가려져 `src/student-flow.css` 끝에 `.lesson-heading` 왼쪽 여백 172px(가로 601px 이상)를 더했다.
 검증: check·테스트 212·build, 어사이드로 1280×720·1024×768·844×390에서 지도·활동 1~3·최종 미션·인증서의 버튼 순서·가림·이동(홈→시작 화면, 활동 1의 이전→지도, 지도 버튼→지도 화면) 확인, 스크린샷 `_scratch/nav-buttons-20261211/11/`. 커밋 `e4eae8b`·`1deef24` → Worker `sound-discovery-lab` 버전 `b96263c1-a22a-42cd-b919-fbcffc5d9fa6`, `app-views.js`·`student-flow.css`·`app.css`·index MATCH.
