@@ -319,3 +319,8 @@ dialog.modal-npc { width: min(720px, 92vw); }
 @media (min-width: 1000px) {
   .settings-voice small, .settings-progress { font-size: var(--read-small); }
 }
+
+/* 2026-12-11: room for the third top-left button (home, back, map) on lesson screens. */
+@media (min-width: 601px) {
+  .lesson-page.single-screen .lesson-heading { padding-left: 172px; }
+}
