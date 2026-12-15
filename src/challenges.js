@@ -4,7 +4,7 @@ import { transferSound } from './samples.js';
 import { lengths, media, mediumMiss } from './data.js';
 import { liveWave, rulerKey } from './manipulations.js';
 
-import {sensorScenes,parts,rhythms,signals,sortOrders,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
+import {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
 import {alignProof} from './challenge-rules.js';
 
@@ -65,7 +65,7 @@ function recap(id,{beat,prop}){
     parts:()=>parts.map(p=>[pic(p.art),`${p.name} · ${p.answers[p.answer]}`]),
     rhythm:()=>rhythms.map(r=>[`<span class="recap-signal">${r.map((label,n)=>beat(label,n,true)).join('')}</span>`,r.join(' · ')]),
     signal:()=>signals.map(t=>[strengthArt(t.target),`${t.name} · ${['','살살','보통','세게'][t.target]}`]),
-    sort:()=>['작은 소리','중간 소리','큰 소리'].map((label,n)=>[strengthArt(n+1),label]),
+    sort:()=>[1,2,3].map(n=>[strengthArt(n),`${cheerStands[n]} · ${['','살살','보통','세게'][n]}`]),
     melody:()=>melodies.map(m=>[pitchScore(m,true),m.map(length=>`${length} cm`).join(' → ')]),
     mix:()=>mixes.map(t=>[rulerKey(t.length),`${t.length} cm · ${strength[t.force]}`]),
     sensor:()=>sensorScenes.map(m=>[pic(m.art),`${m.title} · ${medium(m.id)}`]),
@@ -73,6 +73,16 @@ function recap(id,{beat,prop}){
     solutions:()=>cases.map(t=>[pic(t.art),solutionTools.find(tool=>tool.id===t.answer).name]),
     festival:()=>[[pic('care-volume'),'음악은 조금 작게'],[prop?.('transmitter','')||'','안내 방송은 잘 들리게'],[pic('care-pad'),'의자에는 패드']]
   }[id]||(()=>[]))();
+}
+
+/** The gauge marker's place when the hit button was pressed (cheer-drum game); null while it is stopped or hidden. */
+export function readGauge(button){
+  const gauge=button?.closest?.('.cheer-game')?.querySelector('.cheer-gauge'),dot=gauge?.querySelector('.gauge-dot');
+  if(!gauge||!dot||dot.classList.contains('is-stopped'))return null;
+  const g=gauge.getBoundingClientRect(),d=dot.getBoundingClientRect();
+  if(!(g.width>0)||!(d.width>0))return null;
+  const pos=Math.min(1,Math.max(0,(d.left+d.width/2-g.left)/g.width));
+  return {pos,force:gaugeForce(pos)};
 }
 
 export function pitchScore(sequence, heard) {
@@ -144,7 +154,30 @@ export function challengeView(id,w,h) {
      <div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}" ${out(n)}`,`swipe-step ${c.force===n?'selected':''} ${dim(n)}`)).join('')}</div>
      <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}</div></div>`;
   }else if(id==='sort'){
-    const live=h.playingUntil>Date.now();body=`<div class="sort-cards">${sortOrders[k].map((v,n)=>`<div class="sound-parcel ${c.selected===n?'selected':''} ${live&&c.selected===n?'is-ringing':''}" style="--amp:${v}">${control(`${art('sound-parcel','','concept-thumb')}<b class="parcel-title">${icon('play')} 상자 ${'ABC'[n]}${(c.listened||[]).includes(n)?' <img class="mini-check" src="/image/generated/map-nodes/badge-check.webp" alt="들어 봄" draggable="false">':''}</b>`,'parcel',`data-value="${n}" data-drag-kind="parcel" aria-pressed="${c.selected===n}" aria-label="상자 ${'ABC'[n]} 듣고 옮기기"`,'drag-handle')}</div>`).join('')}</div><div class="sort-slots">${[0,1,2].map(n=>control(`<span class="slot-level" aria-hidden="true">${[0,1,2].map(j=>`<i class="${j<=n?'on':''}"></i>`).join('')}</span><b>${c.slots?.[n]!=null?`상자 ${'ABC'[c.slots[n]]}`:'빈 칸'}</b><span>${['작은 소리','중간 소리','큰 소리'][n]}</span>${x.miss>=3&&c.slots?.[n]!=null&&sortOrders[k][c.slots[n]]===n+1?check('자리가 맞아'):''}`,'slot',`data-value="${n}" data-drop-kind="parcel" aria-label="${['작은 소리','중간 소리','큰 소리'][n]} 칸${c.slots?.[n]!=null?`, 상자 ${'ABC'[c.slots[n]]}`:', 비어 있음'}"`,`sort-slot ${c.slots?.[n]!=null?'filled':''}`)).join('')}</div>`;
+    // Cheer-drum timing game (2026-12-15). The marker sweeps the gauge by the clock (--phase), so a re-render never
+    // restarts it; after a hit it rests where it was stopped for as long as the drum sounds.
+    const r=cheerRounds[k],seq=c.sequence||[],target=r.order[seq.length],live=h.playingUntil>Date.now();
+    const force=(live&&h.visualForce)||c.force||1,period=Math.round(r.sweep*2000),names=['','살살','보통','세게'];
+    const stand=n=>{
+      const now=n===target,awake=seq.includes(n)&&!now,react=now&&x.reaction;
+      const face=react?`<img class="stand-face is-new" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'소리를 잘 못 들었어':'소리가 너무 커서 놀랐어'}" draggable="false">`
+        :awake?`<img class="stand-face ${live&&seq.at(-1)===n?'is-new':''}" src="/image/generated/activity/react-ok.webp" alt="신나게 응원하고 있어" draggable="false">`
+        :`<span class="stand-face stand-wait" aria-hidden="true">${now?'여기!':'Zz'}</span>`;
+      return `<div class="cheer-stand stand-${n} ${now?'is-target':''} ${awake?'is-awake':''}">${face}<span class="stand-crowd" aria-hidden="true">${'<i></i>'.repeat(5)}</span><b>${cheerStands[n]}</b><small>${['','바로 앞','조금 멀리','아주 멀리'][n]}</small></div>`;
+    };
+    body=`<div class="request-card"><h2>${cheerStands[target]}에 딱 맞는 크기로 북을 쳐 줘</h2></div>
+    <div class="cheer-game ${live?'is-struck':''}" style="--sweep:${period}ms;--phase:-${Date.now()%period}ms">
+     <div class="cheer-stands" role="group" aria-label="응원석 세 곳">${[1,2,3].map(stand).join('')}</div>
+     <div class="cheer-side">
+      <ol class="cheer-relay" aria-label="응원 차례">${r.order.map((n,j)=>`<li class="${j<seq.length?'done':j===seq.length?'now':''}">${['','가까이','가운데','멀리'][n]}</li>`).join('')}</ol>
+      <div class="cheer-drum ${live?'pulse':''}" data-force="${force}">${object('drum')}</div>
+      <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,700):liveWave((c.force||1)/3,5)}</div>
+      ${(x.combo||0)>=2?`<b class="cheer-combo" role="status">${x.combo}번 연속 성공!</b>`:''}
+     </div>
+     <div class="cheer-gauge" aria-hidden="true">${[1,2,3].map(n=>`<span class="gauge-zone zone-${n} ${live&&c.force===n?'is-hit':''}">${strengthArt(n)}<b>${names[n]}</b></span>`).join('')}<i class="gauge-dot ${live?'is-stopped':''}" ${live?`style="left:${((x.stop??.5)*100).toFixed(1)}%"`:''}></i></div>
+     ${control('둥! 지금 치기','beat','data-gauge="1" aria-label="북 치기. 움직이는 표시가 알맞은 세기 칸에 왔을 때 눌러."','btn primary cheer-hit')}
+     <div class="cheer-steps" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${names[n]}</b>`,'beat',`data-value="${n}" aria-label="${names[n]} 치기"`,'swipe-step')).join('')}</div>
+    </div>`;
   }else if(id==='melody'){
     // Compose by moving rulers into the melody slots; tapping a ruler fills the next empty slot.
     const sequence=c.sequence||[], target=melodies[k];
@@ -224,7 +257,7 @@ export function runChallenge(id,w,action,data={},sound) {
 
   if(id==='parts'){
     const p=parts[k];
-    if(action==='listen'){c.heard=true;sound.play({frequency:p.sound==='fork'?520:230,kind:p.sound,level:.5});return;}
+    if(action==='listen'){c.heard=true;sound.play({frequency:p.sound==='fork'?520:230,kind:p.sound,level:.5,duration:p.ring??1.1});return;}
     if(action!=='select'||!Number.isInteger(n)||!p.answers[n])return;
     if(!c.heard)return note('먼저 ‘울려 보기’를 눌러 어디가 먼저 떨리기 시작하는지 관찰해 봐.');
     c.selected=n;
@@ -261,26 +294,21 @@ export function runChallenge(id,w,action,data={},sound) {
     return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?`);
   }
   if(id==='sort'){
-    if(['parcel','select'].includes(action)){
-      if(![0,1,2].includes(n))return;
-      c.selected=n;c.listened=[...new Set([...(c.listened||[]),n])];
-      sound.play({kind:'drum',frequency:150,level:sortOrders[k][n]/3});
-    }else if(action==='slot'){
-      if(![0,1,2].includes(n))return;
-      if(![0,1,2].includes(c.selected))return note('먼저 상자를 눌러 듣고, 놓을 칸을 골라 줘.');
-      c.slots??=[];
-      const previous=c.slots.indexOf(c.selected),replaced=c.slots[n];
-      if(previous>=0)c.slots[previous]=replaced??null;
-      c.slots[n]=c.selected;c.selected=undefined;
-    }else return;
-    if(![0,1,2].every(slot=>[0,1,2].includes(c.slots?.[slot])))return;
-    if(new Set(c.listened||[]).size!==3)return note('아직 듣지 않은 상자도 눌러 들어 봐.');
-    // Listening again is not an answer: a wrong order counts as a miss only when a parcel lands in a slot.
-    if(action!=='slot'&&![0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1))return;
-    return [0,1,2].every(slot=>sortOrders[k][c.slots[slot]]===slot+1)?finish('작은 소리부터 큰 소리까지 순서대로 놓았어! 크게 떨린 상자일수록 큰 소리가 났지.')
-     :wrong('크기 순서를 다시 들어 봐. 상자가 떨리는 크기도 함께 비교해 봐.',
-      '가장 작게 떨리는 상자를 먼저 찾아 「작은 소리」 칸에 놓아 봐.',
-      '자리가 맞은 상자에 표시를 해 뒀어. 표시가 없는 상자끼리 자리를 바꿔 봐.');
+    // One beat of the cheer relay: the strength comes from where the marker was stopped (data.pos), or straight from
+    // a strength button when motion is reduced.
+    if(action!=='beat'||![1,2,3].includes(n))return;
+    const r=cheerRounds[k],seq=c.sequence||[],target=r.order[seq.length],pos=Number(data.pos);
+    c.force=n;x.stop=data.pos!==undefined&&Number.isFinite(pos)?Math.min(1,Math.max(0,pos)):[0,.19,.54,.85][n];
+    sound.play({kind:'drum',frequency:150,level:n/3,duration:.7});
+    if(n===target){
+      x.combo=(x.combo||0)+1;c.sequence=[...seq,n];
+      if(c.sequence.length<r.order.length){c.message=`좋아! ${cheerStands[n]}이 일어났어. 다음 응원석은 어디일까?`;return;}
+      return finish('응원 릴레이 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지.');
+    }
+    // The stand's reaction tells what happened; it does not name the strength to use.
+    x.combo=0;x.reaction=n<target?'quiet':'loud';tried(n);
+    const seen=x.reaction==='quiet'?`${cheerStands[target]}까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐.`:`${cheerStands[target]} 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐.`;
+    return wrong(seen,`${seen} 표시가 다른 세기 칸에 들어왔을 때 쳐 봐.`,`${seen} 가까울수록 살살, 멀수록 세게 쳐야 해. 표시가 그 칸에 들어오는 순간을 기다려 봐.`);
   }
   if(id==='melody'){
     if(action==='listen'){c.heard=true;sound.sequence(melodies[k].map(length=>({frequency:lengths.find(l=>l.value===length).frequency,level:.5})));return;}

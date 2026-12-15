@@ -42,13 +42,11 @@ test('signal and two-variable mixing guide adjustment before playing', () => {
   assert.deepEqual(state.evidence, {});
 });
 
-test('parcel guidance offers a tap path and follows listen then placement', () => {
+test('cheer-drum guidance points at the timing button', () => {
   const state = freshState();
-  state.work[7] = { challenge: { listened: [0], selected: 0 } };
-  assert.equal(coachFor(state, 7).target, '[data-action="challenge-parcel"][data-value="1"]');
-  state.work[7].challenge.listened = [0, 1, 2];
-  assert.equal(coachFor(state, 7).target, '[data-action="challenge-slot"]');
-  assert.match(coachFor(state, 7).text, /칸.*눌러/);
+  state.work[7] = { challenge: { sequence: [1] } };
+  assert.equal(coachFor(state, 7).target, '.cheer-hit');
+  assert.match(coachFor(state, 7).text, /알맞은 칸/);
 });
 
 test('deep sound and melody hints return to listening without preselecting an answer or playing a sequence', () => {

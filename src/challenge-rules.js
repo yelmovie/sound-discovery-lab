@@ -2,17 +2,25 @@ import {media} from './data.js';
 
 // 2026-11-30: the question is where the vibration starts (the part plucked or struck), because a ukulele's body
 // resonates too. `also` names such a part: picking it gets its own hint, and the success line explains it.
+// `ring`: seconds the instrument's recording (and its vibration picture) plays; 1.1 when absent.
 const parts = [
-  {tool:'ukulele',art:'part-guitar',sound:'rubber',name:'우쿨렐레',answers:['나무 몸통 바닥','팽팽한 줄','줄감개 손잡이'],pins:[[73,82],[63,51],[13,16]],answer:1,also:0,
+  {tool:'ukulele',art:'part-guitar',sound:'ukulele',ring:2.2,name:'우쿨렐레',answers:['나무 몸통 바닥','팽팽한 줄','줄감개 손잡이'],pins:[[73,82],[63,51],[13,16]],answer:1,also:0,
    alsoHint:'몸통도 뒤따라 함께 울려. 그런데 손가락으로 직접 튕긴 곳은 어디였을까? ‘다시 울리기’를 눌러 먼저 움직이는 곳을 봐.',alsoNote:' 나무 몸통은 줄의 떨림을 받아 뒤따라 함께 울려.'},
   {tool:'triangle',art:'part-triangle',sound:'fork',name:'트라이앵글',answers:['매단 끈','삼각형 쇠막대','두드리는 채'],pins:[[42,10],[25,64],[76,60]],answer:1},
-  {tool:'xylophone',art:'part-xylophone',sound:'solid',name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
+  {tool:'xylophone',art:'part-xylophone',sound:'xylophone',ring:1.4,name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
 ];
 const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','쉼','울림']];
 // spot: that friend in image/generated/activity/signal-friends.webp, in % of the picture — spotlight centre x, y and
 // radius (of the width), then where the reaction bubble sits (x, y).
 const signals = [{name:'가까운 친구',target:1,spot:[23,52,27,43,22]},{name:'멀리 있는 친구',target:3,spot:[81.5,46,11,81.5,21]},{name:'가운데 친구',target:2,spot:[58,54,17,58,13]}];
-const sortOrders = [[2,1,3],[3,2,1]];
+// 2026-12-15: the 'sort' request is the cheer-drum timing game now (sorting three parcels by ear read as too easy and
+// pointless right after the comparison step). The id and its saved proof ('1,2,3': all three stands cheered) are kept,
+// so a save that finished the old request is still finished. order: the stand to wake on each beat (1 near, 2 middle,
+// 3 far), which is also the strength it needs; sweep: seconds the strength marker takes to cross the gauge once.
+const cheerRounds = [{order:[1,3,2],sweep:1.5},{order:[3,1,2,3,1],sweep:1.05}];
+const cheerStands = ['','가까운 응원석','가운데 응원석','먼 응원석'];
+// The gauge's three strengths by the marker's place on it (0 left … 1 right): 살살 | 보통 | 세게.
+export const gaugeForce = pos => pos < .38 ? 1 : pos < .7 ? 2 : 3;
 const melodies = [[6,12,18],[12,6,18,12]];
 const mixes = [{length:6,force:1},{length:18,force:3},{length:6,force:3}];
 // `sound` is the recording of what the picture shows (samples.js); scenes without one keep the drum, fork or wood.
@@ -38,7 +46,7 @@ const cases = [
 const solutionTools = [{id:'pad',name:'패드 붙이기'},{id:'volume',name:'음량 줄이기'},{id:'time',name:'시간 바꾸기'},{id:'place',name:'장소 옮기기'}];
 const expectedProof = {
   parts:parts.map(p=>String(p.answer)),rhythm:rhythms.map(p=>p.join(',')),
-  signal:signals.map(s=>String(s.target)),sort:sortOrders.map(()=> '1,2,3'),
+  signal:signals.map(s=>String(s.target)),sort:cheerRounds.map(()=> '1,2,3'),
   melody:melodies.map(p=>p.join(',')),mix:mixes.map(p=>`${p.length},${p.force}`),
   sensor:sensorScenes.map(m=>m.id),classify:situations.map(s=>s.answer),
   solutions:cases.map(c=>c.answer),festival:['balanced']
@@ -87,15 +95,9 @@ export function adjustmentCue(id, c = {}) {
     return { text: '연주하기를 눌러 주문한 소리와 비교해 봐.', target: '[data-action="challenge-check"]' };
   }
   if (id === 'sort') {
-    const unheard = [0, 1, 2].find(index => !(c.listened || []).includes(index));
-    if (unheard !== undefined) {
-      return { text: `상자 ${'ABC'[unheard]}를 눌러 들어 봐.`, target: `[data-action="challenge-parcel"][data-value="${unheard}"]` };
-    }
-    return Number.isInteger(c.selected)
-      ? { text: `상자 ${'ABC'[c.selected]}를 놓을 크기 칸을 눌러 줘.`, target: '[data-action="challenge-slot"]' }
-      : { text: '옮길 상자를 누르고, 작은·중간·큰 소리 칸을 눌러 줘.', target: '[data-action="challenge-parcel"]' };
+    return { text: '세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘.', target: '.cheer-hit' };
   }
   return null;
 }
 
-export {sensorScenes,parts,rhythms,signals,sortOrders,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof};
+export {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof};

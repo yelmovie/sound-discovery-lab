@@ -13,9 +13,7 @@ function challengeWork(id){
   if(id==='parts')for(const answer of [1,1,0]){act('listen');act('select',answer);}
   if(id==='rhythm')for(const length of [3,5]){for(let n=0;n<length;n++)act(n%2?'rest':'ring');}
   if(id==='signal')for(const force of [1,3,2]){act('force',force);act('strike');}
-  if(id==='sort')for(const order of [[2,1,3],[3,2,1]]){
-    for(let n=0;n<3;n++){act('parcel',order.indexOf(n+1));act('slot',n);}
-  }
+  if(id==='sort')for(const order of [[1,3,2],[3,1,2,3,1]])for(const n of order)act('beat',n);
   if(id==='melody')for(const notes of [[6,12,18],[12,6,18,12]]){act('listen');for(const note of notes)act('note',note);}
   if(id==='mix')for(const [length,force] of [[6,1],[18,3],[6,3]]){act('length',length);act('force',force);act('check');}
   if(id==='sensor')for(const zone of ['air','water','solid'])act('zone',zone);

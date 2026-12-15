@@ -15,6 +15,7 @@ import { button, icon, icons, esc, arr } from './app-markup.js';
 import { topic, mapViewLabel, playerLabel, lessonCue, header, home, mapPage, finalPage, resultPage, lessonPage, adminDock, adminTargets, markChoiceLock, fitExperiment } from './app-views.js';
 import { residentDialogue } from './app-dialogs.js';
 import { manipulationOptions, handleClick } from './app-actions.js';
+import { parts, roundOf } from './challenge-rules.js';
 
 const app=document.querySelector('#app'),modalRoot=document.querySelector('#modal-root');
 let storage;try{storage=window.localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
@@ -162,9 +163,9 @@ function runTrial(i,action,data){
  // 2026-12-11: the ruler that was just plucked swings at its own length; a harder pluck swings wider.
  if(id==='melody'&&action==='note')swingRuler(`.length-card[data-value="${data.value}"] .illustrated-ruler`,.8);
  if(id==='mix'&&['check','length','force'].includes(action))swingRuler('.mix-device .illustrated-ruler',(w.challenge?.force||1)/3);
- if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor(1100);
+ if(id==='parts'&&action==='listen'&&w.challenge?.heard)playVisualFor((parts[roundOf(id,w.challenge)]?.ring??1.1)*1000);
  if(id==='signal'&&action==='strike')playVisualFor(900,strikeForce);
- if(id==='sort'&&['parcel','select'].includes(action))playVisualFor(900);
+ if(id==='sort'&&action==='beat'&&[1,2,3].includes(Number(data.value)))playVisualFor(700,strikeForce);
  if(id==='rhythm'){
   if(action==='ring'&&!wasSounding&&w.challenge?.sounding)playVisualFor(4000);
   if(!w.challenge?.sounding){clearTimeout(liveTimer);playingUntil=0;}

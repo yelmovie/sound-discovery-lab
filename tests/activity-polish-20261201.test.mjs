@@ -85,14 +85,16 @@ test('a finished request shows what was done in each round',()=>{
   assert.ok(html.includes(lessons[18].summary));
 });
 
-test('listening to a parcel again is never counted as a wrong answer',()=>{
+test('a cheer beat at the wrong strength is a miss with a reaction; a right beat is not',()=>{
   const t=trial('sort');
-  for(const n of [0,1,2]){t.act('parcel',n);t.act('slot',n);}
-  const first=t.w.challenge.message;assert.equal(count(t),0);
-  for(const n of [0,1,2,0,1])t.act('parcel',n);
-  t.act('parcel',0);t.act('slot',2);
-  assert.notEqual(t.w.challenge.message,first,'the second placement is the second step, not the fourth');
-  assert.doesNotMatch(t.w.challenge.message,/표시를 해 뒀어/);
+  t.act('beat',1);assert.equal(count(t),0);assert.deepEqual(t.w.challenge.sequence,[1]);
+  const praise=t.w.challenge.message;assert.match(praise,/가까운 응원석/);
+  t.act('beat',1);assert.match(t.w.challenge.message,/닿지 않았어/,'too soft for the far stand');
+  const first=t.w.challenge.message;
+  t.act('beat',2);assert.notEqual(t.w.challenge.message,first,'the second miss is the second step');
+  assert.deepEqual(t.w.challenge.sequence,[1],'a miss keeps the beats already landed');
+  t.act('beat',3);assert.deepEqual(t.w.challenge.sequence,[1,3]);
+  t.act('beat',3);assert.match(t.w.challenge.message,/깜짝 놀랐어/,'too hard for the middle stand');
 });
 
 // The 3D run counts melody rows from the first empty slot. After a third wrong melody only the matching slots are kept,

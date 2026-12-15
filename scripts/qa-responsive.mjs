@@ -118,7 +118,7 @@ try{
   if(id==='parts'){await action('challenge-listen');await action('challenge-select',`[data-value="${proofs.parts[0]}"]`);}
   if(id==='rhythm'){for(const a of ['ring','rest','ring'])await action(`challenge-${a}`);}
   if(id==='signal')await action('challenge-strike',`.swipe-step[data-value="${proofs.signal[0]}"]`);
-  if(id==='sort'){for(const [v,slot]of [[1,0],[0,1],[2,2]]){await action('challenge-parcel',`[data-value="${v}"]`);await action('challenge-slot',`[data-value="${slot}"]`);}}
+  if(id==='sort'){for(const [v,slot]of [[1,0],[3,1],[2,2]]){await action('challenge-beat',`[data-value="${v}"]`);await page.waitForTimeout(750);}}
   if(id==='melody'){await action('challenge-listen');for(const n of proofs.melody[0].split(','))await action('challenge-note',`[data-value="${n}"]`);}
   if(id==='mix'){await input('#mix-length',6);await action('challenge-check');}
   if(id==='sensor'||id==='classify')await action('challenge-zone','[data-value="air"]');

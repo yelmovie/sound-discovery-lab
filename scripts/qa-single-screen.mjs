@@ -24,7 +24,7 @@ const required=[
  [A('instrument',4),A('choice',2)],[A('fork-start'),A('choice',2)],
  [A('challenge-listen'),A('challenge-select',3)],[A('challenge-ring'),A('challenge-rest'),A('challenge-clear')],
  [A('hit'),['#force',1]],[A('sample-play',2),A('choice',2)],
- [A('challenge-strike',4)],[A('challenge-parcel',3),A('challenge-slot',3)],
+ [A('challenge-strike',4)],[A('challenge-beat',3)],
  [['#ruler-length',1],A('pluck'),A('choice',2)],[A('target'),A('note',3),A('pattern-reset')],
  [A('challenge-listen'),A('challenge-note',3),A('challenge-note-slot',3)],[['#mix-length',1],['#mix-force',1],A('challenge-check')],
  [A('medium',3),A('choice',2)],[A('case',3),A('case-choice',3)],

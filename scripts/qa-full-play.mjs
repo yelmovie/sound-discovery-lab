@@ -119,7 +119,7 @@ async function evidence(i){await page.waitForFunction(({i,key})=>Boolean(JSON.pa
 const choices=async(i,n)=>{await action('choice',`[data-choice="${n}"]`,`lesson-${i}-choice-${n}`);await record(`lesson-${i}-choice-${n}`);};
 // 2026-12-11 (Q4 ㉠): after the right conclusion, how the learner knows. One right pick alone earns nothing.
 const basis=async(i,n=lessons[i].basis.answer)=>{assert.equal(Boolean((await saved()).evidence?.[i]),false,'the conclusion alone earns no evidence');await action('basis',`[data-basis="${n}"]`,`lesson-${i}-basis-${n}`);await record(`lesson-${i}-basis-${n}`,{shot:n===lessons[i].basis.answer});};
-const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,0,2],[2,1,0]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[18,3],[6,3]],sensor:['air','water','solid'],classify:['air','water','solid','solid'],solutions:['pad','volume','time','place'],festival:['balanced']};
+const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,3,2],[3,1,2,3,1]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[18,3],[6,3]],sensor:['air','water','solid'],classify:['air','water','solid','solid'],solutions:['pad','volume','time','place'],festival:['balanced']};
 let reloadChecked=false,rhythmReloadChecked=false;
 async function playLesson(i){
  assert.equal(await domRoute(),`lesson/${i}`);await page.waitForTimeout(380);await record(`lesson-${i}-entered`,{shot:i%4===0});
@@ -132,7 +132,7 @@ async function playLesson(i){
    if(id==='parts')await action('challenge-select',`[data-value="${plans[id][k]}"]`);
    if(id==='rhythm'){await action('challenge-clear');for(const a of plans[id][k]){await action(`challenge-${a}`);await record(`lesson-${i}-round-${k}-${a}`);}}
    if(id==='signal'){await record(`lesson-${i}-round-${k}-set`);await action('challenge-strike',`[data-value="${plans[id][k]}"]`);}
-   if(id==='sort'){for(const [slot,v]of plans[id][k].entries()){await action('challenge-parcel',`[data-value="${v}"]`);await action('challenge-slot',`[data-value="${slot}"]`);await record(`lesson-${i}-round-${k}-slot-${slot}`);}}
+   if(id==='sort'){for(const [slot,v]of plans[id][k].entries()){await action('challenge-beat',`[data-value="${v}"]`);await page.waitForTimeout(750);await record(`lesson-${i}-round-${k}-slot-${slot}`);}}
    if(id==='melody'){for(const n of plans[id][k]){await action('challenge-note',`[data-value="${n}"]`);await record(`lesson-${i}-round-${k}-note-${n}`);}}
    if(id==='mix'){await range('#mix-length',plans[id][k][0]);await range('#mix-force',plans[id][k][1]);await record(`lesson-${i}-round-${k}-set`);await action('challenge-check');}
    if(id==='sensor'||id==='classify')await action('challenge-zone',`[data-value="${plans[id][k]}"]`);

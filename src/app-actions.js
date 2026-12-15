@@ -3,6 +3,7 @@ import { saveCertificatePng } from './certificate-png.js';
 import { openNpcScene } from './npc-scene.js';
 import { transferSound } from './samples.js';
 import { lookKey } from './choice-lock.js';
+import { readGauge } from './challenges.js';
 import { swingRuler } from './ruler-swing.js';
 import { lessons, media, LESSON_COUNT, lengths, instruments, legacyIndex, legacyPitchTarget, transferCases, mediumMiss, diagnosisFields, solutions } from './data.js';
 import { canLesson, canRoute, freshState, evidenceCount, checkFinal, checkLesson, wrongStep, reasonFits, stageDone, recordEvidence } from './model.js';
@@ -125,7 +126,10 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='strike')strikeAndCapture(w,Number(b.dataset.value)||1);
   if(a==='pluck'){const length=w.length||18;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});swingRuler('.ruler-bench .illustrated-ruler');}
   if(a.startsWith('challenge-')){
-   const solved=w.challenge?.proof?.length||0;runTrial(i,a.slice(10),b.dataset);
+   // Cheer-drum game: the hit button takes its strength from where the moving marker is at this moment.
+   let data=b.dataset;
+   if(a==='challenge-beat'&&b.dataset.value===undefined){const hit=readGauge(b);if(!hit)return;data={...b.dataset,value:String(hit.force),pos:String(hit.pos)};}
+   const solved=w.challenge?.proof?.length||0;runTrial(i,a.slice(10),data);
    // A tap that solves a round lets go of the button: its focus ring would sit on the same choice in the next round.
    // A keyboard press (detail 0) keeps its place.
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
@@ -136,7 +140,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='basis'){w.basis=Number(b.dataset.basis);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:result.message});}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)set.feedback({kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`});}
   if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))missed(i,1,a);if(!reasonFits(w))set.feedback({kind:'hint',text:checkLesson(state,i).message});}
-  if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];set.lastObject(t.id);playVisualFor(1700);sound.play({frequency:t.frequency,kind:t.id,duration:1.7});}
+  if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];set.lastObject(t.id);const ring=t.id==='rubber'?2.5:1.7;playVisualFor(ring*1000);sound.play({frequency:t.frequency,kind:t.id,duration:ring});}
   if(a==='fork-start'){w.started=true;playVisualFor(4000);sound.play({frequency:520,duration:4,kind:'fork'});}
   if(a==='fork-stop'){if(playingUntil<=Date.now())return;w.stopped=true;set.playingUntil(0);clearTimeout(liveTimer);sound.stop();}
   if(a==='hit')strikeAndCapture(w,w.force||1);

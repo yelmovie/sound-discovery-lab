@@ -63,15 +63,14 @@ test('the signal control prepares silently, mixer sliders are heard but not judg
   mix.act('check');assert.equal(count(mix),1);assert.equal(mix.events.length,3);
 });
 
-test('listening selects the sound parcel and the last placement checks the order',()=>{
+test('the cheer relay wakes each stand with its own strength and finishes on the last beat',()=>{
   const t=trial('sort');
-  t.act('slot',0);assert.equal(count(t),0);assert.match(t.w.challenge.message,/먼저/);
-  for(let n=0;n<3;n++){t.act('parcel',n);assert.equal(t.w.challenge.selected,n);t.act('slot',n);}
-  assert.equal(count(t),0);assert.deepEqual(t.w.challenge.slots,[0,1,2]);
-  t.act('parcel',0);t.act('slot',1);
-  assert.equal(count(t),1,'moving an assigned parcel swaps it with the occupied slot');
-  for(const [slot,parcel] of [2,1,0].entries()){t.act('select',parcel);t.act('slot',slot);}
-  assert.equal(checkChallenge('sort',t.w.challenge),true,'drag selection also plays its parcel');
+  t.act('beat');t.act('beat',0);t.act('parcel',1);assert.equal(t.w.challenge.sequence,undefined,'a beat needs a strength 1–3');
+  for(const n of [1,3])t.act('beat',n);
+  assert.equal(count(t),0);assert.deepEqual(t.w.challenge.sequence,[1,3]);
+  t.act('beat',2);assert.equal(count(t),1);assert.equal(t.w.challenge.kind,'success');
+  for(const n of [3,1,2,3,1])t.act('beat',n);
+  assert.equal(checkChallenge('sort',t.w.challenge),true);
 });
 
 test('a placed sensor or connected story is checked immediately and stale events do nothing',()=>{
@@ -130,8 +129,9 @@ test('views carry round tokens on interaction targets and reserve submit for act
   }
   const partHtml=challengeView('parts',{},h);
   assert.equal((partHtml.match(/data-action="challenge-listen"/g)||[]).length,1,'one direct object button');
-  const parcelHtml=challengeView('sort',{},h);
-  assert.equal((parcelHtml.match(/data-action="challenge-parcel"/g)||[]).length,3,'one listen-and-move button per parcel');
+  const cheerHtml=challengeView('sort',{},h);
+  assert.equal((cheerHtml.match(/data-action="challenge-beat"/g)||[]).length,4,'the timing button and three strength buttons for reduced motion');
+  assert.equal((cheerHtml.match(/data-gauge="1"/g)||[]).length,1);
 });
 
 test('rounds saved under an older request list keep only the still-matching prefix',()=>{

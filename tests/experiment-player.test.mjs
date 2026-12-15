@@ -102,7 +102,8 @@ test('safe challenge observations retain the current round without replaying com
  const completed=experimentPlan(parts,{challenge:{proof:['1','1','0']}});
  assert.equal(completed.length,1);assert.equal(completed[0].state,'complete');
  const sort=lessons.findIndex(l=>l.challenge==='sort');
- assert.deepEqual(experimentPlan(sort).filter(s=>s.type==='action').map(s=>s.data.value),[0,1,2]);
+ assert.deepEqual(experimentPlan(sort).filter(s=>s.type==='action'),[],'the cheer drum is only previewed; the learner times every beat');
+ assert.deepEqual(experimentPlan(sort).filter(s=>s.type==='preview').map(s=>s.visual.challenge.force),[1,3]);
  const solutions=lessons.findIndex(l=>l.challenge==='solutions');
  assert.deepEqual(experimentPlan(solutions).filter(s=>s.type==='action').map(s=>s.action),[],'autoplay only previews the scene sound');
  assert.deepEqual(experimentPlan(solutions,{challenge:{solution:'pad'}}).filter(s=>s.type==='action').map(s=>s.action),[],'autoplay never chooses the tool');
@@ -144,13 +145,12 @@ test('automatic solution observation only listens and never awards or replaces a
  assert.equal(wrong.challenge.proof.length,0);
 });
 
-test('learner-placed sound parcels may finish after listening without automatic placement',()=>{
+test('the cheer-drum preview never lands a beat for the learner',()=>{
  const sound={play(){},sequence(){},stop(){}},i=lessons.findIndex(l=>l.challenge==='sort');
- const w={challenge:{proof:[],slots:[1,0,2],listened:[]}};
- const plan=experimentPlan(i,w);assert.equal(plan.some(s=>s.action==='challenge-slot'),false);
+ const w={challenge:{proof:[],sequence:[1]}};
+ const plan=experimentPlan(i,w);assert.equal(plan.some(s=>s.action==='challenge-beat'),false);
  for(const s of plan)if(s.type==='action')runChallenge('sort',w,s.action.slice(10),s.data,sound);
- assert.deepEqual(w.challenge.proof,['1,2,3']);
- assert.equal(w.challenge.slots,undefined,'the existing validator resets the completed round without placing a new parcel');
+ assert.deepEqual(w.challenge.proof,[]);assert.deepEqual(w.challenge.sequence,[1]);
 });
 
 test('player executes one finite plan and ends waiting without a route transition',()=>{
