@@ -205,7 +205,7 @@ test('instrument effects play one at a time with their own level, speed and fade
   sound.effectClock=0;await sound.effect('hit2');const hit=sound.nodes.at(-1);
   assert.deepEqual(urls,['/media/audio/sfx/su-drum-small-01.mp3','/media/audio/sfx/su-battle-hit-02.mp3']);
   assert.equal(swing.gain.gain.events.at(-1).kind,'linear');assert.equal(swing.gain.gain.events.at(-1).value,0);
-  assert.equal(hit.source.playbackRate.events[0].value,1.19);assert.equal(hit.gain.gain.events[0].value,.34);
+  assert.equal(hit.source.playbackRate.events[0].value,1.19);assert.equal(hit.gain.gain.events[0].value,.68);
   assert.ok(hit.source.stops[0]<10.8,'long bell fades out at its max length');
   sound.effectClock=0;await sound.effect('hit2');assert.equal(sound.nodes.at(-1),hit,'the same cue does not repeat within 90 ms');
  }finally{sound.destroy();globalThis.fetch=previousFetch;}
@@ -232,7 +232,7 @@ test('map fight cues keep playing under a voice line while other effects stay ou
   await new Promise(resolve=>setTimeout(resolve,100));
   await sound.effect('hit1');const hit=sound.nodes.find(n=>n.effect==='hit1');
   assert.ok(hit,'the hit cue plays during the voice');assert.ok(hit.source.starts.length===1);
-  assert.ok(hit.gain.gain.events[0].value>=.34*.7,'at least 70% of its level');
+  assert.ok(hit.gain.gain.events[0].value>=.68*.7,'at least 70% of its level');
   await new Promise(resolve=>setTimeout(resolve,100));
   await sound.effect('tap');assert.equal(sound.nodes.some(n=>n.effect==='tap'),false,'interface taps still wait for the voice');
   await new Promise(resolve=>setTimeout(resolve,100));
@@ -246,7 +246,7 @@ test('map footsteps alternate beside the effect voice, survive voices and taps, 
  globalThis.fetch=async url=>{urls.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};};
  try{await sound.ready();sound.context.decodeAudioData=async()=>({duration:.44});
   await sound.step();const first=sound.stepNode;
-  assert.equal(first.effect,'step-1');assert.equal(first.gain.gain.events[0].value,.18);
+  assert.equal(first.effect,'step-1');assert.equal(first.gain.gain.events[0].value,.36);
   const rate=first.source.playbackRate.value;assert.ok(rate>=.95&&rate<=1.05,'speed varies within ±5 %');
   assert.ok(first.source.stops[0]<=10+.3+.03,'a step ends before the next one (max 0.3 s)');
   await sound.effect('hit1');const hit=sound.effectNode;
@@ -254,7 +254,7 @@ test('map footsteps alternate beside the effect voice, survive voices and taps, 
   assert.equal(hit.source.connected,true,'a step never fades the effect voice');assert.equal(sound.effectNode,hit);
   assert.equal(first.gain.gain.events.at(-1).value,0,'a step replaces only the previous step');
   sound.setQuiet(true);assert.ok(sound.layers.has(second),'a voice starting does not cut the step');
-  await sound.step();assert.equal(sound.stepNode.gain.gain.events[0].value,.09,'half level under a voice');
+  await sound.step();assert.equal(sound.stepNode.gain.gain.events[0].value,.18,'half level under a voice');
   sound.effectClock=0;await sound.effect('tap');sound.stop();assert.ok(sound.layers.has(sound.stepNode),'stop() and taps leave steps alone');
   sound.configure({sfx:false});assert.equal(sound.layers.size,0,'the effects switch stops steps');
   await sound.step();assert.equal(sound.layers.size,0,'and keeps them off');
@@ -306,10 +306,10 @@ test('the effects volume scales interface, fight, reward and step cues but never
  const previousFetch=globalThis.fetch,sound=new SoundEngine();sound.configure({bgm:false});
  globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
  try{await sound.ready();sound.context.decodeAudioData=async()=>({duration:.4});
-  await sound.effect('hit2');assert.equal(sound.effectNode.gain.gain.events[0].value,.34,'100 % (default) keeps the earlier level');
+  await sound.effect('hit2');assert.equal(sound.effectNode.gain.gain.events[0].value,.68,'100 % (default) keeps the earlier level');
   sound.configure({sfxVolume:.5});sound.effectClock=0;sound.effectClocks.clear();
-  await sound.effect('hit2');assert.equal(sound.effectNode.gain.gain.events[0].value,.17);
-  await sound.step();assert.equal(sound.stepNode.gain.gain.events[0].value,.09);
+  await sound.effect('hit2');assert.equal(sound.effectNode.gain.gain.events[0].value,.34);
+  await sound.step();assert.equal(sound.stepNode.gain.gain.events[0].value,.18);
   sound.tone({kind:'ui',level:.4,duration:.12});assert.equal(sound.context.gains.at(-1).gain.events.find(e=>e.kind==='linear').value,.4*.025*.5);
   sound.context.decodeAudioData=undefined;
   await sound.play({kind:'drum',frequency:150,level:1});

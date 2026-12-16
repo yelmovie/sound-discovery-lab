@@ -22,26 +22,29 @@ import { conceptAssets } from './concepts.js';
 // gain is the playback level, rate the playback speed, max a fade-out length in seconds.
 const sfx=name=>`media/audio/sfx/${name}.mp3`;
 export const interfaceSounds={
- tap:{src:sfx('su-xylophone-02'),gain:.13},open:{src:sfx('su-triangle-01'),gain:.25},drop:{src:'media/audio/place_wood.ogg',gain:.16},
- hint:{src:sfx('su-kalimba-01'),gain:.15},success:{src:sfx('su-glockenspiel-01'),gain:.5},badge:{src:'media/audio/restore_chime.ogg',gain:.22},
- pin:{src:sfx('su-xylophone-01'),gain:.15},swipe:{src:sfx('su-xylophone-04'),gain:.09},slot:{src:sfx('su-xylophone-03'),gain:.12},
+ // 2026-12-16: every effect level doubled (+6 dB; appear .7→1, its peak allows no more). The theme plays at about
+ // −20.5 LUFS (bgmVolume .55) and the effects played at −28…−36, so they were hard to hear over it; now −22…−30.
+ // Relative levels are unchanged. Measured with ffmpeg ebur128, not auditioned on a speaker.
+ tap:{src:sfx('su-xylophone-02'),gain:.26},open:{src:sfx('su-triangle-01'),gain:.5},drop:{src:'media/audio/place_wood.ogg',gain:.32},
+ hint:{src:sfx('su-kalimba-01'),gain:.3},success:{src:sfx('su-glockenspiel-01'),gain:1},badge:{src:'media/audio/restore_chime.ogg',gain:.44},
+ pin:{src:sfx('su-xylophone-01'),gain:.3},swipe:{src:sfx('su-xylophone-04'),gain:.18},slot:{src:sfx('su-xylophone-03'),gain:.24},
  // 2026-12-06: wrong answers get two soft falling notes (scripts/audio/synth-wrong.mjs i, same cue as game 2). The old
- // su-muffled-02 read as a kalimba note (earshot error 1.3 < success chime 1.9); now error 2.6 > success 2.1, and at .19 it
- // plays at −29.6 LUFS like success (−23.6 ×.5).
- retry:{src:sfx('wrong-20261206'),gain:.19,max:.8},
+ // su-muffled-02 read as a kalimba note (earshot error 1.3 < success chime 1.9); now error 2.6 > success 2.1, and it plays as loud
+ // as success.
+ retry:{src:sfx('wrong-20261206'),gain:.38,max:.8},
  // Map villains (noise speakers): a drum launches a sound wave, bells take the hits, the gong-like clank ends the fight.
- swing:{src:sfx('su-drum-small-01'),gain:.22},hit1:{src:sfx('su-battle-hit-02'),gain:.34,max:.75},hit2:{src:sfx('su-battle-hit-02'),gain:.34,rate:1.19,max:.75},
- finish:{src:sfx('su-battle-hit-01'),gain:.3},exit:{src:sfx('su-battle-exit-01'),gain:.2},appear:{src:sfx('su-speaker-on-01'),gain:.7},
- bump:{src:sfx('su-muffled-01'),gain:.2},victory:{src:sfx('victory-jingle-02'),gain:.2},
+ swing:{src:sfx('su-drum-small-01'),gain:.44},hit1:{src:sfx('su-battle-hit-02'),gain:.68,max:.75},hit2:{src:sfx('su-battle-hit-02'),gain:.68,rate:1.19,max:.75},
+ finish:{src:sfx('su-battle-hit-01'),gain:.6},exit:{src:sfx('su-battle-exit-01'),gain:.4},appear:{src:sfx('su-speaker-on-01'),gain:1},
+ bump:{src:sfx('su-muffled-01'),gain:.4},victory:{src:sfx('victory-jingle-02'),gain:.4},
  // Achievement cards (map-reward-cards.js): fly in and out, reveal (the two rarest use the longer jingle), land in a slot, full set.
- 'card-whoosh':{src:sfx('wind-whoosh-03'),gain:.3},'card-reveal':{src:sfx('reward-01'),gain:.24},'card-epic':{src:sfx('reward-03'),gain:.22},
- 'card-slot':{src:sfx('pickup-01'),gain:.3},'card-complete':{src:sfx('victory-jingle-01'),gain:.2},
+ 'card-whoosh':{src:sfx('wind-whoosh-03'),gain:.6},'card-reveal':{src:sfx('reward-01'),gain:.48},'card-epic':{src:sfx('reward-03'),gain:.44},
+ 'card-slot':{src:sfx('pickup-01'),gain:.6},'card-complete':{src:sfx('victory-jingle-01'),gain:.4},
  // Map (2026-11-19): footsteps alternate while the explorer walks; a facility or the core that has just opened gets
  // the unlock click and, 0.12 s later, the restore ding-dong. Both play beside the effect voice (audio.js layer/step).
- 'step-1':{src:sfx('step-01'),gain:.18,max:.3},'step-2':{src:sfx('step-02'),gain:.18,max:.3},
- 'unlock-open':{src:'media/audio/maximize_008.ogg',gain:.2},'unlock-ding':{src:sfx('su-restore-dingdong-01'),gain:.2},
+ 'step-1':{src:sfx('step-01'),gain:.36,max:.3},'step-2':{src:sfx('step-02'),gain:.36,max:.3},
+ 'unlock-open':{src:'media/audio/maximize_008.ogg',gain:.4},'unlock-ding':{src:sfx('su-restore-dingdong-01'),gain:.4},
  // Map upgrade (2026-11-30, map-nodes.js): layered beside the fight cues, so a voice line never cuts them.
- perfect:{src:sfx('su-glockenspiel-02'),gain:.2,max:.9},treasure:{src:sfx('pickup-01'),gain:.24},'base-fall':{src:sfx('su-drum-big-01'),gain:.24,max:1.3}
+ perfect:{src:sfx('su-glockenspiel-02'),gain:.4,max:.9},treasure:{src:sfx('pickup-01'),gain:.48},'base-fall':{src:sfx('su-drum-big-01'),gain:.48,max:1.3}
 };
 // Suno background music supplied by the user on 2026-11-17 (originals in references/suno).
 export const backgroundMusic={main:'media/audio/bgm/main-theme.mp3',finale:'media/audio/bgm/final-theme.mp3'};
