@@ -173,7 +173,7 @@
 .lesson-page .activity-footer .next-instruction.coach-bubble{gap:8px;min-height:56px;padding:6px 16px 6px 8px;border:2px solid var(--amber-86c);border-radius:28px 28px 28px 8px;background:var(--scene-paper);box-shadow:var(--scene-shadow)}
 .lesson-page .next-instruction.coach-bubble.is-retry{border-color:var(--orange-55)}
 .lesson-saved .next-instruction.coach-bubble{border-color:var(--green-80)}
-.coach-pio{flex:none;width:54px;height:54px;margin:-14px 0 -6px -2px;object-fit:contain;filter:drop-shadow(0 2px 2px rgb(var(--ink-18-rgb) / .2))}
+.coach-pio{flex:none;width:54px;height:54px;margin:-14px 0 -6px -2px;object-fit:contain;scale:var(--pio-flip,1) 1;rotate:calc(var(--pio-tilt,0deg)*var(--pio-flip,1));filter:drop-shadow(0 2px 2px rgb(var(--ink-18-rgb) / .2))}
 .coach-bubble #coach-hint{font-weight:700}
 @media (min-width:981px){.coach-bubble #coach-hint{font-size:clamp(20px,1.65vw,24px)}}
 @media (max-width:600px),(max-height:480px){.coach-pio{width:40px;height:40px;margin:-6px 0 -2px -2px}.lesson-page .activity-footer .next-instruction.coach-bubble{min-height:44px;padding:4px 10px 4px 6px}}

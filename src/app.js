@@ -10,7 +10,7 @@ import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress
 import { noteHelp, closeRun, openRun } from './achievement.js';
 import { lockRules, lockGate, lockLeft, lookActions, LOOK_AGAIN_MS, rushed, isPick, RUSH_TAPS, RUSH_SAY } from './choice-lock.js';
 import { swingRuler } from './ruler-swing.js';
-import { placeTapCue } from './tap-cue.js';
+import { placeTapCue, aimPio } from './tap-cue.js';
 import { button, icon, icons, esc, arr } from './app-markup.js';
 import { topic, mapViewLabel, playerLabel, lessonCue, header, home, mapPage, finalPage, resultPage, lessonPage, adminDock, adminTargets, markChoiceLock, fitExperiment } from './app-views.js';
 import { residentDialogue } from './app-dialogs.js';
@@ -238,18 +238,20 @@ function syncLessonCue(){
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
  markChoiceLock(i);
  const selector=ps.state!=='idle'&&ps.nextSelector?ps.nextSelector:cue.target;
- if(!selector){placeTapCue(null);return;}
+ const pio=app.querySelector('.coach-pio');
+ if(!selector){placeTapCue(null);aimPio(pio);return;}
  const targets=[...app.querySelectorAll(selector)].filter(e=>!e.disabled);
- let pointed=targets[0];
+ let pointed=targets[0],look=targets[0];
  if(targets.length>1){
   let group=targets[0].closest('fieldset,.instruments,.medium-grid,.sample-pair,.challenge-tools,.medium-choices,.sort-slots,.sort-cards,.sensor-zones,.context-cards,.length-options,.solution-grid');
   if(group&&!targets.every(e=>group.contains(e)))group=null;
   if(!group){group=targets[0].parentElement;while(group&&!targets.every(e=>group.contains(e)))group=group.parentElement;}
-  group?.classList.add('next-choice-group');
+  group?.classList.add('next-choice-group');look=group||look;
   // A hand resting on a set of options would read as pointing at one of them, so it only rests on things to observe.
   pointed=targets.every(e=>lookActions.has(e.dataset.action))?group:null;
  }
  else targets[0]?.classList.add('next-target');
+ aimPio(pio,look);
  // The hand waits out the idle seconds; it stays away while the demo plays itself or a window is open.
  placeTapCue(ps.state==='idle'&&!modalRoot.querySelector('dialog')?pointed:null,lockNudge||choiceLocks.has(i));
  if(lockNudge){lockNudge=false;for(const e of targets){e.classList.remove('lock-nudge');void e.offsetWidth;e.classList.add('lock-nudge');}}

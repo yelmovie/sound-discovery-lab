@@ -113,7 +113,7 @@ export function challengeView(id,w,h) {
   const beat=(label,n,played)=>`<span class="signal-tile ${played?'filled':''} ${label==='쉼'?'is-rest':''}" role="img" aria-label="${n+1}번째 ${label}${played?', 연주했어':''}"><svg class="signal-trace" viewBox="0 0 72 30" aria-hidden="true"><path d="${label==='쉼'?'M4 15H68':'M4 15H12L18 5L26 25L34 5L42 25L50 5L58 15H68'}"/></svg></span>`;
   if(done)return `<div class="challenge-shell challenge-complete round-success" data-challenge="${id}" data-round="${round}">${scene}
    <section class="challenge-recap" aria-label="해결한 의뢰 돌아보기">
-    <header class="recap-head"><img class="recap-pio" src="/image/generated/concepts/pio-fly.webp" alt="" draggable="false"><div><h2>주민의 의뢰를 모두 해결했어!</h2>${h.summary?`<p class="challenge-summary">${h.summary}</p>`:''}</div></header>
+    <header class="recap-head"><img class="recap-pio" src="/image/generated/concepts/pio-cheer.webp" alt="" draggable="false"><div><h2>주민의 의뢰를 모두 해결했어!</h2>${h.summary?`<p class="challenge-summary">${h.summary}</p>`:''}</div></header>
     <ul class="recap-list recap-${id}">${recap(id,{beat,prop}).map(([picture,label])=>`<li><span class="recap-pic">${picture}</span><span class="recap-label">${label}</span></li>`).join('')}</ul>
    </section>
    <div class="challenge-complete-actions">${h.record||''}${control('다시 도전','replay','','btn quiet')}</div></div>`;

@@ -82,6 +82,7 @@
   pointer-events: none;
 }
 .title-guide .portrait {
+  scale: -1 1; /* 삐오 looks at the start button, not out of the corner */
   width: clamp(110px, 12vw, 185px);
   height: auto;
   border: 0;

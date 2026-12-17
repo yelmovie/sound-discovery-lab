@@ -68,3 +68,12 @@ test('deep sound and melody hints return to listening without preselecting an an
   assert.doesNotMatch(response.message, /→|긴 자|낮음|높음|중간/);
   assert.deepEqual(state, before);
 });
+
+test('삐오 faces the next step: left or right, nose up for things above', async () => {
+  const { pioAim } = await import('../src/tap-cue.js');
+  assert.deepEqual(pioAim({ x: 160, y: 760 }, { x: 1100, y: 760 }), { flip: 1, tilt: 0 });
+  assert.equal(pioAim({ x: 160, y: 760 }, { x: 40, y: 760 }).flip, -1);
+  const up = pioAim({ x: 160, y: 760 }, { x: 300, y: 400 });
+  assert.equal(up.flip, 1); assert.equal(up.tilt, -32);
+  assert.ok(pioAim({ x: 160, y: 760 }, { x: 900, y: 550 }).tilt < 0);
+});

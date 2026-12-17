@@ -15,7 +15,7 @@ export class SoundEngine {
   constructor(){
     this.context=null;this.nodes=[];this.generation=0;this.effectGeneration=0;this.combatGeneration=0;this.muted=false;this.onStatus=()=>{};
     this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.55;this.sfxVolume=1;this.scene='home';
-    this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;
+    this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;this.duckUntil=0;this.duckTimer=null;
     this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;this.mediaRoutes=new WeakMap();this.mediaRamp=0;
     this.buffers=new Map();this.layers=new Set();this.chimes=new Set();this.chimeUntil=0;this.stepTurn=0;this.stepNode=null;this.effectClock=0;this.effectClocks=new Map();this.effectRequest=0;this.effectNode=null;
     this.visibilityHandler=()=>{
@@ -184,6 +184,7 @@ export class SoundEngine {
       // Completion chimes ring to their end: a voice line that follows waits for them (voiceWait).
       if(ringOut.has(name))this.chimeUntil=Math.max(this.chimeUntil,Date.now()+Math.min(2000,(Number.isFinite(buffer?.duration)?buffer.duration/rate:1)*1000));
       source.onended=()=>{source.disconnect();gain.disconnect();this.nodes=this.nodes.filter(n=>n!==entry);if(this.effectNode===entry)this.effectNode=null;};source.start(start);
+      this.duckBgm(Math.min(cue.max??4,Number.isFinite(buffer?.duration)?buffer.duration/rate:.4,4));
       // A stop can only be scheduled after start, so the fade for long cues comes last.
       if(cue.max&&Number.isFinite(buffer?.duration)&&buffer.duration/rate>cue.max){gain.gain.setValueAtTime(level,start+cue.max-.12);gain.gain.linearRampToValueAtTime(0,start+cue.max);source.stop(start+cue.max+.02);}
     }catch{if(generation===clock())this.tone({frequency:name==='success'?660:480,kind:'ui',level:.4,duration:.12});}
@@ -207,6 +208,7 @@ export class SoundEngine {
       const entry={source,gain,effect:name};this.layers.add(entry);
       source.onended=()=>{source.disconnect();gain.disconnect();this.layers.delete(entry);};source.start(start);
       const length=Number.isFinite(buffer?.duration)?buffer.duration/rate:0;
+      if(!name.startsWith('step-'))this.duckBgm(bounded(delay,0,5,0)+Math.min(cue.max??4,length||.4,4));
       if(cue.max&&length>cue.max){gain.gain.setValueAtTime(peak,start+cue.max-.08);gain.gain.linearRampToValueAtTime(0,start+cue.max);source.stop(start+cue.max+.02);}
       return entry;
     }catch{return null;}
@@ -254,6 +256,14 @@ export class SoundEngine {
     // The music leaves within ~0.2 s (time constant 70 ms): out of the way of the sound being compared, never a cut.
     this.syncBgm(.07);
   }
+  // 2026-12-17 (user request): while an effect rings, the main theme steps aside (to silence within ~0.15 s) and comes
+  // back when the cue ends. Footsteps do not count, or the map would lose its music while walking. Unlike holdBgm this
+  // is not "an experiment sound is playing": polite cues, masked and voiceWait ignore it. The finale song is never cut.
+  duckBgm(seconds){
+    this.duckUntil=Math.max(this.duckUntil,Date.now()+(seconds+.1)*1000);
+    clearTimeout(this.duckTimer);this.duckTimer=setTimeout(()=>{this.duckTimer=null;this.duckUntil=0;this.syncBgm(.12);},this.duckUntil-Date.now());
+    this.syncBgm(.04);
+  }
   // The opening film carries its own music and Pio's lines, so the theme waits until the film stops.
   releaseBgm(){clearTimeout(this.holdTimer);this.holdTimer=null;this.holdUntil=0;this.syncBgm();}
   syncBgm(constant=.08){
@@ -268,7 +278,7 @@ export class SoundEngine {
     if(!this.bgmBus){this.bgmBus=c.createGain();this.bgmBus.gain.value=0;this.bgmBus.gain.setValueAtTime(0,c.currentTime);this.bgmBus.connect(c.destination);}
     // 9~16 mix standard (2026-12-05, earshot): at the default 55% the theme sits 7 LU under the voices (main −20.5,
     // finale −21.0 vs voices −13.4 LUFS) and a voice line ducks it to 9 LU under (×.8). Concept films stop it.
-    const level=Date.now()<this.holdUntil||this.scene==='concept'?0:this.bgmVolume*(this.quiet?.8:1);
+    const level=Date.now()<this.holdUntil||this.scene==='concept'||track==='main'&&Date.now()<this.duckUntil?0:this.bgmVolume*(this.quiet?.8:1);
     this.bgmBus.gain.setTargetAtTime(level,c.currentTime,constant);
     const player=this.player(track);
     if(!player.routed)player.element.volume=Math.min(1,level);
@@ -313,7 +323,7 @@ export class SoundEngine {
     for(const {element} of this.music.values())element.pause();
   }
   destroy(){
-    this.destroyed=true;this.stop();this.stopLayers();this.stopBgm();clearTimeout(this.holdTimer);
+    this.destroyed=true;this.stop();this.stopLayers();this.stopBgm();clearTimeout(this.holdTimer);clearTimeout(this.duckTimer);
     if(typeof document!=='undefined')document.removeEventListener('visibilitychange',this.visibilityHandler);
     try{this.bgmBus?.disconnect();}catch{}
     this.context?.close?.().catch(()=>{});

@@ -78,6 +78,19 @@ test('experiment sounds silence the theme while they play; voices duck it (×.8,
     sound.setScene('concept');assert.equal(level(sound),0);
   }finally{sound.destroy();}
 });
+test('an effect silences the main theme while it rings, then the theme returns; footsteps and the finale song are left alone',async()=>{
+  const previousFetch=globalThis.fetch,sound=new SoundEngine();
+  globalThis.fetch=async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)});
+  try{
+    sound.configure({bgmVolume:.5});await sound.unlock();sound.setScene('lesson');sound.context.decodeAudioData=async()=>({duration:.05});
+    await sound.step();assert.ok(Math.abs(level(sound)-.5)<1e-9,'footsteps keep the music');
+    await sound.effect('tap');assert.equal(level(sound),0);assert.ok(playing(sound,'main'),'the theme is turned down, not stopped');
+    assert.equal(sound.masked,false,'a ringing effect is not an experiment sound');assert.equal(sound.voiceWait,0);
+    await new Promise(r=>setTimeout(r,230));assert.ok(Math.abs(level(sound)-.5)<1e-9,'the theme comes back when the cue ends');
+    await sound.layer('treasure');assert.equal(level(sound),0);
+    sound.setMapFinale(true);assert.ok(level(sound)>0,'the finale song is not cut by an effect');
+  }finally{sound.destroy();globalThis.fetch=previousFetch;}
+});
 test('the finale plays once on the certificate and while the map finale is open, then the main theme carries on and returns',async()=>{
   const sound=new SoundEngine();
   try{

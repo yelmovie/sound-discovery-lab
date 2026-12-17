@@ -522,6 +522,7 @@ export function openRunStage(host, o) {
   loadImage('/image/generated/concepts/pio-fly.webp').then(image => {
     if (destroyed) return;
     const texture = keep(new THREE.Texture(image)); texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
+    texture.repeat.x = -1; texture.offset.x = 1; // mirrored: 삐오 flies on the right and looks in at the drums
     pio = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture, transparent: true }))); pio.scale.set(1.05, .94, 1); pio.position.set(pioSide, 2.6, pos.z - 3); scene.add(pio);
   }, () => {});
   frameId = requestAnimationFrame(frame);
