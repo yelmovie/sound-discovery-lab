@@ -1,31 +1,35 @@
 import {art,rulerIllustration} from './illustrations.js';
 import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
-import {reasonFits,needsGuess,basisStep} from './model.js';
+import {reasonFits,needsGuess,basisStep,blindOrder} from './model.js';
 import {liveWave,rulerKey} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
+// How high the beans hopped for strength n (1~3), as a small picture beside a record.
+const beanGauge=n=>`<span class="bean-gauge" data-level="${n}" role="img" aria-label="콩알이 ${['','낮게','중간 높이로','높이'][n]} 튀었어"><img src="/image/generated/activity/bean-a.webp" alt="" draggable="false"></span>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // 2026-12-11 (Q4 ㉠): the second question after the right conclusion. The conclusion stays beside it as a small tag.
 const basisCards=(i,w,button)=>`<div class="answer-options basis-options">${lessons[i].basis.cards.map((card,k)=>button(card,'basis',`data-basis="${k}" aria-pressed="${w.basis===k}"`,`choice ${w.basis===k?'selected':''}`)).join('')}</div>`;
-function answerChoices(i,w,button,how=false){
+// order (compare activity only): the choice indexes as they sit on screen, named 북 1 · 북 2 instead of their record letters.
+function answerChoices(i,w,button,how=false,order=null){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
+ const named=k=>order?`북 ${order.indexOf(k)+1}`:(lesson.base===4?['높아져.','낮아져.']:lesson.choices)[k];
  if(how)return `<section class="answer-group basis-group" role="group" aria-labelledby="answer-question-${i}">
-  <h2 class="answer-question" id="answer-question-${i}"><span class="my-guess">${esc((lesson.base===4?['높아져.','낮아져.']:lesson.choices)[w.choice])}</span> 어떻게 알았어?</h2>
+  <h2 class="answer-question" id="answer-question-${i}"><span class="my-guess">${esc(named(w.choice))}</span> 어떻게 알았어?</h2>
   ${basisCards(i,w,button)}
  </section>`;
  const guess=lesson.predict?.choices[w.predict];
  // 2026-12-11: the prediction stays beside the question as a small tag (no extra sentence to read).
  const q=lesson.base===4?'짧아질수록 소리의 높낮이는?':lesson.question,question=guess?`<span class="my-guess">내 예측 “${esc(guess)}”</span> ${q}`:q;
- const labels=lesson.base===4?['높아져.','낮아져.']:lesson.choices;
+ const shown=order||lesson.choices.map((_,k)=>k);
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
   <h2 class="answer-question" id="answer-question-${i}">${question}</h2>
-  <div class="answer-options">${labels.map((choice,k)=>button(choice,'choice',`data-choice="${k}" aria-pressed="${w.choice===k}"`,`choice ${w.choice===k?'selected':''}`)).join('')}</div>
+  <div class="answer-options">${shown.map(k=>button(named(k),'choice',`data-choice="${k}" aria-pressed="${w.choice===k}"`,`choice ${w.choice===k?'selected':''}`)).join('')}</div>
  </section>`;
 }
 export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record='',caseTry=()=>({miss:0,tried:[]})}){
- const how=basisStep(state,index),choiceGroup=(i,w)=>answerChoices(i,w,button,how);
+ const how=basisStep(state,index),choiceGroup=(i,w,order)=>answerChoices(i,w,button,how,order);
  const diagnostic=(...args)=>diagnosticChoices(button,...args);
  const missing=(...args)=>missingRecord(button,icon,...args);
   const i=lessons[index].base;
@@ -33,7 +37,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
   const live=playingUntil>Date.now();
   // 2026-12-01: facilities 2~5 open with a prediction beside the thing about to be tried. Nothing rings before it.
   if(needsGuess(index,w,Boolean(state.evidence[index]))){
-   const predict=lessons[index].predict,picture={2:()=>toolGraphic('drum'),4:()=>rulerIllustration(18),6:()=>art('travel-water'),8:()=>toolGraphic('drum')}[i]();
+   const predict=lessons[index].predict,picture={2:()=>toolGraphic('drum',true),4:()=>rulerIllustration(18),6:()=>art('travel-water'),8:()=>toolGraphic('drum')}[i]();
    return `<div class="guess-first"><figure class="guess-art">${picture}</figure>
     <section class="answer-group predict-group" role="group" aria-labelledby="predict-question"><h2 class="answer-question" id="predict-question">${predict.question}</h2><div class="answer-options">${predict.choices.map((choice,k)=>button(choice,'predict',`data-choice="${k}"`,'choice')).join('')}</div></section></div>`;
   }
@@ -72,21 +76,23 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
    </div>
   </div>`;
   }
-  if(i===2)return `<div class="force-lab"><button class="drum-display strike-pad ${live?'pulse':''}" data-action="hit" data-drag-kind="strike" data-force="${(live&&visualForce)||w.force||1}" aria-label="직접 두드리거나 아래로 쓸어 북 치기">${toolGraphic('drum')}<span class="tool-caption">북 치기</span></button><div class="force-control"><label for="force">치는 세기 <b id="force-value">${['','약하게','보통','세게'][w.force||1]}</b></label><input id="force" type="range" min="1" max="3" step="1" value="${w.force||1}" aria-valuetext="${['','약하게','보통','세게'][w.force||1]}"><div class="range-ticks"><span>약하게</span><span>보통</span><span>세게</span></div><div class="live-scope" id="force-scope">${live?wave((visualForce||w.force||1)/3,5,false,1000):liveWave((w.force||1)/3,5)}</div></div></div><div class="sample-pair">${['a','b'].map(k=>`<section><span class="sample-letter">${k.toUpperCase()}</span>${w[k]?wave(w[k]/3,5):'<div class="empty-wave">아직 기록이 없어</div>'}<p>${w[k]?['','약하게','보통','세게'][w[k]]:''}</p>${w[k]?button(`${k.toUpperCase()} 바꾸기`,'capture',`data-slot="${k}"`,'btn quiet'):''}</section>`).join('')}</div>`;
+  if(i===2)return `<div class="force-lab"><button class="drum-display strike-pad ${live?'pulse':''}" data-action="hit" data-drag-kind="strike" data-force="${(live&&visualForce)||w.force||1}" aria-label="직접 두드리거나 아래로 쓸어 북 치기">${toolGraphic('drum',true)}<span class="tool-caption">북 치기</span></button><div class="force-control"><label for="force">치는 세기 <b id="force-value">${['','약하게','보통','세게'][w.force||1]}</b></label><input id="force" type="range" min="1" max="3" step="1" value="${w.force||1}" aria-valuetext="${['','약하게','보통','세게'][w.force||1]}"><div class="range-ticks"><span>약하게</span><span>보통</span><span>세게</span></div><div class="live-scope" id="force-scope">${live?wave((visualForce||w.force||1)/3,5,false,1000):liveWave((w.force||1)/3,5)}</div></div></div><div class="sample-pair">${['a','b'].map(k=>`<section><span class="sample-letter">${k.toUpperCase()}</span>${w[k]?wave(w[k]/3,5):'<div class="empty-wave">아직 기록이 없어</div>'}<p>${w[k]?`${beanGauge(w[k])}${['','약하게','보통','세게'][w[k]]}`:''}</p>${w[k]?button(`${k.toUpperCase()} 바꾸기`,'capture',`data-slot="${k}"`,'btn quiet'):''}</section>`).join('')}</div>`;
   if(i===3){
    const pair=state.evidence[legacyIndex(2)]?.observation;
    if(!pair)return missing(2,'비교할 내 실험이 아직 없어.');
-   const heardPair=w.pairKey===`${pair.a},${pair.b}`;
-   return `<div class="experiment-label"><span>같은 북 · 다른 세기</span></div><div class="sample-pair large">
-    ${['a','b'].map(key=>{
-     const heard=heardPair&&w[key==='a'?'heardA':'heardB'];
+   // 2026-12-17: a blind comparison. The two records come shuffled as 북 1 · 북 2 with the strength on a face-down card;
+   // the evidence is the sound, the beans' height and the wave. The cards turn over once the answer is saved.
+   const heardPair=w.pairKey===`${pair.a},${pair.b}`,order=blindOrder(pair),solved=Boolean(state.evidence[index]);
+   return `<div class="experiment-label"><span>같은 북 · 세기는 비밀</span></div><div class="sample-pair large blind-pair">
+    ${order.map((key,n)=>{
+     const heard=heardPair&&w[key==='a'?'heardA':'heardB'],playing=live&&lastObject===`sample-${key}`;
      return `<section class="${heard?'is-heard':''}">
-      <div class="sample-drum" data-force="${heard?pair[key]:0}" data-tap="[data-action='sample-play'][data-slot='${key}']"><span class="sample-letter">${key.toUpperCase()}</span>${prop('drum','')}${heard?`<b>${['','약하게','보통','세게'][pair[key]]} 쳤어</b>`:''}</div>
+      <div class="sample-drum ${playing?'pulse':''} ${heard?'has-peak':''}" data-force="${heard?pair[key]:0}" data-tap="[data-action='sample-play'][data-slot='${key}']"><span class="sample-letter">${n+1}</span>${toolGraphic('drum',true)}<span class="secret-card ${solved?'is-open':''}" ${solved?'':'role="img" aria-label="친 세기는 비밀"'}>${solved?`<small>실험 ${key.toUpperCase()}</small><b>${['','약하게','보통','세게'][pair[key]]} 쳤어</b>`:'<b aria-hidden="true">?</b>'}</span></div>
       ${heard?wave(pair[key]/3,5):'<span class="wave-placeholder" aria-label="아직 듣지 않은 기록"></span>'}
-      ${button(`${icon(heard?'check':'play')} 실험 ${key.toUpperCase()} 듣기`,'sample-play',`data-slot="${key}"`,'btn secondary')}
+      ${button(`${icon(heard?'check':'play')} 북 ${n+1} 듣기`,'sample-play',`data-slot="${key}"`,'btn secondary')}
      </section>`;
     }).join('')}
-   </div>${heardPair&&w.heardA&&w.heardB?choiceGroup(index,w):''}`;
+   </div>${heardPair&&w.heardA&&w.heardB?choiceGroup(index,w,order.map(key=>key==='a'?0:1)):''}`;
   }
   if(i===4)return `<div class="ruler-demonstration"><div class="fixed-conditions"><span>같은 자 · 같은 힘</span></div><div class="ruler-bench illustrated-bench" data-tap="[data-action='pluck']">${rulerIllustration(w.length||18)}</div><div class="ruler-play-row">${button(`${icon('play')} ${arr(w.lengths).length?'다시 듣기':'튕겨 보기'}`,'pluck','','btn secondary')}<span>관찰 ${arr(w.lengths).length} / 3</span></div></div><div class="ruler-adjustment"><div class="ruler-slider"><label for="ruler-length">떨리는 길이 <output id="ruler-value">${w.length||18} cm</output></label><input id="ruler-length" type="range" min="6" max="18" step="6" value="${w.length||18}" aria-valuetext="${w.length||18} 센티미터"><div class="range-ticks"><span>6 cm</span><span>12 cm</span><span>18 cm</span></div></div><div class="live-scope" id="ruler-scope">${liveWave(.65,w.length===6?9:w.length===12?6:3)}</div>${arr(w.lengths).length>=2?choiceGroup(index,w):''}</div>`;
   if(i===5)return `<div class="target-row">

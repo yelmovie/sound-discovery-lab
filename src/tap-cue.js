@@ -22,9 +22,14 @@ export function pioAim(from, to) {
   const dx = to.x - from.x, dy = to.y - from.y;
   return { flip: dx < -24 ? -1 : 1, tilt: Math.round(Math.max(-32, Math.min(14, Math.atan2(dy, Math.abs(dx)) * 108 / Math.PI))) };
 }
+// A tilted bird's corner dips below its own box (10 px at the steepest tilt). The footer it sits in must not grow,
+// so the bird is lifted by exactly that dip: its lowest point stays where the untilted picture's bottom was.
+export const pioLift = (size, tilt) => { const r = Math.abs(tilt) * Math.PI / 180; return Math.ceil(size / 2 * (Math.sin(r) + Math.cos(r) - 1)); };
 export function aimPio(pio, target) {
   if (!pio) return;
+  const size = Math.max(pio.offsetWidth, pio.offsetHeight);
   const a = pio.getBoundingClientRect(), b = target?.isConnected ? target.getBoundingClientRect() : null;
   const { flip, tilt } = b?.width ? pioAim({ x: a.left + a.width / 2, y: a.top + a.height / 2 }, { x: b.left + b.width / 2, y: b.top + b.height / 2 }) : { flip: 1, tilt: 0 };
   pio.style.setProperty('--pio-flip', flip); pio.style.setProperty('--pio-tilt', `${tilt}deg`);
+  pio.style.setProperty('--pio-lift', `${pioLift(size, tilt)}px`);
 }

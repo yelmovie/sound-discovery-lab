@@ -173,7 +173,7 @@
 .lesson-page .activity-footer .next-instruction.coach-bubble{gap:8px;min-height:56px;padding:6px 16px 6px 8px;border:2px solid var(--amber-86c);border-radius:28px 28px 28px 8px;background:var(--scene-paper);box-shadow:var(--scene-shadow)}
 .lesson-page .next-instruction.coach-bubble.is-retry{border-color:var(--orange-55)}
 .lesson-saved .next-instruction.coach-bubble{border-color:var(--green-80)}
-.coach-pio{flex:none;width:54px;height:54px;margin:-14px 0 -6px -2px;object-fit:contain;scale:var(--pio-flip,1) 1;rotate:calc(var(--pio-tilt,0deg)*var(--pio-flip,1));filter:drop-shadow(0 2px 2px rgb(var(--ink-18-rgb) / .2))}
+.coach-pio{flex:none;width:54px;height:54px;margin:-14px 0 -6px -2px;object-fit:contain;position:relative;top:calc(-1*var(--pio-lift,0px));scale:var(--pio-flip,1) 1;rotate:calc(var(--pio-tilt,0deg)*var(--pio-flip,1));filter:drop-shadow(0 2px 2px rgb(var(--ink-18-rgb) / .2))}
 .coach-bubble #coach-hint{font-weight:700}
 @media (min-width:981px){.coach-bubble #coach-hint{font-size:clamp(20px,1.65vw,24px)}}
 @media (max-width:600px),(max-height:480px){.coach-pio{width:40px;height:40px;margin:-6px 0 -2px -2px}.lesson-page .activity-footer .next-instruction.coach-bubble{min-height:44px;padding:4px 10px 4px 6px}}
@@ -211,3 +211,41 @@ body:has(dialog[open]) .tap-cue{display:none}
 /* The second question adds a heading row under the two drums, so the drums give that row back (the listen buttons
    used to slide over the heading once the saved line took its own row). */
 @media(min-height:521px){.experiment-content.activity-base-3:has(>.basis-group) .sample-pair.large .sample-drum .prop-img{height:clamp(56px,29vh,300px)}}
+/* 2026-12-17 (user request): 볼륨 경기장 as the textbook's bean drum. Beans on the skin hop as high as the hit is hard
+   (--bean-jump, in the drum's own drawing units); the dashed bar marks the height they reached. */
+.drum-assembly{--bean-jump:72px}
+[data-force="1"] .drum-assembly{--bean-jump:26px}
+[data-force="3"] .drum-assembly{--bean-jump:124px}
+.drum-bean{transform-box:fill-box;transform-origin:center}
+.bean-peak{opacity:0;fill:var(--orange-53);stroke:var(--orange-53);stroke-width:5;stroke-dasharray:14 10;stroke-linecap:round;transform:translateY(calc(-1*var(--bean-jump)))}
+.bean-peak path{stroke:none}
+.has-peak .bean-peak{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .pulse .drum-bean{animation:bean-hop 900ms calc(90ms + var(--n)*26ms) both}
+ .pulse.has-peak .bean-peak{animation:bean-peak-in .25s .5s both}
+ .drum-display.pulse .bean-peak{animation:bean-peak-flash 1s both}
+}
+@keyframes bean-hop{
+ 0%{transform:none;animation-timing-function:cubic-bezier(.2,.75,.45,1)}
+ 34%{transform:translateY(calc(-1*var(--bean-jump))) rotate(110deg);animation-timing-function:cubic-bezier(.55,0,.8,.45)}
+ 66%{transform:rotate(200deg);animation-timing-function:cubic-bezier(.2,.75,.45,1)}
+ 80%{transform:translateY(calc(-.18*var(--bean-jump))) rotate(230deg);animation-timing-function:cubic-bezier(.55,0,.8,.45)}
+ 92%,100%{transform:rotate(360deg)}
+}
+@keyframes bean-peak-in{from{opacity:0}}
+@keyframes bean-peak-flash{0%,100%{opacity:0}40%,82%{opacity:1}}
+/* A record's bean height as a small picture: the line is the drum skin, the bean sits as high as it hopped. */
+.bean-gauge{position:relative;display:inline-block;vertical-align:middle;width:34px;height:48px;margin-right:8px;border-bottom:3px solid var(--ink);background:repeating-linear-gradient(to top,transparent 0 14px,rgb(var(--ink-22-rgb) / .18) 14px 15px)}
+.bean-gauge img{position:absolute;left:50%;bottom:calc(var(--level)*14px - 12px);width:18px;height:auto;translate:-50% 0}
+.bean-gauge[data-level="1"]{--level:1}.bean-gauge[data-level="2"]{--level:2}.bean-gauge[data-level="3"]{--level:3}
+/* The blind comparison: the drum scene takes the plain drum picture's size; the strength waits on a face-down card. */
+.blind-pair .sample-drum .drum-assembly{flex:none;width:auto;max-width:58%;height:clamp(70px,36vh,300px);aspect-ratio:820/650}
+@media(max-height:520px){.blind-pair .sample-drum .drum-assembly{height:clamp(70px,17vh,140px)}.blind-pair .secret-card{aspect-ratio:auto;height:clamp(70px,17vh,140px);padding:4px}}
+@media(min-height:521px){.experiment-content.activity-base-3:has(>.basis-group) .blind-pair .sample-drum .drum-assembly{height:clamp(70px,29vh,300px)}}
+.secret-card{flex:none;display:grid;place-items:center;align-content:center;gap:2px;box-sizing:border-box;width:clamp(58px,9vw,108px);aspect-ratio:3/4;padding:6px;border:3px solid var(--cream-99);border-radius:14px;background:var(--teal);color:var(--cream-99);box-shadow:0 4px 0 rgb(var(--ink-22-rgb) / .25);text-align:center;word-break:keep-all}
+.sample-pair.large .sample-drum .secret-card>b{color:inherit;font-size:clamp(30px,5vw,54px);line-height:1}
+.secret-card.is-open{border-color:var(--teal);background:var(--cream-99);color:var(--ink)}
+.sample-pair.large .sample-drum .secret-card.is-open>b{font-size:var(--read-small);line-height:1.25}
+.secret-card small{font-size:var(--read-small);font-weight:800;color:var(--teal)}
+@media(prefers-reduced-motion:no-preference){.secret-card.is-open{animation:secret-open .5s ease-out both}}
+@keyframes secret-open{from{transform:rotateY(90deg)}}

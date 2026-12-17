@@ -65,7 +65,11 @@ function wave(level=1,frequency=4,flat=false,duration=0){
  </svg>`;
 }
 function prop(name,alt=''){return `<img class="prop-img" src="/${props[name]}" alt="${esc(alt)}" draggable="false">`;}
-function toolGraphic(id){
+// 2026-12-17: the textbook's bean drum. Five beans rest on the skin and hop as high as the hit is hard; the dashed
+// bar is the height they reached (shown by .has-peak). Sizes are in the drum's own 820×650 drawing units.
+const beanSpots=[[296,170,'a'],[344,206,'b'],[396,160,'a'],[440,200,'b'],[484,172,'a']];
+const drumBeans=()=>`<g class="bean-peak" aria-hidden="true"><line x1="250" y1="140" x2="520" y2="140"/><path d="M520 140l24-12v24z"/></g><g class="drum-beans" aria-hidden="true">${beanSpots.map(([x,y,kind],n)=>`<image class="drum-bean" style="--n:${n}" href="/image/generated/activity/bean-${kind}.webp" x="${x-23}" y="${y-22}" width="${kind==='a'?46:54}" height="44"/>`).join('')}</g>`;
+function toolGraphic(id,beans=false){
  if(id==='rubber')return `<span class="prop-assembly rubber-assembly">${art('rubber-instrument','팽팽한 고무줄을 울리는 나무 상자 악기','rubber-body')}<svg class="vibration-detail vibrating-part" viewBox="0 0 790 527" aria-hidden="true"><path d="M105 237 653 88M140 278 695 129M174 321 736 173"/></svg></span>`;
  if(id==='ruler')return rulerIllustration(18);
  if(id==='drum')return `<span class="prop-assembly drum-assembly"><svg class="drum-scene" viewBox="0 0 820 650" role="img" aria-label="작은 북과 북채">
@@ -76,7 +80,7 @@ function toolGraphic(id){
    <ellipse class="drum-impact-shade" cx="382" cy="197" rx="162" ry="82" fill="url(#drum-impact-gradient)"/>
    <g class="drum-ripples"><ellipse cx="382" cy="197" rx="192" ry="90"/><ellipse cx="382" cy="197" rx="132" ry="61"/></g>
   </g>
-  <ellipse class="vibration-detail drum-skin" cx="361" cy="199" rx="237" ry="105"/>
+  <ellipse class="vibration-detail drum-skin" cx="361" cy="199" rx="237" ry="105"/>${beans?drumBeans():''}
   <g class="drum-mallet"><image href="/${props.mallet}" x="563" y="52" width="246" height="164" transform="rotate(-14 578 200)"/></g>
  </svg></span>`;
  if(id==='fork'){
@@ -121,7 +125,7 @@ function lessonCue(i,w,saved){
  if(hintLevels[i])return coach;
  if(l.base===0)return coach.target.includes('predict')?coach:{text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'떨림 그림을 떠올리며 골라 봐.',target:coach.target};
  if(l.base===2)return coach;
- if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'A와 B를 번갈아 들어 봐.':'A와 B를 들은 그대로 골라 봐.',target:coach.target};
+ if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'두 북을 번갈아 들어 봐.':'두 북을 들은 그대로 골라 봐.',target:coach.target};
  if(l.base===4)return {text:arr(w.lengths).length<2?'길이 손잡이를 움직여 두 소리를 비교해 봐.':'들은 소리를 떠올리며 골라 봐.',target:coach.target};
  if(l.base===6&&media.every(m=>arr(w.media).includes(m.id)))return {text:'세 실험에서 알게 된 것을 아래에서 골라 봐.',target:coach.target};
  return coach;

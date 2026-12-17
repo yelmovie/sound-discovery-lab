@@ -12,7 +12,8 @@ const parts = [
 const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','쉼','울림']];
 // spot: that friend in image/generated/activity/signal-friends.webp, in % of the picture — spotlight centre x, y and
 // radius (of the width), then where the reaction bubble sits (x, y).
-const signals = [{name:'가까운 친구',target:1,spot:[23,52,27,43,22]},{name:'멀리 있는 친구',target:3,spot:[81.5,46,11,81.5,21]},{name:'가운데 친구',target:2,spot:[58,54,17,58,13]}];
+// ask (2026-12-17): the request names the situation, not the size, so the learner works out how loud it has to be.
+const signals = [{name:'가까운 친구',ask:'바로 옆 친구가 놀라지 않게 보내 줘',target:1,spot:[23,52,27,43,22]},{name:'멀리 있는 친구',ask:'멀리 있는 친구도 듣게 보내 줘',target:3,spot:[81.5,46,11,81.5,21]},{name:'가운데 친구',ask:'가운데 친구에게 딱 맞게 보내 줘',target:2,spot:[58,54,17,58,13]}];
 // 2026-12-15: the 'sort' request is the cheer-drum timing game now (sorting three parcels by ear read as too easy and
 // pointless right after the comparison step). The id and its saved proof ('1,2,3': all three stands cheered) are kept,
 // so a save that finished the old request is still finished. order: the stand to wake on each beat (1 near, 2 middle,

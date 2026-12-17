@@ -182,7 +182,9 @@ function runTrial(i,action,data){
 function playVisualFor(duration,force=0){
  const here=route;visualForce=force;
  clearTimeout(liveTimer);playingUntil=Date.now()+duration;
- liveTimer=setTimeout(()=>{playingUntil=0;if(route===here)updateView();},duration);
+ // Re-rendering under a finger that is still down swallows that tap, so the end waits until it lifts.
+ const end=()=>{if(experimentPointer!==null){liveTimer=setTimeout(end,50);return;}playingUntil=0;if(route===here)updateView();};
+ liveTimer=setTimeout(end,duration);
 }
 function strikeAndCapture(w,force){
  feedback={kind:'hint',text:captureStrike(w,force)};

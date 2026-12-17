@@ -130,8 +130,8 @@ export function checkLesson(s,i,stored=false) {
   if (i===3) {
     const pair=s.evidence[legacyIndex(2)]?.observation;
     if (!pair || pair.a===pair.b) return fail('먼저 볼륨 경기장의 관찰 활동에서 서로 다른 A/B 실험을 만들어 줘.');
-    if (!(w.heardA && w.heardB) || w.pairKey!==`${pair.a},${pair.b}`) return fail('A와 B를 모두 다시 들어 봐.');
-    if (w.choice!==(pair.a>pair.b ? 0 : 1)) return fail('더 세게 친 실험과 더 큰 떨림을 다시 비교해 봐.');
+    if (!(w.heardA && w.heardB) || w.pairKey!==`${pair.a},${pair.b}`) return fail('두 북을 모두 들어 봐.');
+    if (w.choice!==(pair.a>pair.b ? 0 : 1)) return fail('두 북을 다시 듣고 콩알이 튄 높이를 비교해 봐.');
   }
   if (i===4 && new Set(list(w.lengths).filter(x=>[6,12,18].includes(x))).size<2) return fail('길이를 바꿔 두 가지 이상 튕겨 봐. 다른 조건은 그대로야.');
   if (i===5) {
@@ -171,7 +171,7 @@ const wrongChoice={
 const wrongSteps={
   0:['울리는 동안 어디가 움직이는지 다시 봐.','아직 안 울려 본 물체도 울려 봐. 큰 물체와 작은 물체의 떨림 그림을 비교해.','‘큰 물체만’이 맞다면 작은 물체의 떨림 그림은 가만히 있어야 해. 작은 물체를 울려서 확인해 봐.'],
   1:['소리굽쇠를 울리고 잡는 순간의 소리를 들어 봐.','두 그림의 선을 비교해 봐. 물결치는 선과 평평한 선은 무엇이 다를까?','다시 울리고 잡아 봐. 소리가 사라진 순간, 선도 계속 물결쳤는지 확인해.'],
-  3:['A와 B를 다시 들으며 크기를 비교해 봐.','두 떨림 그림의 위아래 폭을 비교해 봐. 폭이 더 넓은 쪽은 어느 쪽이야?','지금 고른 쪽이 정말 더 컸다면 그 그림의 폭도 더 넓어야 해. 두 폭을 손가락으로 재 봐.'],
+  3:['두 북을 다시 들으며 크기를 비교해 봐.','콩알이 튄 높이를 비교해 봐. 더 높이 튄 북은 어느 쪽이야?','지금 고른 북이 정말 더 컸다면 콩알도 더 높이 튀었어야 해. 두 높이 표시를 견주어 봐.'],
   4:['6 cm와 18 cm로 바꾸며 다시 들어 봐.','짧을 때와 길 때 소리를 번갈아 들어 봐. 어느 쪽이 더 가늘고 높게 들려?','떨림 그림을 봐. 짧은 자는 물결이 촘촘해. 촘촘하게 빨리 떨릴 때 소리는 어땠어?'],
   6:['감지기까지 소리가 갔는지 다시 들어 봐.','물속 종과 탁자 실험을 다시 들어 봐. 거기에서도 소리가 전해졌어?','‘공기만’이 맞다면 물속 종과 탁자 실험의 감지기는 조용해야 해. 정말 조용했는지 들어 봐.'],
   9:['적용 전과 후의 소리를 다시 비교해 들어 봐.','적용 후에도 북은 그대로 있어. 달라진 것은 북일까, 독서 시간에 들리는 소리일까?','‘영영 사라져’가 맞다면 적용 후에는 북을 쳐도 소리가 없어야 해. 적용 후를 다시 들어 봐.']
@@ -194,3 +194,9 @@ export function checkFinal(s) {
   const wrong=finalTasks.map((t,i)=>s.finalAnswers[i]===t.answer ? -1 : i).filter(i=>i>=0);
   return {ok:wrong.length===0,wrong,eligible:evidenceCount(s)===LESSON_COUNT};
 }
+
+// 2026-12-17: the compare activity shows the learner's two records shuffled and unnamed (북 1 · 북 2), so the answer
+// comes from what is heard and seen, not from remembering which one was hit harder. Fixed per pair (no new save
+// field): each strength pair has one order, and across the six pairs the louder drum is left three times, right three.
+// The saved choice keeps its meaning (0 = record A, 1 = record B); only the order on screen changes.
+export const blindOrder = pair => (pair.a * 3 + pair.b) % 2 ? ['b', 'a'] : ['a', 'b'];

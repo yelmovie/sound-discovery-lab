@@ -143,7 +143,7 @@ export function challengeView(id,w,h) {
     const t=signals[k],live=h.playingUntil>Date.now(),force=(live&&h.visualForce)||c.force||1;
     const spot=n=>{const [sx,sy,sr,bx,by]=signals[n].spot;return `--sx:${sx}%;--sy:${sy}%;--sr:${sr}cqw;--bx:${bx}%;--by:${by}%`;};
     const happy=c.kind==='success'&&Number.isInteger(x.last)&&signals[x.last];
-    body=`<div class="request-card"><h2>${t.name}에게 ${forceName(t.target)} 보내 줘</h2></div><div class="signal-lab swipe-lab" data-swipe="${c.force||0}">
+    body=`<div class="request-card"><h2>${t.ask}</h2></div><div class="signal-lab swipe-lab" data-swipe="${c.force||0}">
      <figure class="signal-friends" style="${spot(k)}">
       <img class="friends-art" src="/image/generated/activity/signal-friends.webp" alt="경기장에 가까이, 가운데, 멀리 서 있는 세 친구" draggable="false">
       <span class="friend-spot" aria-hidden="true"></span>

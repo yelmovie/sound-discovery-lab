@@ -2,7 +2,7 @@ import { lessons, instruments, lengths, media, legacyIndex } from './data.js';
 import { checkChallenge, cases } from './challenge-rules.js';
 import { transferSound } from './samples.js';
 import { rhythmControls } from './companion.js';
-import { needsGuess } from './model.js';
+import { needsGuess, blindOrder } from './model.js';
 
 export const EXPERIMENT_SPEEDS=Object.freeze([.5,1,1.5,2]);
 const actionSelector=(action,data={})=>`[data-action="${action}"]${Object.entries(data).filter(([key])=>key!=='round').map(([key,value])=>`[data-${key}="${value}"]`).join('')}`;
@@ -27,11 +27,12 @@ export function experimentPlan(index,work={},evidence={}){
   case 1:return [action('fork-start',{},'소리굽쇠가 떨릴 때 소리를 들어 봐.',1600),action('fork-stop',{},'떨림을 멈추고, 소리가 어떻게 바뀌는지 봐.',1300),end('멈추기 전과 뒤를 비교해 골라 봐.',choices)];
   case 2:{
    const first=[1,2,3].includes(w.a)?w.a:1,second=first===3?1:3;
-   return [range('force',first,'먼저 첫 소리의 세기를 맞출게.'),action('hit',{},'첫 소리와 떨림 그림을 관찰해 봐.',1400),range('force',second,'같은 북을 다른 세기로 칠게.'),action('hit',{},'두 소리와 떨림 그림의 위아래 폭을 비교해 봐.',1400),end('서로 다른 세기의 A와 B를 만들었어.','[data-action="continue"]','complete')];
+   return [range('force',first,'먼저 첫 소리의 세기를 맞출게.'),action('hit',{},'첫 소리와 콩알이 튀는 높이를 봐.',1400),range('force',second,'같은 북을 다른 세기로 칠게.'),action('hit',{},'두 번의 콩알 높이와 떨림 그림을 비교해 봐.',1400),end('서로 다른 세기의 A와 B를 만들었어.','[data-action="continue"]','complete')];
   }
   case 3:
    if(!records[legacyIndex(2)]?.observation)return [end('먼저 관찰 활동에서 A와 B를 기록해 줘.',`[data-action="goto"][data-route="lesson/${legacyIndex(2)}"]`)];
-   return [action('sample-play',{slot:'a'},'네가 기록한 실험 A를 들어 봐.',1600),action('sample-play',{slot:'b'},'실험 B도 듣고 크기를 비교해 봐.',1600),end('A와 B를 들은 그대로 골라 봐.',choices)];
+   {const slots=blindOrder(records[legacyIndex(2)].observation);
+   return [action('sample-play',{slot:slots[0]},'북 1을 들어 봐. 콩알이 얼마나 튀어?',1600),action('sample-play',{slot:slots[1]},'북 2도 듣고 콩알 높이를 비교해 봐.',1600),end('두 북을 들은 그대로 골라 봐.',choices)];}
   case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('들은 소리를 떠올리며 골라 봐.',choices)];
   case 5:return [action('target',{},'목표 신호의 세 음을 들어 봐.',2600),end('길이가 다른 자를 눌러 네가 연주해 봐.','[data-action="note"]')];
   case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('들은 것을 떠올리며 골라 봐.',choices)];

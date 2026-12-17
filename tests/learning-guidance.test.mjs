@@ -77,3 +77,12 @@ test('삐오 faces the next step: left or right, nose up for things above', asyn
   assert.equal(up.flip, 1); assert.equal(up.tilt, -32);
   assert.ok(pioAim({ x: 160, y: 760 }, { x: 900, y: 550 }).tilt < 0);
 });
+
+test('a tilted 삐오 is lifted so its lowest corner never drops below the untilted picture', async () => {
+  const { pioLift } = await import('../src/tap-cue.js');
+  assert.equal(pioLift(54, 0), 0);
+  for (const tilt of [-32, -21, -9, 14]) {
+    const r = Math.abs(tilt) * Math.PI / 180, dip = 27 * (Math.sin(r) + Math.cos(r)) - 27;
+    assert.ok(pioLift(54, tilt) >= dip && pioLift(54, tilt) < dip + 1, `tilt ${tilt}`);
+  }
+});

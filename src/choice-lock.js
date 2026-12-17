@@ -6,7 +6,7 @@ export const lockRules = {
   0: { pick: ['choice', 'basis'], look: ['instrument'], say: '물체 두 개를 다시 울려 보고 골라 봐.' },
   1: { pick: ['choice', 'basis'], look: ['fork-start', 'fork-stop'], say: '소리굽쇠를 다시 울리고 잡아 본 뒤 골라 봐.' },
   2: { pick: ['challenge-select'], look: ['challenge-listen'], say: '다시 울려 보고 골라 봐.' },
-  5: { pick: ['choice', 'basis'], look: ['sample-play'], say: 'A와 B를 둘 다 다시 듣고 골라 봐.' },
+  5: { pick: ['choice', 'basis'], look: ['sample-play'], say: '두 북을 모두 다시 듣고 골라 봐.' },
   8: { pick: ['choice', 'basis'], look: ['pluck', 'ruler-length'], say: '길이를 바꿔 두 소리를 다시 듣고 골라 봐.' },
   12: { pick: ['choice', 'basis'], look: ['medium'], say: '물과 고체 실험을 다시 듣고 골라 봐.' },
   13: { pick: ['case-choice'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },

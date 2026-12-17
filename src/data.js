@@ -54,7 +54,7 @@ export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
 // Activity polish (2026-12-01): GPT-made pictures for the activity screens (docs/ACTIVITY-POLISH-20261201.md).
-export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade'].map(name=>`image/generated/activity/${name}.webp`);
+export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','bean-a','bean-b'].map(name=>`image/generated/activity/${name}.webp`);
 // Achievement record (2026-12-01): one medal per level, GPT-made (docs/SCORE-120-20261201.md).
 export const recordAssets=['level-solo','level-helped','level-trying'].map(name=>`image/generated/record/${name}.webp`);
 export const rewardCardAssets=[0,1,2,3,4].flatMap(n=>['card','thumb'].map(kind=>`image/generated/reward-cards/${kind}-${n+1}-${n}.webp`));
@@ -80,10 +80,10 @@ export const legacyLessons = [
    predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.']}},
   // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
   {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,basis:{cards:['잡으니 선이 평평해졌어.','잡아도 선이 물결쳤어.','잡으니 선이 더 커졌어.'],answer:0},summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
-  {title:'나만의 소리 실험 A와 B',task:'같은 북을 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳐서 두 소리 A와 B를 담았어.',
+  {title:'콩알이 춤추는 북 실험',task:'북 위 콩알을 보면서 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳤더니 콩알이 튀는 높이가 달라졌어.',
    // 2026-12-01: every facility opens with a prediction, like the first one. No right answer, never graded.
-   predict:{question:'쳐 보기 전에 예측해 봐. 같은 북을 더 세게 치면 소리는 어떻게 될까?',choices:['더 커질 거야.','더 작아질 거야.','잘 모르겠어.']}},
-  {title:'어느 실험의 소리가 더 클까?',task:'네가 기록한 A와 B를 다시 듣고 비교해 봐.',goal:'내 실험 A와 B를 모두 듣고 비교하기',question:'더 큰 소리가 난 실험은?',choices:['실험 A','실험 B'],basis:{cards:['두 그림이 똑같았어.','더 살짝 친 쪽 그림이 컸어.','더 세게 친 쪽 그림이 컸어.'],answer:2},summary:'더 세게 친 쪽이 더 크게 떨렸고 소리도 더 컸어.'},
+   predict:{question:'북 위에 콩알을 올렸어. 북을 더 세게 치면 콩알은 어떻게 될까?',choices:['더 높이 튈 거야.','똑같이 튈 거야.','잘 모르겠어.']}},
+  {title:'어느 북의 소리가 더 클까?',task:'삐오가 네 실험 A와 B를 섞어 놓았어. 두 북을 듣고 콩알을 비교해 봐.',goal:'섞어 놓은 두 북을 모두 듣고 비교하기',question:'더 큰 소리가 난 북은?',choices:['실험 A','실험 B'],basis:{cards:['콩알이 똑같이 튀었어.','콩알이 더 낮게 튄 북이야.','콩알이 더 높이 튄 북이야.'],answer:2},summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
   {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,basis:{cards:['짧은 자 소리가 더 높았어.','긴 자 소리가 더 높았어.','두 소리가 똑같았어.'],answer:0},summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
    predict:{question:'튕겨 보기 전에 예측해 봐. 자의 떨리는 부분을 짧게 하면 소리는 어떻게 될까?',choices:['더 높아질 거야.','더 낮아질 거야.','잘 모르겠어.']}},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
@@ -159,9 +159,9 @@ const learningFocus = [
   ['떨림을 멈추면 소리도 달라질까?', '떨림을 멈추면 그 물체의 소리도 멈춰.'],
   ['직접 튕기거나 두드리면 어느 부분이 먼저 떨리기 시작할까?', '직접 튕기거나 두드린 줄, 쇠막대, 음판이 먼저 떨리기 시작해.'],
   ['울림과 쉼을 어떻게 만들 수 있을까?', '떨림을 시작하고 멈추며 신호를 만들었어.'],
-  ['같은 북을 치는 세기만 바꾸면 어떨까?', '같은 북을 세기만 바꿔 두 소리를 담았어.'],
-  ['세게 친 북과 살살 친 북은 어떻게 다를까?', '같은 북을 세게 치면 더 큰 소리가 나.'],
-  ['친구에게 알맞은 소리 크기는 얼마일까?', '치는 세기로 소리 크기를 조절했어.'],
+  ['같은 북을 치는 세기만 바꾸면 어떨까?', '세기를 바꿨더니 콩알이 튀는 높이가 달라졌어.'],
+  ['세게 친 북과 살살 친 북은 어떻게 다를까?', '세게 치면 더 큰 소리가 나고 콩알도 더 높이 튀어.'],
+  ['친구에게 알맞은 소리 크기는 얼마일까?', '가까이엔 살살, 멀리엔 세게 쳐서 알맞게 맞췄어.'],
   ['가까운 곳과 먼 곳에는 북을 어떻게 쳐야 할까?', '같은 북도 세게 칠수록 크게 떨려 더 큰 소리가 나.'],
   ['같은 자의 떨리는 길이만 바꾸면 어떨까?', '같은 자는 떨리는 부분이 짧을수록 높은 소리가 나.'],
   ['어느 길이의 자로 목표 신호를 만들까?', '떨리는 길이를 골라 높낮이를 맞췄어.'],
