@@ -4,7 +4,7 @@ import { transferSound } from './samples.js';
 import { lengths, media, mediumMiss } from './data.js';
 import { liveWave, rulerKey } from './manipulations.js';
 
-import {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
+import {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,cheerSteps,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
 import {alignProof} from './challenge-rules.js';
 
@@ -308,7 +308,8 @@ export function runChallenge(id,w,action,data={},sound) {
     // The stand's reaction tells what happened; it does not name the strength to use.
     x.combo=0;x.reaction=n<target?'quiet':'loud';tried(n);
     const seen=x.reaction==='quiet'?`${cheerStands[target]}까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐.`:`${cheerStands[target]} 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐.`;
-    return wrong(seen,`${seen} 표시가 다른 세기 칸에 들어왔을 때 쳐 봐.`,`${seen} 가까울수록 살살, 멀수록 세게 쳐야 해. 표시가 그 칸에 들어오는 순간을 기다려 봐.`);
+    const [other,far]=cheerSteps()?['다른 세기로 쳐 봐.','그 세기를 골라 다시 쳐 봐.']:['표시가 다른 세기 칸에 들어왔을 때 쳐 봐.','표시가 그 칸에 들어오는 순간을 기다려 봐.'];
+    return wrong(seen,`${seen} ${other}`,`${seen} 가까울수록 살살, 멀수록 세게 쳐야 해. ${far}`);
   }
   if(id==='melody'){
     if(action==='listen'){c.heard=true;sound.sequence(melodies[k].map(length=>({frequency:lengths.find(l=>l.value===length).frequency,level:.5})));return;}

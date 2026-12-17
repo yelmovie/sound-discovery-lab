@@ -49,6 +49,23 @@ test('cheer-drum guidance points at the timing button', () => {
   assert.match(coachFor(state, 7).text, /알맞은 칸/);
 });
 
+test('with reduced motion the cheer drum talks about, and points at, the strength buttons that are on screen', async () => {
+  const { experimentPlan } = await import('../src/experiment-player.js');
+  const { runChallenge } = await import('../src/challenges.js');
+  const state = freshState(), sound = { play() {}, sequence() {}, stop() {}, effect() {} };
+  globalThis.matchMedia = () => ({ matches: true });
+  try {
+    const cue = coachFor(state, 7);
+    assert.equal(cue.target, '.cheer-steps .swipe-step');
+    const last = experimentPlan(7).at(-1);
+    assert.equal(last.nextSelector, cue.target);
+    const w = { challenge: {} }, said = [cue.text, last.message];
+    for (let n = 0; n < 3; n++) { runChallenge('sort', w, 'beat', { value: '3' }, sound); said.push(w.challenge.message); }
+    for (const text of said) assert.doesNotMatch(text, /표시|칸|지금 치기/, text);
+  } finally { delete globalThis.matchMedia; }
+  assert.equal(coachFor(state, 7).target, '.cheer-hit');
+});
+
 test('deep sound and melody hints return to listening without preselecting an answer or playing a sequence', () => {
   const state = freshState();
   const melody = lessons.findIndex(lesson => lesson.challenge === 'melody');

@@ -59,7 +59,6 @@ export function coachFor(state,index,level=0,saved){
    parts:c.heard&&level<2?'[data-action="challenge-select"]':'[data-action="challenge-listen"]',
    rhythm:rhythmControls,
    signal:'[data-action="challenge-strike"]',
-   sort:'.cheer-hit',
    melody:c.heard&&level<2?'[data-action="challenge-note"]':'[data-action="challenge-listen"]',
    mix:'[data-action="challenge-check"]',
    sensor:'[data-action="challenge-zone"]',

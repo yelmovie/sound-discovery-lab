@@ -81,6 +81,9 @@ export function checkChallenge(id,c={}) {
   return Boolean(proof && proof.every((value,i)=>c.proof?.[i]===value));
 }
 function roundOf(id,c){return Math.min(c.proof?.length||0,challengeRoundCount(id)-1);}
+/** With reduced motion the cheer drum shows three strength buttons instead of the moving gauge (challenge-design.css),
+ *  so its sentences and its glow must not mention or point at the gauge button. */
+export const cheerSteps = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 // Guidance reads the same request as validation, without changing an answer.
 export function adjustmentCue(id, c = {}) {
   if (id === 'signal') {
@@ -96,7 +99,8 @@ export function adjustmentCue(id, c = {}) {
     return { text: '연주하기를 눌러 주문한 소리와 비교해 봐.', target: '[data-action="challenge-check"]' };
   }
   if (id === 'sort') {
-    return { text: '세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘.', target: '.cheer-hit' };
+    return cheerSteps() ? { text: '빛나는 응원석에 알맞은 세기를 골라 북을 쳐 줘.', target: '.cheer-steps .swipe-step' }
+      : { text: '세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘.', target: '.cheer-hit' };
   }
   return null;
 }
