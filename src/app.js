@@ -110,8 +110,10 @@ function syncRunStage(){
    entry.stage=module.openRunStage(host,{id,sound,voice,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
     // Same path as a button of the 2D request: runTrial judges, finishInteraction records the evidence.
     act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
-    onClassic:()=>{classicRun=true;leaveRunStage();app.querySelector('[data-action="run-stage-open"]')?.focus({preventScroll:true});},
-    onDone:()=>{closeRunStage();app.querySelector('.activity-footer [data-action="continue"]')?.focus({preventScroll:true});},
+    // A standing prompt (after) waits for the line before it; a reaction cuts in.
+    say:(text,after)=>(after?voice.add:voice.say)(voicesFor(text),300),
+    onClassic:()=>{voice.stop();classicRun=true;leaveRunStage();app.querySelector('[data-action="run-stage-open"]')?.focus({preventScroll:true});},
+    onDone:()=>{closeRunStage();syncLessonCue(voice.add);app.querySelector('.activity-footer [data-action="continue"]')?.focus({preventScroll:true});},
     onFail:fail});
   }).catch(()=>{runStageLoad=null;fail();});
  }
@@ -229,16 +231,23 @@ function releaseExperimentPointer(){
  if(experimentPointer===null)return;
  clearTimeout(pointerReleaseTimer);experimentPointer=null;syncExperimentPlayer();
 }
-function syncLessonCue(){
+function syncLessonCue(tell=voice.say){
  if(!route.startsWith('lesson/')){placeTapCue(null);return;}
  const i=Number(route.split('/')[1]),ps=(experimentPlayer?.status()||idlePlayer),cue=lessonCue(i,work(i),evidenceMatches(state,i));
  const text=app.querySelector('#coach-hint');if(text)text.textContent=ps.state!=='idle'&&ps.message?ps.message:feedback?.text||cue.text;
- // 2026-12-17: a prediction question or a resident's request with a recording is read too: when it appears, and last on replay.
- const said=voicesFor(text?.textContent),asked=voiceFor(app.querySelector('#predict-question,.request-card h2')?.textContent),replay=app.querySelector('.next-instruction .voice-replay');
- if(replay){const lines=asked?[...said,asked]:said;replay.hidden=!lines.length;replay.dataset.voice=lines.join(' ');}
+ // 2026-12-17: a prediction question or a resident's request, story or order with a recording is read too: when it appears, and last on replay.
+ const said=voicesFor(text?.textContent),asked=[...app.querySelectorAll('#predict-question,.request-card h2,.scene-copy :is(h2,p),.festival-controls h3:not(:has(.right-mark))')].map(e=>voiceFor(e.textContent)).filter(Boolean),replay=app.querySelector('.next-instruction .voice-replay');
+ if(replay){const lines=[...said,...asked];replay.hidden=!lines.length;replay.dataset.voice=lines.join(' ');}
  // 2026-12-11: 삐오's bubble pops when its line changes, so a new hint is noticed without reading the corner.
  const bubble=text?.closest('.next-instruction');
- if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||'',asked};bubble?.classList.add('is-fresh');if(asked)voice.say(asked,900);}else if(text&&text.textContent!==voiceSeen.text){const lines=said.flatMap(id=>voiceCue(id,Boolean(app.querySelector('.challenge-complete'))));if(asked&&asked!==voiceSeen.asked)lines.push(asked);voiceSeen={route,text:text.textContent,asked};bubble?.classList.add('is-fresh');if(lines.length)voice.say(lines,said[0]==='retry'?150:1300);}
+ if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||'',asked};bubble?.classList.add('is-fresh');if(asked.length)voice.say(asked,900);}
+ // The 3D run covers this bubble and reads its own lines; the bubble's line is read when the run closes.
+ else if(!runStage&&text){
+  const changed=text.textContent!==voiceSeen.text,lines=changed?said.flatMap(id=>voiceCue(id,Boolean(app.querySelector('.challenge-complete')))):[];
+  if(ps.state==='idle')lines.push(...asked.filter(id=>!voiceSeen.asked.includes(id)));
+  voiceSeen={route,text:text.textContent,asked};if(changed)bubble?.classList.add('is-fresh');
+  if(lines.length)tell(lines,said[0]==='retry'?150:1300);
+ }
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
  markChoiceLock(i);
  const selector=ps.state!=='idle'&&ps.nextSelector?ps.nextSelector:cue.target;
@@ -298,7 +307,7 @@ function render(){
    app.querySelector('main h1')?.focus({preventScroll:true});
   });return;
  }
- const entering=voiceSeen.route!==route;sound.setScene(route.startsWith('lesson/')?'lesson':route);app.innerHTML=header()+(route==='home'?home():route==='map'?mapPage():route==='final'?finalPage():route==='result'?resultPage():lessonPage(Number(route.split('/')[1])))+adminDock()+(route==='home'?'':`<footer class="statusbar"><span id="audio-status" role="status">${esc(soundText||'소리 준비됨')}</span><span id="save-status" role="status">${esc(studentState?'교사용 시연 · 학생 기록에 저장하지 않음':warning||'이 브라우저에 자동 저장 중')}</span></footer>`)+`${warning?`<div class="save-warning" role="alert">${esc(warning)}</div>`:''}`;if(route.startsWith('lesson/')){syncLessonCue();const n=Number(route.split('/')[1]);if(entering&&lessons[n].base===8&&!state.evidence[n])whenActive(wait=>voice.say('reader-complaint',wait||700));fitExperiment();fitObserver??=new ResizeObserver(fitExperiment);fitObserver.disconnect();fitObserver.observe(app.querySelector('.experiment-board'));}if(route==='map')openMap();
+ const entering=voiceSeen.route!==route;sound.setScene(route.startsWith('lesson/')?'lesson':route);app.innerHTML=header()+(route==='home'?home():route==='map'?mapPage():route==='final'?finalPage():route==='result'?resultPage():lessonPage(Number(route.split('/')[1])))+adminDock()+(route==='home'?'':`<footer class="statusbar"><span id="audio-status" role="status">${esc(soundText||'소리 준비됨')}</span><span id="save-status" role="status">${esc(studentState?'교사용 시연 · 학생 기록에 저장하지 않음':warning||'이 브라우저에 자동 저장 중')}</span></footer>`)+`${warning?`<div class="save-warning" role="alert">${esc(warning)}</div>`:''}`;if(route.startsWith('lesson/')){syncLessonCue();const n=Number(route.split('/')[1]);if(entering&&lessons[n].base===8&&!state.evidence[n])whenActive(wait=>voice.say(['reader-complaint',...voiceSeen.asked],wait||700));fitExperiment();fitObserver??=new ResizeObserver(fitExperiment);fitObserver.disconnect();fitObserver.observe(app.querySelector('.experiment-board'));}if(route==='map')openMap();
  if(route==='result')mountCertificateWax(app.querySelector('.cert-paper'),{label:'울림도시\n탐험 인증',onImpact:()=>void sound.effect('hit2')});
  if(entering&&!route.startsWith('lesson/')){voiceSeen={route,text:''};if(route==='home')sayTitle();if(route==='final')whenActive(wait=>voice.say(voiceChains.final,wait||500));if(route==='result'&&state.restored&&evidenceCount(state)===LESSON_COUNT)whenActive(wait=>voice.say(voiceChains.ending,wait||1600));}
  syncRunStage();

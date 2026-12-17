@@ -261,7 +261,8 @@ export function openRunStage(host, o) {
   }
 
   // ---- state → pictures ----
-  let stamp = '';
+  let stamp = '', spoken = '';
+  const told = new Set();
   document.fonts?.ready.then(() => { if (destroyed) return; for (const entry of stones.values()) entry.redraw(); stamp = ''; });
   function syncState() {
     let c = o.challenge();
@@ -300,11 +301,18 @@ export function openRunStage(host, o) {
       entry.mark({ signal, move, played, current: entry.current });
     }
     const prompt = action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
-    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : notice || c.message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
+    // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
+    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
+    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
+    const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
+    // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
+    const standing = !kind || shown === guide.hint;
+    if (shown !== spoken && !(standing && told.has(shown))) o.say?.(shown, standing);
+    spoken = shown; told.add(shown);
     hud.update({
       goal: done ? runGoal(id, { proof: c.proof.slice(0, total - 1) }).map(g => ({ ...g, filled: true })) : runGoal(id, c), now: done ? -1 : at.step,
       roundText: done ? `${total} / ${total} 통과` : `${solved} / ${total} 통과`,
-      line: fails >= 3 && !done && !notice ? guide.hint : line, kind: done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '',
+      line: shown, kind,
       action, heard: Boolean(c.heard), finished: done
     });
   }
