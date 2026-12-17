@@ -6,7 +6,9 @@
 검증: check · 테스트 232 · build 361 assets, `qa-full-play` 새 저장 133항목 · 화면 점검 452회 · 문제 0, 어사이드 직접 플레이(1280·1024·915), 운영 캡처. Worker 버전 `ae225d02-682e-4ce4-bb86-f6b8251f7558`(달리기) → `7abf12ed-3f8d-4dae-8df6-1e1a8fb4c2e5`(볼륨), 운영 파일 16개 해시 일치.
 남은 것: 소리는 한 번도 듣지 않았다(배경음 비켜 주기·효과음은 단위 테스트만). 실제 태블릿 미확인.
 이어서 고침(`b603202`, Worker `9178c9ea-6ba5-4978-b57b-505fd5ba3485`): 움직임 줄이기에서 활동 8 응원 북의 안내 문장과 빛나는 곳이 숨은 「둥! 지금 치기」를 가리키던 것을, 그 화면에 나오는 살살·보통·세게 버튼 묶음으로 맞췄다(`src/challenge-rules.js` `cheerSteps`). 원본 `qa-full-play`가 건너뛰기 없이 133항목 문제 0, 테스트 233.
-음성 연결(`349a15b`, Worker `356a76a5-57c4-4032-81c3-1fa40ea082f2`): 볼륨 경기장(활동 5~8) 안내와 공통 안내 51줄을 기존 삐오와 같은 ElevenLabs 목소리(Aria, `eleven_v4`)로 녹음해 연결했다. 말풍선 글자와 정확히 같을 때만 읽으므로(`src/voice.js` `voicesFor`) 그 문장을 고치면 다시 녹음해야 하고, 빠지면 `tests/voice.test.mjs`가 실패한다. 만드는 법: `_shared/voice-fill-20261118/el_api.py plan` → `vf.py asr`·`norm`. 기록 `docs/VOICE-FILL-20261217.json`. 다른 시설의 활동별 안내와 자동재생 해설은 아직 글자만 나온다.
+나머지 음성 연결(`be63d38`, Worker `cb0c6e1d-6f39-420e-9d2c-11c4c8e432bd`): 다른 네 시설(활동 1~4, 9~20)의 안내·예측 질문·이야기·주문·축제 카드와 3D 달리기 안내 180줄을 같은 목소리로 연결했다. 3D 달리기는 `src/run-stage.js`의 `o.say`로 읽는다. 활동 17 입장 때 예측 질문 음성이 지워지던 것도 고쳤다. 아직 사람 귀로 듣지 않았고, 먼저 들어 볼 파일은 `el-shake-pick.mp3`·`el-ruler-miss-3.mp3`(「떨림 그림」). 상세 `docs/VOLUME-STAGE-20261217.md` 10절.
+
+음성 연결(`349a15b`, Worker `356a76a5-57c4-4032-81c3-1fa40ea082f2`): 볼륨 경기장(활동 5~8) 안내와 공통 안내 51줄을 기존 삐오와 같은 ElevenLabs 목소리(Aria, `eleven_v4`)로 녹음해 연결했다. 말풍선 글자와 정확히 같을 때만 읽으므로(`src/voice.js` `voicesFor`) 그 문장을 고치면 다시 녹음해야 하고, 빠지면 `tests/voice.test.mjs`가 실패한다. 만드는 법: `_shared/voice-fill-20261118/el_api.py plan` → `vf.py asr`·`norm`. 기록 `docs/VOICE-FILL-20261217.json`. 자동재생 해설은 글자만 나온다.
 ---
 # 흐름 고도화 3차 · Q4 ㉠ 근거 카드 + 연타 방지 (2026-12-11 밤)
 사용자 결정 「근거 카드 추가」. 자세한 내용과 검증은 `docs/FLOW2-20261211.md` 6절.
