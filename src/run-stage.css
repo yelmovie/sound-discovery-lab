@@ -150,7 +150,34 @@
   line-height: 1.2;
 }
 .run-stage .run-jump { width: clamp(70px, 11dvh, 100px); aspect-ratio: 1; border-radius: 50%; }
-.run-stage .run-unit { min-height: 58px; }
+/* 2026-12-17 (user request): the target button sits under the goal in the middle of the screen, not in a corner.
+   When listening is the next step it comes to the centre, big, so the target is heard before a key is stepped on. */
+.run-stage .run-unit {
+  position: absolute;
+  top: var(--run-unit-top, max(84px, calc(env(safe-area-inset-top) + 72px)));
+  left: 50%;
+  translate: -50% 0;
+  grid-auto-flow: column;
+  gap: 6px;
+  min-height: 52px;
+  padding: 7px 18px 7px 12px;
+  border-radius: 26px;
+  white-space: nowrap;
+}
+.run-stage .run-unit.is-next {
+  top: 42%;
+  translate: -50% -50%;
+  gap: 10px;
+  min-height: 84px;
+  padding: 14px 34px 14px 24px;
+  border-width: 3px;
+  border-radius: 42px;
+  font-size: clamp(24px, 2.8vw, 32px);
+  box-shadow: 0 0 0 6px rgb(var(--cream-99-rgb) / .55), var(--run-shadow);
+}
+.run-stage .run-unit.is-next svg { width: 38px; height: 38px; }
+@media (prefers-reduced-motion: no-preference) { .run-stage .run-unit.is-next { animation: run-unit-call 1.1s ease-in-out infinite; } }
+@keyframes run-unit-call { 50% { box-shadow: 0 0 0 16px rgb(var(--cream-99-rgb) / .3), var(--run-shadow); } }
 .run-key.is-next { border-color: var(--cream-99); background: var(--teal); color: var(--white); }
 .run-key.is-next:is(:active,.is-held) { border-color: var(--ink); background: var(--amber-91); color: var(--ink); }
 .run-stage button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream-99); }
@@ -167,11 +194,13 @@
   .run-stage .run-chip { min-width: 48px; }
   .run-chip svg { width: 36px; height: 17px; }
   .run-stage .run-classic { top: max(8px, env(safe-area-inset-top)); left: 50%; right: auto; translate: -50% 0; }
+  .run-stage { --run-unit-top: max(128px, calc(env(safe-area-inset-top) + 118px)); }
   .run-stage .run-message { bottom: calc(var(--run-bottom) + var(--run-pad-height) + 8px); max-width: calc(100% - 20px); }
 }
 @media (max-width: 360px) {
   .run-stage .run-classic { top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: auto; right: var(--run-edge); translate: 0; }
   .run-head { top: max(112px, calc(env(safe-area-inset-top) + 102px)); }
+  .run-stage { --run-unit-top: max(178px, calc(env(safe-area-inset-top) + 168px)); }
   .run-stage .run-chip { min-width: 44px; padding-inline: 3px; }
 }
 @media (max-height: 520px) and (min-width: 641px) {

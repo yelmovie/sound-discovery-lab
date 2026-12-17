@@ -50,7 +50,7 @@ async function seed(page, upTo) {
     for (let i = 0; i < upTo; i++) {
       const lesson = lessons[i];
       const priorWork = lesson.challenge ? { challenge: { proof: expectedProof[lesson.challenge] } } : observations[lesson.base];
-      s.work[i] = structuredClone(priorWork);
+      s.work[i] = { ...structuredClone(priorWork), ...(lesson.basis ? { basis: lesson.basis.answer } : {}) }; // 2026-12-11 evidence cards
       if (!m.recordEvidence(s, i).ok) throw Error(`seed ${i}`);
     }
     s.lastRoute = `lesson/${upTo}`; s.resumeLesson = upTo; localStorage.setItem(KEY, JSON.stringify(s));

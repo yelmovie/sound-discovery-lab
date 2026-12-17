@@ -17,7 +17,8 @@ export function createRunHud(host, { id, title, canJump, onClassic }) {
 <button type="button" class="btn quiet run-classic" aria-label="2D로 하기">2D로 하기</button>
 <p class="run-message" role="status"><span></span></p>
 <div class="run-pad" role="group" aria-label="이동 방향">${['up', 'left', 'right', 'down'].map(d => `<button type="button" class="run-key run-${d}" data-run-direction="${d}" aria-label="${directionName[d]} 이동">${svg(arrow[d])}</button>`).join('')}</div>
-<div class="run-actions">${melody ? `<button type="button" class="run-key run-unit" data-run-unit>${svg('m8 4 12 8-12 8z')}<span>목표 듣기</span></button>` : ''}${canJump ? `<button type="button" class="run-key run-jump" data-run-jump>${svg('M6 16Q12 2 18 16m-4-3 4 3 2-5M4 20h16')}<span>점프</span></button>` : ''}</div>`;
+${melody ? `<button type="button" class="run-key run-unit" data-run-unit>${svg('m8 4 12 8-12 8z')}<span>목표 듣기</span></button>` : ''}
+<div class="run-actions">${canJump ? `<button type="button" class="run-key run-jump" data-run-jump>${svg('M6 16Q12 2 18 16m-4-3 4 3 2-5M4 20h16')}<span>점프</span></button>` : ''}</div>`;
   const find = selector => host.querySelector(selector);
   const round = find('.run-round'), goalRow = find('.run-goal'), message = find('.run-message'), text = find('.run-message span');
   const classic = find('.run-classic'), unit = find('.run-unit');
