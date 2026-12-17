@@ -21,7 +21,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   // A picture with data-tap passes the tap to its own control (tablet: children tap the object, not the label).
   if(!b){const p=e.target.closest('.lesson-page [data-tap]'),t=p&&(p.querySelector(p.dataset.tap)||app.querySelector(p.dataset.tap));if(t&&!t.disabled)t.click();return;}
   if(b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
-  if(a==='voice-replay'){const id=b.dataset.voice;voice.say(voiceChains[id]||voiceCue(id,Boolean(app.querySelector('.challenge-complete'))));return;}
+  if(a==='voice-replay'){const id=b.dataset.voice;voice.say(voiceChains[id]||id.split(' ').flatMap(line=>voiceCue(line,Boolean(app.querySelector('.challenge-complete')))));return;}
   voice.stop();
   if(e.detail>1&&['continue','goto','restore'].includes(a))return;
   if(a==='auto-play'){

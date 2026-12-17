@@ -4,7 +4,7 @@ import { stages, lessons, lengths, LESSON_COUNT, stageLessons } from './data.js'
 import { readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute } from './model.js';
 import { SoundEngine } from './audio.js';
 import { connectRewardCards, awardRewardCards, rewardCardHold } from './map-reward-cards.js';
-import { createVoice, voiceFor, voiceCue } from './voice.js';
+import { createVoice, voiceFor, voicesFor, voiceCue } from './voice.js';
 import { conceptTerms, emphasize } from './concepts.js';
 import { collectReadyEvidence, evidenceMatches, captureStrike } from './progress.js';
 import { noteHelp, closeRun, openRun } from './achievement.js';
@@ -233,10 +233,12 @@ function syncLessonCue(){
  if(!route.startsWith('lesson/')){placeTapCue(null);return;}
  const i=Number(route.split('/')[1]),ps=(experimentPlayer?.status()||idlePlayer),cue=lessonCue(i,work(i),evidenceMatches(state,i));
  const text=app.querySelector('#coach-hint');if(text)text.textContent=ps.state!=='idle'&&ps.message?ps.message:feedback?.text||cue.text;
- const said=voiceFor(text?.textContent),replay=app.querySelector('.next-instruction .voice-replay');if(replay){replay.hidden=!said;if(said)replay.dataset.voice=said;}
+ // 2026-12-17: a prediction question or a resident's request with a recording is read too: when it appears, and last on replay.
+ const said=voicesFor(text?.textContent),asked=voiceFor(app.querySelector('#predict-question,.request-card h2')?.textContent),replay=app.querySelector('.next-instruction .voice-replay');
+ if(replay){const lines=asked?[...said,asked]:said;replay.hidden=!lines.length;replay.dataset.voice=lines.join(' ');}
  // 2026-12-11: 삐오's bubble pops when its line changes, so a new hint is noticed without reading the corner.
  const bubble=text?.closest('.next-instruction');
- if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||''};bubble?.classList.add('is-fresh');}else if(text&&text.textContent!==voiceSeen.text){voiceSeen.text=text.textContent;bubble?.classList.add('is-fresh');if(said)voice.say(voiceCue(said,Boolean(app.querySelector('.challenge-complete'))),said==='retry'?150:1300);}
+ if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||'',asked};bubble?.classList.add('is-fresh');if(asked)voice.say(asked,900);}else if(text&&text.textContent!==voiceSeen.text){const lines=said.flatMap(id=>voiceCue(id,Boolean(app.querySelector('.challenge-complete'))));if(asked&&asked!==voiceSeen.asked)lines.push(asked);voiceSeen={route,text:text.textContent,asked};bubble?.classList.add('is-fresh');if(lines.length)voice.say(lines,said[0]==='retry'?150:1300);}
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
  markChoiceLock(i);
  const selector=ps.state!=='idle'&&ps.nextSelector?ps.nextSelector:cue.target;

@@ -1,7 +1,14 @@
-import {existsSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVoice,voiceLines,voiceFor,voiceAssets,voiceCue} from '../src/voice.js';
+import {existsSync} from 'node:fs';
+import {createVoice,voiceLines,voiceFor,voicesFor,voiceAssets,voiceCue} from '../src/voice.js';
+import {freshState,wrongStep} from '../src/model.js';
+import {lessons} from '../src/data.js';
+import {coachFor} from '../src/companion.js';
+import {captureStrike} from '../src/progress.js';
+import {lockRules,RUSH_SAY} from '../src/choice-lock.js';
+import {signals,cheerRounds} from '../src/challenge-rules.js';
+import {runChallenge} from '../src/challenges.js';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,5));
 function harness(){
  const instances=[],quiet=[],listeners={};let enabled=true;
@@ -11,7 +18,7 @@ function harness(){
  const voice=createVoice({enabled:()=>enabled,quiet:v=>quiet.push(v)});
  return{voice,instances,quiet,listeners,mute:()=>enabled=false,restore:()=>{voice.stop();Object.assign(globalThis,old);}};
 }
-test('voice catalog has 138 unique local lines (hint-5-1·5-2 left out 2026-12-01: no screen shows them) and exact caption lookup',()=>{assert.equal(Object.keys(voiceLines).length,138);assert.equal(new Set(voiceAssets).size,138);assert(voiceAssets.every(p=>/^media\/audio\/voices\/[a-z0-9-]+\.mp3$/.test(p)));for(const[id,line]of Object.entries(voiceLines))assert.equal(voiceFor(line.text),id);assert.equal(voiceFor('not a caption'),null);});
+test('voice catalog has 189 unique local lines (hint-5-1·5-2 left out 2026-12-01: no screen shows them) and exact caption lookup',()=>{assert.equal(Object.keys(voiceLines).length,189);assert.equal(new Set(voiceAssets).size,189);assert(voiceAssets.every(p=>existsSync(new URL('../'+p,import.meta.url))));assert(voiceAssets.every(p=>/^media\/audio\/voices\/[a-z0-9-]+\.mp3$/.test(p)));for(const[id,line]of Object.entries(voiceLines))assert.equal(voiceFor(line.text),id);assert.equal(voiceFor('not a caption'),null);});
 test('voice queue plays sequentially and restores other sound at its end',async()=>{const h=harness();try{h.voice.say(['story-1','story-2']);await wait();assert.equal(h.voice.playing,'story-1');h.instances[0].finish();assert.equal(h.voice.playing,'story-2');assert(h.instances[0].paused);h.instances[1].finish();assert.equal(h.voice.playing,null);assert.equal(h.quiet.at(-1),false);}finally{h.restore();}});
 test('a new line cancels the previous line and queue',async()=>{const h=harness();try{h.voice.say(['story-1','story-2']);await wait();h.voice.say('title-bubble');await wait();assert.equal(h.voice.playing,'title-bubble');assert(h.instances[0].paused);h.instances.at(-1).finish();assert.equal(h.voice.playing,null);assert.equal(h.instances.length,2);}finally{h.restore();}});
 test('muted or hidden state cannot start narration',async()=>{const h=harness();try{h.mute();h.voice.say('story-1');await wait();assert.equal(h.instances.length,0);assert.equal(h.voice.playing,null);}finally{h.restore();}const h2=harness();try{document.hidden=true;h2.voice.say('story-1');await wait();assert.equal(h2.instances.length,0);}finally{h2.restore();}});
@@ -44,4 +51,29 @@ test('Pio\'s 13 quieter recordings play from level-matched copies; the originals
  const copies=Object.entries(voiceLines).filter(([,l])=>l.src.endsWith('-20261205.mp3')).map(([id])=>id);
  assert.equal(copies.length,13);assert.ok(copies.includes('guide-4')&&copies.includes('welcome'));
  for(const id of copies)assert.ok(existsSync(new URL(`..${voiceLines[id].src}`,import.meta.url)),id);
+});
+test('every line 삐오 can say in the volume arena, right, wrong or with reduced motion, has a recording',()=>{
+ const sound={play(){},sequence(){},stop(){},effect(){}},said=new Set([RUSH_SAY,lockRules[5].say,lessons[4].predict.question,...signals.map(s=>s.ask),...lessons[4].predict.choices.map(c=>`내 예측: ${c} 이제 직접 해 보고 확인하자.`)]);
+ const state=freshState(),drum=state.work[4]={};
+ said.add(coachFor(state,4).text);drum.predict=0;said.add(coachFor(state,4).text);
+ for(const force of [1,1,2]){said.add(captureStrike(drum,force));}
+ said.add(captureStrike({a:1,b:2},1));
+ for(const miss of [1,2,3])said.add(wrongStep(5,miss));
+ for(const level of [1,2])said.add(coachFor({...freshState(),evidence:{4:{observation:{a:1,b:3}}}},5,level).text);
+ for(const calm of [false,true]){
+  if(calm)globalThis.matchMedia=()=>({matches:true});
+  try{
+   for(const index of [6,7])for(const level of [0,1,2])said.add(coachFor(freshState(),index,level).text);
+   for(const [id,action,rounds] of [['signal','strike',signals.map(s=>[s.target])],['sort','beat',cheerRounds.map(r=>r.order)]]){
+    const w={challenge:{}};
+    for(const round of rounds)for(const right of round){
+     for(const wrong of [1,2,3].filter(n=>n!==right))for(let n=0;n<3;n++){runChallenge(id,w,action,{value:String(wrong)},sound);said.add(w.challenge.message);}
+     runChallenge(id,w,action,{value:String(right)},sound);if((w.challenge.proof?.length||0)<rounds.length)said.add(w.challenge.message);
+    }
+   }
+  }finally{delete globalThis.matchMedia;}
+ }
+ assert.deepEqual([...said].filter(text=>!voicesFor(text).length),[]);
+ assert.ok(said.size>40,String(said.size));
+ assert.deepEqual(voicesFor('두 북을 모두 다시 듣고 골라 봐. (1/2)'),[],'a counter is not read');
 });

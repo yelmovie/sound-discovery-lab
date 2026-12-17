@@ -8,7 +8,7 @@
 |---|---|---|
 | 실험 녹음·효과음 | Freesound·Wikimedia·VCSL·Kenney의 CC0 녹음과 가공본 | `media/audio/experiments/sources.json`, `media/audio/sfx/sources.json`, `media/audio/sources.json`, CC0 전문·파일별 SHA256. 이번에 파일을 바꾸거나 추가하지 않음 |
 | 배경 음악 2곡 | Suno 생성·제공, 생성 당시 Premier 유료 요금제는 2026-11-18 사용자 확인 | `media/audio/bgm/` 및 권리 장부. 생성 기간을 포함한 요금제 화면 사본은 자료 대기 |
-| 목소리 140줄 | ElevenLabs eleven_v4, Creator 유료 요금제 생성이라는 기존 기록 | `VOICE-FILL-20261118.json`, 권리 장부. 요금제 화면 사본과 저장소 밖 `_shared/voice-provenance-20261118.md` 원본은 이 독립 복제본에서 재검증하지 않음 |
+| 목소리 140줄 + 2026-12-17 추가 51줄 | ElevenLabs eleven_v4, Creator 유료 요금제 생성이라는 기존 기록 | `VOICE-FILL-20261118.json`, `VOICE-FILL-20261217.json`, 권리 장부. 요금제 화면 사본과 저장소 밖 `_shared/voice-provenance-20261118.md` 원본은 이 독립 복제본에서 재검증하지 않음 |
 | 그림·영상·3D | GPT 이미지, Flow·Gemini(Veo), 자체 렌더, Meshy의 기존 프로젝트 자료 | 권리 장부의 파일별 생성·변환 기록과 사용자 확인을 따름. OpenAI·Google AI Pro 계정별 생성 기간 요금제 화면 사본은 자료 대기 |
 | 로컬 글꼴·라이브러리 | 나눔스퀘어 네오 SIL OFL 1.1, three.js r170 MIT | `media/fonts/NanumSquareNeo-OFL.txt`, `media/fonts/SOURCE.md`, `src/vendor/three/THREE-LICENSE.txt` |
 
@@ -60,6 +60,7 @@
 
 - 캐릭터 대사·개념 영상 해설은 모두 ElevenLabs `eleven_v4`(유료 Creator 요금제, 상업 이용 가능)로 만든 MP3를 쓴다. 캐릭터 한 명에 목소리 하나: 울림새 삐오 = Aria, 책 읽는 친구 = sena, 방해 스피커 = Harry, 주민 5명 = 기존 ElevenLabs 목소리. 실제 사람 음성 복제가 아니다.
 - 아래 2026-11-10의 Qwen3-TTS 29줄은 더 이상 재생하지 않는다(파일은 보존). 줄별 voiceId·generationId·ASR·음량·SHA256은 `docs/VOICE-FILL-20261118.json`.
+- 2026-12-17: 볼륨 경기장(활동 5~8) 안내와 공통 안내 51줄을 같은 삐오 목소리(Aria)·같은 모델로 추가했다. 줄별 기록은 `docs/VOICE-FILL-20261217.json`.
 
 ## 최신 추가 자료 · 2026-11-10
 

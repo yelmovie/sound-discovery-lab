@@ -1,4 +1,4 @@
-// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json and NPC-DIALOGUE-20261112.json):
+// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json, VOICE-FILL-20261217.json and NPC-DIALOGUE-20261112.json):
 // one voice per character — Pio = Aria, reader = sena, villain speaker = Harry.
 // One line chain plays at a time; a new chain, a screen change, a closed popup or a hidden tab stops it.
 // Text stays on screen, so a blocked or failed play never stops the activity.
@@ -146,12 +146,70 @@ export const voiceLines=Object.fromEntries([
  ["villain-5-2","좋아, 앙코르는 아무도 없는 연습실이다!"],
  ["villain-5-3","앗, 북 아래 패드가 떨림을 잡았어!"],
  ["villain-5-4","소리 대신 책 넘기는 소리만 나잖아!"],
- ["villain-5-5","쉿! 여긴 도서관이니까 조용히 퇴장할게!"]
+ ["villain-5-5","쉿! 여긴 도서관이니까 조용히 퇴장할게!"],
+ // 2026-12-17 ElevenLabs fill (docs/VOICE-FILL-20261217.json): the volume arena (activities 5-8) and the coach lines every activity shares.
+ ["predict-first","해 보기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어."],
+ ["basis-ask","좋아! 네가 관찰한 것에서 골라 봐."],
+ ["basis-wrong","그건 네가 관찰한 것과 달라. 다시 살펴보고 골라 봐."],
+ ["slow-down","천천히! 하나씩 살펴보고 골라 봐."],
+ ["beans-ask","북 위에 콩알을 올렸어. 북을 더 세게 치면 콩알은 어떻게 될까?"],
+ ["beans-1","북을 눌러 첫 소리를 담아 봐."],
+ ["beans-2","치는 세기 손잡이를 움직여 다른 세기로 바꿔 봐."],
+ ["beans-3","이제 북을 눌러 두 번째 소리를 담아 봐."],
+ ["beans-a","A에 첫 소리를 담았어. 세기를 바꿔 한 번 더 쳐 봐."],
+ ["beans-same","A와 같은 세기야. 다른 세기로 쳐서 B와 비교해 봐."],
+ ["beans-equal","A와 B가 같아졌어. 다른 세기로 다시 쳐 봐."],
+ ["beans-b","B에 새 소리를 담았어! 콩알이 튄 높이를 비교해 봐."],
+ ["two-drums-1","두 북을 번갈아 들어 봐."],
+ ["two-drums-2","두 북을 들은 그대로 골라 봐."],
+ ["two-drums-hint-2","두 북의 콩알 높이와 소리 그림도 나란히 봐."],
+ ["two-drums-hint-3","북 1과 북 2를 번갈아 눌러 봐. 들은 차이를 아래 보기와 비교해."],
+ ["two-drums-miss-1","두 북을 다시 들으며 크기를 비교해 봐."],
+ ["two-drums-miss-2","콩알이 튄 높이를 비교해 봐. 더 높이 튄 북은 어느 쪽이야?"],
+ ["two-drums-miss-3","지금 고른 북이 정말 더 컸다면 콩알도 더 높이 튀었어야 해. 두 높이 표시를 견주어 봐."],
+ ["two-drums-again","두 북을 모두 다시 듣고 골라 봐."],
+ ["signal-ask-1","바로 옆 친구가 놀라지 않게 보내 줘"],
+ ["signal-ask-2","멀리 있는 친구도 듣게 보내 줘"],
+ ["signal-ask-3","가운데 친구에게 딱 맞게 보내 줘"],
+ ["signal-cue","요청에 맞는 크기로 북을 쓸어 쳐 봐."],
+ ["signal-good-1","가까운 친구에게 딱 알맞게 들렸어! 살살 치니 작은 소리가 났지."],
+ ["signal-good-2","멀리 있는 친구에게 딱 알맞게 들렸어! 세게 치니 큰 소리가 났지."],
+ ["signal-near-loud","가까운 친구가 깜짝 놀랐어. 소리가 너무 컸나 봐."],
+ ["signal-far-quiet","멀리 있는 친구가 잘 못 들었대. 소리가 너무 작았나 봐."],
+ ["signal-mid-quiet","가운데 친구가 잘 못 들었대. 소리가 너무 작았나 봐."],
+ ["signal-mid-loud","가운데 친구가 깜짝 놀랐어. 소리가 너무 컸나 봐."],
+ ["signal-try-2","북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐."],
+ ["signal-try-3","쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?"],
+ ["cheer-cue","세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘."],
+ ["cheer-cue-calm","빛나는 응원석에 알맞은 세기를 골라 북을 쳐 줘."],
+ ["cheer-hint-2","빛나는 응원석이 가까운지 먼지 먼저 봐. 멀수록 큰 소리가 필요해."],
+ ["cheer-good-1","좋아! 가까운 응원석이 일어났어. 다음 응원석은 어디일까?"],
+ ["cheer-good-2","좋아! 가운데 응원석이 일어났어. 다음 응원석은 어디일까?"],
+ ["cheer-good-3","좋아! 먼 응원석이 일어났어. 다음 응원석은 어디일까?"],
+ ["cheer-round","응원 릴레이 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지."],
+ ["cheer-far-quiet","먼 응원석까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐."],
+ ["cheer-mid-quiet","가운데 응원석까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐."],
+ ["cheer-near-loud","가까운 응원석 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐."],
+ ["cheer-mid-loud","가운데 응원석 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐."],
+ ["cheer-try-2","표시가 다른 세기 칸에 들어왔을 때 쳐 봐."],
+ ["cheer-try-3","가까울수록 살살, 멀수록 세게 쳐야 해. 표시가 그 칸에 들어오는 순간을 기다려 봐."],
+ ["cheer-try-2-calm","다른 세기로 쳐 봐."],
+ ["cheer-try-3-calm","가까울수록 살살, 멀수록 세게 쳐야 해. 그 세기를 골라 다시 쳐 봐."],
+ ["guess-higher","내 예측: 더 높이 튈 거야."],
+ ["guess-same","내 예측: 똑같이 튈 거야."],
+ ["guess-unsure","내 예측: 잘 모르겠어."],
+ ["guess-go","이제 직접 해 보고 확인하자."]
 ].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));
 const byText=new Map(Object.entries(voiceLines).map(([id,line])=>[line.text,id]));
 /** The voice line whose words match this on-screen text exactly, if there is one. */
 export function voiceFor(text){return byText.get(String(text||'').trim())||null;}
+/** The lines that read this on-screen text: one, or two when a coach message is a reaction followed by what to do next. */
+export function voicesFor(text){
+ const words=String(text||'').trim(),whole=voiceFor(words);if(whole)return [whole];
+ for(const [start,id] of byText){const rest=words.startsWith(`${start} `)&&voiceFor(words.slice(start.length+1));if(rest)return [id,rest];}
+ return [];
+}
 /** Reads the visible request-completion heading before its next-step cue. */
 export function voiceCue(id,requestComplete=false){return requestComplete&&['lesson-done','stage-done'].includes(id)?['quest-done',id]:[id];}
 
