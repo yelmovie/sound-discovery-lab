@@ -5,8 +5,8 @@
 // (sub-steps, gravity only in the air, jump only from the floor), with box and disc floors instead of an octree.
 import * as THREE from './vendor/three/three.module.min.js';
 import { lengths, media, mediumMiss, runStageAssets, runStageModels } from './data.js';
-import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes } from './challenge-rules.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
+import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes, cases } from './challenge-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
 import { createRunHud } from './run-stage-hud.js';
@@ -83,7 +83,7 @@ function paintDrumMark(g, { signal, move, played, current }) {
 
 // 2026-12-22: arcade lane tiles. signal: the same drum hit 살살 · 보통 · 세게, drawn as a wave of that size; sensor: the
 // material. A tile solved for its row turns teal with a tick. Words are drawn by code.
-const LANE_LOOK = { signal: ['#f3c76b', '#f39a4a', '#e2574c'], sensor: ['#bfe3ff', '#3ea6c6', '#a8826a'] };
+const LANE_LOOK = { signal: ['#f3c76b', '#f39a4a', '#e2574c'], sensor: ['#bfe3ff', '#3ea6c6', '#a8826a'], solutions: ['#9bc87a', '#f0a95c', '#8fb3e8', '#d89ad0'] };
 function paintTile(g, { id, lane, played }) {
   const W = 256; g.clearRect(0, 0, W, W);
   g.fillStyle = played ? '#086a73' : '#fffdf3'; g.globalAlpha = .92; g.beginPath(); g.roundRect(10, 10, W - 20, W - 20, 36); g.fill(); g.globalAlpha = 1;
@@ -92,12 +92,17 @@ function paintTile(g, { id, lane, played }) {
   g.save(); g.setTransform(1, 0, 0, 1.6, 0, -60);
   g.strokeStyle = ink; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; g.beginPath();
   if (id === 'signal') { const a = [10, 22, 36][lane]; g.moveTo(40, 92); for (let x = 40; x <= 216; x += 4) g.lineTo(x, 92 - Math.sin((x - 40) / 176 * Math.PI * 4) * a); }
-  else if (lane === 0) for (const y of [70, 92, 114]) { g.moveTo(50, y); g.bezierCurveTo(100, y - 18, 150, y + 18, 206, y); }
-  else if (lane === 1) for (const y of [76, 108]) { g.moveTo(44, y); for (let x = 44; x <= 212; x += 4) g.lineTo(x, y + Math.sin((x - 44) / 28) * 8); }
-  else for (const [x, y] of [[60, 66], [128, 66], [196, 66], [94, 106], [162, 106]]) g.rect(x - 26, y - 14, 52, 28);
+  else if (id === 'sensor' && lane === 0) for (const y of [70, 92, 114]) { g.moveTo(50, y); g.bezierCurveTo(100, y - 18, 150, y + 18, 206, y); }
+  else if (id === 'sensor' && lane === 1) for (const y of [76, 108]) { g.moveTo(44, y); for (let x = 44; x <= 212; x += 4) g.lineTo(x, y + Math.sin((x - 44) / 28) * 8); }
+  else if (id === 'sensor') for (const [x, y] of [[60, 66], [128, 66], [196, 66], [94, 106], [162, 106]]) g.rect(x - 26, y - 14, 52, 28);
+  // Tools: a felt pad under a chair leg, a volume knob turned down, a clock, an arrow to another place.
+  else if (lane === 0) { g.rect(70, 96, 116, 18); g.moveTo(96, 96); g.lineTo(96, 50); g.moveTo(160, 96); g.lineTo(160, 50); }
+  else if (lane === 1) { g.arc(128, 86, 32, 0, Math.PI * 2); g.moveTo(128, 86); g.lineTo(104, 106); }
+  else if (lane === 2) { g.arc(128, 86, 34, 0, Math.PI * 2); g.moveTo(128, 86); g.lineTo(128, 64); g.moveTo(128, 86); g.lineTo(146, 96); }
+  else { g.moveTo(64, 86); g.lineTo(184, 86); g.moveTo(160, 64); g.lineTo(188, 86); g.lineTo(160, 108); }
   g.stroke(); g.restore();
   g.fillStyle = ink; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText((played ? '✓ ' : '') + (id === 'signal' ? ['살살', '보통', '세게'] : media.map(m => m.label))[lane], W / 2, 196);
+  g.fillText((played ? '✓ ' : '') + (id === 'signal' ? ['살살', '보통', '세게'] : id === 'solutions' ? ['패드', '음량', '시간', '장소'] : media.map(m => m.label))[lane], W / 2, 196);
 }
 
 export function openRunStage(host, o) {
@@ -133,7 +138,7 @@ export function openRunStage(host, o) {
   const padMaterial = lambert('#ead9a6'), plankMaterial = lambert('#a8733f'), stoneSide = lambert('#c4532f'), skin = lambert('#fbf1d7'), floorMaterial = lambert('#e3d5b7');
   const benchMaterial = lambert('#8a6a4c'), clampMaterial = lambert('#4f5d6b'), keyMaterials = {}, gapShadow = keep(new THREE.MeshBasicMaterial({ color: 0x10242c, transparent: true, opacity: .16, depthWrite: false }));
   const stones = new Map(), keys = new Map(), tiles = new Map(), sectionOf = p => `${p.section}:${p.index}`;
-  const tileSides = [0, 1, 2].map(n => lambert(course.lanes ? LANE_LOOK[id][n] : '#ffffff'));
+  const tileSides = Array.from({ length: course.lanes ? laneCount(id) : 3 }, (_, n) => lambert(course.lanes ? LANE_LOOK[id][n] : '#ffffff'));
   for (const p of course.platforms) {
     // Pads, floor and drums stand in the water: their bodies go below the surface, nothing hovers.
     if (p.kind === 'pad') add(tiled(new THREE.BoxGeometry(p.halfWidth * 2, 1.6, p.halfDepth * 2), p.halfWidth * 2, p.halfDepth * 2, 2.1), padMaterial, p.x, p.top - .8, z(p.s));
@@ -246,15 +251,15 @@ export function openRunStage(host, o) {
       friends.set(round, { x, zed, friend, ear, until: 0, reach: Math.hypot(x - row.x, 0) });
     });
   }
-  if (id === 'sensor') sensorScenes.forEach((m, round) => {
-    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 0);
+  if (id === 'sensor' || id === 'solutions') (id === 'sensor' ? sensorScenes : cases).forEach((m, round) => {
+    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 0), side = id === 'solutions' ? 2.5 : 1.9;
     activityArt(`/image/generated/concepts/${m.art}.webp`).then(texture => {
       if (!texture) return;
       const width = 2.7, sprite = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture })));
-      sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(row.x - row.halfWidth - 1.9, 1.35, z(row.s));
-      scene.add(sprite); post(sprite, -1.5, 7.5);
+      sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(row.x - row.halfWidth - side, 1.35, z(row.s));
+      scene.add(sprite); post(sprite, -1.5, 5.5);
     });
-    post(label(m.title, row.x - row.halfWidth - 1.9, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 7.5);
+    post(label(m.title, row.x - row.halfWidth - side, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 5.5);
   });
 
   // ---- character, companion ----
@@ -318,12 +323,12 @@ export function openRunStage(host, o) {
         const force = platform.value, target = signals[round].target, friend = friends.get(round);
         sendWave(platform, REACH[force], LANE_LOOK.signal[force - 1]);
         if (friend) { friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.until = now + 3200; }
-      } else sendWave(platform, 2.4, LANE_LOOK.sensor[platform.lane]);
+      } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.2 : 2.4, LANE_LOOK[id][platform.lane]);
       if (result === 'wrong') {
         fails++; bounce(padFor(round));
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
-        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : mediumMiss[platform.value];
-        say(id === 'sensor' && fails >= 2 ? guide.hint : line, 5.5);
+        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? after.message : mediumMiss[platform.value];
+        say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5);
         return;
       }
       safe = platform; fails = 0; cheerEnds = now + 1300; say(after.message, 4.2, 'success');
@@ -392,7 +397,7 @@ export function openRunStage(host, o) {
     // The 2D finish line of the rhythm talks about grabbing the fork; on the drums a rest is a walk, so the run says it in its own words.
     const runWords = text => id === 'rhythm' && /잡아서 떨림을 멈추면/.test(text || '') ? guide.good : text;
     const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : runWords(c.message);
-    const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : sensorScenes[at.round].text} ${guide.how}` : '';
+    const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
     const line = done ? (runWords(c.message) || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
     const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
@@ -538,6 +543,7 @@ export function openRunStage(host, o) {
   if (id === 'rhythm') picture('drum-side', true).then(texture => { if (texture) texture.repeat.set(3, 1); dress(stoneSide, texture); });
   // Lane tiles: the drums wear the drum side; the materials wear air, water and stone.
   if (id === 'signal') picture('drum-side', true).then(texture => tileSides.forEach((side, n) => dress(side, texture, ['#fff4d8', '#ffd9b0', '#ffb8a8'][n])));
+  if (id === 'solutions') picture('wood', true).then(texture => tileSides.forEach((side, n) => dress(side, texture, ['#e3f1d6', '#fbe3c8', '#dbe6f7', '#f1def0'][n])));
   if (id === 'sensor') { picture('air-tile', true).then(texture => dress(tileSides[0], texture)); picture('water', true).then(texture => dress(tileSides[1], texture)); picture('paving', true).then(texture => dress(tileSides[2], texture, '#d9c3ad')); }
   if (id === 'signal') picture('friend').then(texture => { if (!texture) return; for (const f of friends.values()) { f.friend.material.map = texture; f.friend.material.opacity = 1; f.friend.material.needsUpdate = true; f.friend.scale.set(1.4 * texture.image.width / texture.image.height, 1.4, 1); } });
   // Scenery around the course. Places are fixed numbers, so every visit looks the same.

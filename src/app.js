@@ -83,7 +83,7 @@ let experimentLoad,challengeLoad,mapLoad,mapRevision=0,renderRevision=0,mapFaile
 const idlePlayer={state:'idle',playing:false,speed:1,message:''};
 // 3D run stage for two requests. The 2D request stays underneath as the fallback (no WebGL, reduced motion,
 // teacher's choice) and is the only screen the automatic experiment uses. The choice is not saved.
-const runStageIds=['rhythm','melody','signal','sensor'];
+const runStageIds=['rhythm','melody','signal','sensor','solutions'];
 let runStage=null,runStageLoad=null,runStageFailed=false,classicRun=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
 function closeRunStage(){
  if(!runStage)return;

@@ -387,6 +387,8 @@ export const voiceLines=Object.fromEntries([
  ["run-rhythm-good","신호가 도착했어! 뛰어 밟으면 북이 떨려 소리가 나고, 살며시 오르면 떨리지 않아 조용했지."],
  ["signal-good-3","가운데 친구에게 딱 알맞게 들렸어! 보통으로 치니 중간 소리가 났지."],
  ["sensor-good-3","고체로 도착했어! 단단한 벽이 못에서 귀까지 이어져 있었지."],
+ ["run-solutions-how","소리를 줄일 도구 발판으로 점프해 봐!"],
+ ["care-cheer-good","해결! 교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지."],
  ["record-first-scene","관찰 활동에서 기록 만들기를 눌러. 현장 소리를 듣고 상황을 살펴봐."]
 ].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));

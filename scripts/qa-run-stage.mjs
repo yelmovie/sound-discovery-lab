@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { courseFor, laneAnswer } from '../src/run-stage-rules.js';
-import { rhythms, melodies, signals, sensorScenes } from '../src/challenge-rules.js';
+import { rhythms, melodies, signals, sensorScenes, cases } from '../src/challenge-rules.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = process.argv[2] || 'local';
@@ -44,7 +44,9 @@ async function seed(page, upTo) {
       { seen: ['rubber', 'fork'], choice: 0 }, { started: true, stopped: true, choice: 1 },
       { a: 1, b: 3, force: 1 }, { heardA: true, heardB: true, pairKey: '1,3', choice: 1 },
       { lengths: [18, 6], length: 18, choice: 0 }, { targetHeard: true, pattern: [18, 6, 12] },
-      { media: ['air', 'water', 'solid'], choice: legacyLessons[6].answer }, { verified: transferCases.map(c => c.answer) }
+      { media: ['air', 'water', 'solid'], choice: legacyLessons[6].answer }, { verified: transferCases.map(c => c.answer) },
+      { heard: true, place: 'library', situation: 'reading', person: 'reader' },
+      { solutions: ['pad'], before: true, after: true, afterKey: 'pad', reason: 'path', choice: legacyLessons[9].answer }
     ];
     const s = m.freshState();
     s.settings.allowAutoplay = true;
@@ -193,7 +195,7 @@ async function playMelody(name, size, touch) {
 // the right tile, then a jump on to the next pad. Every jump is made from the platform's front edge.
 const tile = (id, round, lane) => courseFor(id).platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === lane);
 async function playLane(id, name, size, touch) {
-  const i = id === 'signal' ? 6 : 14, rounds = (id === 'signal' ? signals : sensorScenes).length;
+  const i = { signal: 6, sensor: 14, solutions: 18 }[id], rounds = { signal: signals, sensor: sensorScenes, solutions: cases }[id].length;
   const { context, page } = await open(name, size), input = steer(page, touch), go = mover(page, input);
   const leap = async edge => { const release = await input.hold('up'); await when(page, 's', edge - .45); await input.jump(); await when(page, 'air', 0, 1500); await when(page, 'down'); await release(); await when(page, 'settled'); };
   await seed(page, i); await when(page, 'ready');
@@ -203,7 +205,7 @@ async function playLane(id, name, size, touch) {
   for (let round = 0; round < rounds; round++) {
     const pad = courseFor(id).pads.find(p => p.name === `round-${round}`), right = laneAnswer(id, round);
     if (round === 0) {
-      const wrong = (right + 1) % 3;
+      const wrong = (right + 1) % courseFor(id).platforms.filter(p => p.kind === 'lane' && p.section === 0).length;
       await go.sideTo(tile(id, 0, wrong).x); await leap(pad.s + pad.halfDepth);
       await page.waitForFunction(() => document.querySelector('.run-stage').runProbe().fails > 0, null, { polling: 16 }); await when(page, 'settled');
       assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0, 'a wrong tile earns nothing');
@@ -222,7 +224,7 @@ async function playLane(id, name, size, touch) {
   const state = await saved(page);
   assert.ok(state.evidence[i], 'evidence recorded'); assert.deepEqual(state.evidence[i].observation.challenge.proof, state.work[i].challenge.proof);
   assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 1);
-  note(`${name}: ${id === 'signal' ? '세기 북' : '소리 길'} 징검다리 played to the end by ${touch ? 'on-screen buttons' : 'keyboard'} at ${size.width}×${size.height}`);
+  note(`${name}: ${{ signal: '세기 북', sensor: '소리 길', solutions: '소음 해결' }[id]} 징검다리 played to the end by ${touch ? 'on-screen buttons' : 'keyboard'} at ${size.width}×${size.height}`);
   await context.close();
 }
 
@@ -325,7 +327,7 @@ async function fallbacks() {
 
 let failure = null;
 try {
-  if (process.argv.includes('--lanes-only')) { await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true); await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true); throw 'lanes-done'; }
+  if (process.argv.includes('--lanes-only')) { await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true); await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true); await playLane('solutions', 'solutions-touch-1024', { width: 1024, height: 768 }, true); throw 'lanes-done'; }
   if (!process.argv.includes('--fallback-only')) {
   await playRhythm('rhythm-keyboard-1280', { width: 1280, height: 800 }, false);
   await playMelody('melody-touch-1024', { width: 1024, height: 768 }, true);
@@ -336,6 +338,7 @@ try {
   await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true);
   await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true);
   await playLane('signal', 'signal-keyboard-1280', { width: 1280, height: 800 }, false);
+  await playLane('solutions', 'solutions-touch-1024', { width: 1024, height: 768 }, true);
   }
   await fallbacks();
 } catch (error) { if (error !== 'lanes-done') failure = error; }

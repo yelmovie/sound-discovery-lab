@@ -185,7 +185,7 @@ function finalPage(){
   return button(`${s.short}${wrong?'<span class="final-step-flag" aria-hidden="true"></span>':chosen?icon('check'):''}`,'final-step',
    `data-step="${n}" aria-label="${s.short}${status}" ${n===i?'aria-current="step"':''}`,`chapter ${n===i?'current':''} ${wrong?'needs-review':''}`);
  }).join('');
- const choices=t.options.map((option,k)=>button(`<span class="final-choice-mark" aria-hidden="true"></span><span>${esc(option)}</span>`,'final-choice',
+const choices=(t.order||t.options.map((_,k)=>k)).map(k=>[t.options[k],k]).map(([option,k])=>button(`<span class="final-choice-mark" aria-hidden="true"></span><span>${esc(option)}</span>`,'final-choice',
   `data-question="${i}" data-choice="${k}" aria-pressed="${state.finalAnswers[i]===k}"`,'choice')).join('');
  return `<main class="final-page final-focus">
   <header class="page-title"><h1>소리 코어 복구</h1>${voiceButton('final')}</header>

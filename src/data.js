@@ -133,12 +133,14 @@ export const noiseReasons = [
   {id:'source',label:'북이 덜 떨리거나 쉬어서 소리가 작아졌어.',tools:['volume','time']},
   {id:'path',label:'패드가 바닥으로 건너가는 떨림을 줄였어.',tools:['pad']}
 ];
+// 2026-12-22: a third, common wrong idea per question, shown in a fixed mixed order (`order`) so the right answer
+// is not always in the same place. Saved answers stay option indexes, so earlier saves read the same.
 export const finalTasks = [
-  {q:'공연의 북에서 소리가 나려면?',options:['북의 막이 떨려야 해.','북이 크고 무거워야 해.'],answer:0,hint:'북을 친 뒤 관찰한 부분과, 손으로 잡아 멈췄을 때를 떠올려 봐.'},
-  {q:'같은 북으로 더 큰 시작 신호를 내려면?',options:['더 살살 두드려.','더 세게 두드려.'],answer:1,hint:'같은 북으로 기록한 A와 B에서 치는 세기와 떨림의 폭을 비교해 봐.'},
-  {q:'같은 자로 더 높은 신호를 내려면?',options:['떨리는 부분을 짧게 해.','떨리는 부분을 길게 해.'],answer:0,hint:'같은 힘으로 자를 튕겼을 때, 책상 밖 길이와 높낮이를 비교해 봐.'},
-  {q:'무대 바닥을 두드린 소리가 바닥에 댄 감지기에 도착해. 무엇을 통해 왔을까?',options:['고체인 무대 바닥','공기 (소리는 공기로만 전해져.)'],answer:0,hint:'무대 바닥과 감지기가 직접 맞닿은 곳에서 주된 전달 경로를 찾아봐.'},
-  {q:'공연 연습이 옆 교실의 독서를 방해해. 어떻게 할까?',options:['친구들이 참게 해.','세기를 줄이고 연습 시간을 조정해.'],answer:1,hint:'누가, 언제, 어디에서 불편한지와 연습도 함께 할 수 있는 방법을 살펴봐.'}
+  {q:'공연의 북에서 소리가 나려면?',options:['북의 막이 떨려야 해.','북이 크고 무거워야 해.','북 안에 소리가 들어 있어야 해.'],order:[2,0,1],answer:0,hint:'북을 친 뒤 관찰한 부분과, 손으로 잡아 멈췄을 때를 떠올려 봐.'},
+  {q:'같은 북으로 더 큰 시작 신호를 내려면?',options:['더 살살 두드려.','더 세게 두드려.','더 빨리 여러 번 두드려.'],order:[1,2,0],answer:1,hint:'같은 북으로 기록한 A와 B에서 치는 세기와 떨림의 폭을 비교해 봐.'},
+  {q:'같은 자로 더 높은 신호를 내려면?',options:['떨리는 부분을 짧게 해.','떨리는 부분을 길게 해.','자를 더 세게 튕겨.'],order:[2,1,0],answer:0,hint:'같은 힘으로 자를 튕겼을 때, 책상 밖 길이와 높낮이를 비교해 봐.'},
+  {q:'무대 바닥을 두드린 소리가 바닥에 댄 감지기에 도착해. 무엇을 통해 왔을까?',options:['고체인 무대 바닥','공기 (소리는 공기로만 전해져.)','아무것도 없어. 단단한 바닥은 소리를 막아.'],order:[1,0,2],answer:0,hint:'무대 바닥과 감지기가 직접 맞닿은 곳에서 주된 전달 경로를 찾아봐.'},
+  {q:'공연 연습이 옆 교실의 독서를 방해해. 어떻게 할까?',options:['친구들이 참게 해.','세기를 줄이고 연습 시간을 조정해.','소리를 더 크게 해서 책 읽는 소리를 덮어.'],order:[0,2,1],answer:1,hint:'누가, 언제, 어디에서 불편한지와 연습도 함께 할 수 있는 방법을 살펴봐.'}
 ];
 
 // Stable source IDs keep the original ten observations readable after the upgrade.

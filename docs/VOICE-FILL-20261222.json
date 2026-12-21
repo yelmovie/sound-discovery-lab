@@ -2,7 +2,7 @@
  "project": "11 sound 울림도시 대작전",
  "date": "2026-12-22",
  "license": "ElevenLabs 유료 구독(상업 이용) — 기존 VOICE-FILL-20261217.json과 같은 계정·목소리",
- "scope": "2차 개편 오락실형 3D 징검다리 안내·힌트, 3D 울림 징검다리 마무리 재녹음, 마지막 줄 두 개",
+ "scope": "2차 개편 오락실형 3D 징검다리 안내·힌트, 3D 울림 징검다리 마무리 재녹음, 마지막 줄 두 개 · 루프 2 소음 해결 징검다리 안내와 마지막 줄",
  "characters": {
   "울림새 삐오": "O2KReOFLpoR65nz6C9Se"
  },
@@ -134,6 +134,42 @@
    "duration": 5.36,
    "sha256": "6c7e37896ff5fdbfadf85b601c082454140d195a16d7cc66a04bf42a3103bdba",
    "file": "media/audio/voices/el-sensor-good-3.mp3"
+  },
+  {
+   "key": "run-solutions-how",
+   "speaker": "울림새 삐오",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "requestId": "8eEQUyBWd9PJCmed0Var",
+   "text": "소리를 줄일 도구 발판으로 점프해 봐!",
+   "prompt": "[bright] 소리를 줄일 도구 발판으로 점프해 봐!",
+   "asr": "소리를 줄일 도구 발판으로 점프해봐.",
+   "match": 1.0,
+   "takes": 2,
+   "lufs": -16.68,
+   "peakDbtp": -1.82,
+   "duration": 3.11,
+   "sha256": "978011e94c3b78e878098885f4044062e5cc6f25440227e8428160bcd61d7b66",
+   "file": "media/audio/voices/el-run-solutions-how.mp3"
+  },
+  {
+   "key": "care-cheer-good",
+   "speaker": "울림새 삐오",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "requestId": "d66o08EsgqjC70F3S4Yh",
+   "text": "해결! 교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.",
+   "prompt": "[bright] 해결! 교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.",
+   "asr": "해결! 교실에서 먼 운동장으로 옮기니 교실에는 응원소리가 작게 들렸지.",
+   "match": 1.0,
+   "takes": 1,
+   "lufs": -16.58,
+   "peakDbtp": -1.66,
+   "duration": 6.09,
+   "sha256": "4d8dd6b4e4c38943592b9f651e4cfff154645fffed9eaffa3cada10129dab050",
+   "file": "media/audio/voices/el-care-cheer-good.mp3"
   }
  ]
 }

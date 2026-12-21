@@ -1,16 +1,19 @@
 // Rule link for the 3D run stage. No drawing here: the course is plain numbers and every result
 // still comes from runChallenge/checkChallenge. A landing only chooses which existing action to send.
-import { rhythms, melodies, signals, sensorScenes, roundOf, checkChallenge } from './challenge-rules.js';
+import { rhythms, melodies, signals, sensorScenes, cases, solutionTools, roundOf, checkChallenge } from './challenge-rules.js';
 import { lengths, media } from './data.js';
 
-export const RUN_MISSIONS = Object.freeze({ rhythm: '울림 징검다리', melody: '높낮이 잠금문', signal: '세기 북 징검다리', sensor: '소리 길 징검다리' });
+export const RUN_MISSIONS = Object.freeze({ rhythm: '울림 징검다리', melody: '높낮이 잠금문', signal: '세기 북 징검다리', sensor: '소리 길 징검다리', solutions: '소음 해결 징검다리' });
 // 2026-12-22: two arcade courses where the rule of the concept is the rule of the jump. One row of three floating tiles
 // per request; landing on a tile sends that tile's answer to the same runChallenge as the 2D request.
 // signal: the three tiles are the same drum hit 살살 · 보통 · 세게 (lane 0~2 = strength 1~3), friends stand near, in the middle, far.
 // sensor: the three tiles are 공기 · 물 · 고체 (media order); the row's place picture stands beside it.
-export const LANE_RUNS = Object.freeze(['signal', 'sensor']);
-export const laneValue = (id, lane) => id === 'signal' ? lane + 1 : media[lane].id;
-export const laneAnswer = (id, round) => id === 'signal' ? signals[round].target - 1 : media.findIndex(m => m.id === sensorScenes[round].id);
+// solutions: four tool tiles 패드 · 음량 · 시간 · 장소 beside the noisy scene; the right tool plays the noise getting quieter.
+export const LANE_RUNS = Object.freeze(['signal', 'sensor', 'solutions']);
+export const laneCount = id => id === 'solutions' ? solutionTools.length : 3;
+const laneRounds = id => id === 'signal' ? signals.length : id === 'sensor' ? sensorScenes.length : cases.length;
+export const laneValue = (id, lane) => id === 'signal' ? lane + 1 : id === 'solutions' ? solutionTools[lane].id : media[lane].id;
+export const laneAnswer = (id, round) => id === 'signal' ? signals[round].target - 1 : id === 'solutions' ? solutionTools.findIndex(t => t.id === cases[round].answer) : media.findIndex(m => m.id === sensorScenes[round].id);
 
 // Movement numbers shared by the stage and the reach tests. Metres and seconds.
 export const RUN_SPEED = 2.8, JUMP_SPEED = 5.2, GRAVITY = 16, STEP_UP = .3;
@@ -70,12 +73,12 @@ function melodyCourse() {
  *  Every gap needs a jump (gaps are shorter than JUMP_REACH), and walking off a tile drops into the water. */
 const TILE_HALF = .58, TILE_DEPTH = .8, LANE_GAP = .8;
 function laneCourse(id) {
-  const platforms = [], pads = [], halfWidth = LANE_WIDTH * 1.5, rounds = id === 'signal' ? signals.length : sensorScenes.length;
+  const lanes = laneCount(id), platforms = [], pads = [], halfWidth = LANE_WIDTH * lanes / 2, rounds = laneRounds(id);
   let s = 0;
   const pad = name => { const p = { kind: 'pad', name, x: 0, s, halfWidth, halfDepth: PAD_HALF, top: 0 }; platforms.push(p); pads.push(p); s += PAD_HALF; return p; };
   for (let round = 0; round < rounds; round++) {
     pad(`round-${round}`); s += LANE_GAP + TILE_DEPTH;
-    for (let lane = 0; lane < 3; lane++) platforms.push({ kind: 'lane', section: round, index: 0, lane, value: laneValue(id, lane), x: (lane - 1) * LANE_WIDTH, s, halfWidth: TILE_HALF, halfDepth: TILE_DEPTH, top: 0 });
+    for (let lane = 0; lane < lanes; lane++) platforms.push({ kind: 'lane', section: round, index: 0, lane, value: laneValue(id, lane), x: (lane - (lanes - 1) / 2) * LANE_WIDTH, s, halfWidth: TILE_HALF, halfDepth: TILE_DEPTH, top: 0 });
     s += TILE_DEPTH + LANE_GAP + PAD_HALF;
   }
   pad('goal');
@@ -99,7 +102,7 @@ export function runProgress(id, c = {}) {
 export function landingAction(id, c, landing) {
   if (!RUN_MISSIONS[id] || checkChallenge(id, c)) return null;
   const at = runProgress(id, c);
-  if (LANE_RUNS.includes(id)) return landing.section === at.round ? { action: id === 'signal' ? 'strike' : 'zone', value: laneValue(id, landing.lane) } : null;
+  if (LANE_RUNS.includes(id)) return landing.section === at.round ? { action: { signal: 'strike', sensor: 'zone', solutions: 'solution' }[id], value: laneValue(id, landing.lane) } : null;
   if (landing.section !== at.round || landing.index < at.step) return null;
   if (landing.index > at.step) return { skip: true };
   if (id === 'rhythm') return { action: landing.how === 'jump' ? 'ring' : 'rest' };
@@ -118,7 +121,7 @@ export function landingOutcome(id, before, after) {
 /** Target row for the overlay. Same data the 2D request shows. */
 export function runGoal(id, c = {}) {
   const at = runProgress(id, c);
-  if (LANE_RUNS.includes(id)) return (id === 'signal' ? signals.map(t => t.name.split(' ')[0]) : sensorScenes.map(m => m.title.split(' ').at(-1))).map((label, n) => ({ label, filled: n < (c.proof?.length || 0) }));
+  if (LANE_RUNS.includes(id)) return (id === 'signal' ? signals.map(t => t.name.split(' ')[0]) : id === 'solutions' ? ['의자', '음악', '북 연습', '응원'] : sensorScenes.map(m => m.title.split(' ').at(-1))).map((label, n) => ({ label, filled: n < (c.proof?.length || 0) }));
   if (id === 'rhythm') return rhythms[at.round].map((label, n) => ({ label, filled: n < at.step }));
   return melodies[at.round].map((value, n) => ({ label: lengths.find(l => l.value === value).pitch, value, filled: n < at.step }));
 }
@@ -130,6 +133,7 @@ export const runGuide = {
   // signal and sensor (arcade lane courses): the request line is followed by `how`; a miss is told by the friend's ear or
   // by the material picked (the 2D wording also talks about swiping and pictures); `hint` after three misses names no tile.
   signal: { how: '세기가 다른 북으로 점프해서 쳐 봐!', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', hint: '물결이 어디까지 퍼졌는지 봐. 북을 치는 세기를 바꾸면 소리 물결이 달라져.' },
+  solutions: { how: '소리를 줄일 도구 발판으로 점프해 봐!', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', hint: '그림에서 소리를 내는 것이 무엇인지, 무엇을 바꿀 수 있는지 살펴봐.' },
   sensor: { how: '소리가 지나온 물질 발판으로 점프해 봐!', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', hint: '그림에서 소리가 난 곳과 들은 곳 사이를 채운 것을 찾아봐.' },
   melody: { practice: ['연습: 길이가 다른 세 발판을 모두 밟아 소리를 비교해 봐.', '좋아! 짧은 발판과 긴 발판의 소리가 어떻게 달랐지?', '목표 듣기를 눌러 멜로디를 들어 봐.'], play: '목표를 듣고, 줄마다 발판 하나를 골라 밟아 봐.', skip: '앞줄 발판부터 차례로 밟아 줘.', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', retry: '목표와 다른 발판이 있어. 목표를 다시 듣고 첫 줄부터 골라 봐.', note: length => { const l = lengths.find(x => x.value === length); return `${l.label}(${l.value} cm)를 밟았더니 ${{ 낮음: '낮은', 중간: '중간 높이의', 높음: '높은' }[l.pitch]} 소리가 났어.`; }, hint: '목표를 다시 듣고, 연습 발판에서 들은 소리와 비교해 봐. 발판 길이에 따라 높낮이가 달라.' }
 };
