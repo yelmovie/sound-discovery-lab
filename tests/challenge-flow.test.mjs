@@ -74,14 +74,17 @@ test('the cheer relay wakes each stand with its own strength and finishes on the
 });
 
 test('a placed sensor or connected story is checked immediately and stale events do nothing',()=>{
-  for(const id of ['sensor','classify']){
-    const t=trial(id);t.act('zone','water',0);assert.equal(count(t),0);
-    t.act('zone','air',0);assert.equal(count(t),1);
+  // [first answer, a wrong one, second answer] per request (classify keeps the two solid stories since 2026-12-22)
+  for(const [id,first,wrong,second] of [['sensor','air','water','water'],['classify','solid','water','solid']]){
+    const t=trial(id);t.act('zone',wrong,0);assert.equal(count(t),0);
+    t.act('zone',first,0);assert.equal(count(t),1);
     const snapshot=structuredClone(t.w.challenge),audioCount=t.events.length;
-    t.act('zone','water',0);t.act('check',undefined,0);
+    t.act('zone',wrong,0);t.act('check',undefined,0);
     assert.deepEqual(t.w.challenge,snapshot);assert.equal(t.events.length,audioCount);
-    t.act('zone','water',1);assert.equal(count(t),2);
+    t.act('zone',second,1);assert.equal(count(t),2);
   }
+  // a save that solved the four stories of the old list stays solved
+  assert.equal(checkChallenge('classify',{proof:['air','water','solid','solid']}),true);
 });
 
 test('one tool choice plays the before and after pair, and only the fitting tool is awarded',()=>{

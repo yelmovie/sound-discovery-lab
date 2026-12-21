@@ -4,9 +4,9 @@
 // Walking, jumping and the checkpoint return follow the structure of the three.js games_fps example
 // (sub-steps, gravity only in the air, jump only from the floor), with box and disc floors instead of an octree.
 import * as THREE from './vendor/three/three.module.min.js';
-import { lengths, runStageAssets, runStageModels } from './data.js';
-import { checkChallenge, challengeRoundCount, rhythms } from './challenge-rules.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
+import { lengths, media, mediumMiss, runStageAssets, runStageModels } from './data.js';
+import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes } from './challenge-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
 import { createRunHud } from './run-stage-hud.js';
@@ -81,7 +81,27 @@ function paintDrumMark(g, { signal, move, played, current }) {
   g.restore();
 }
 
+// 2026-12-22: arcade lane tiles. signal: the same drum hit 살살 · 보통 · 세게, drawn as a wave of that size; sensor: the
+// material. A tile solved for its row turns teal with a tick. Words are drawn by code.
+const LANE_LOOK = { signal: ['#f3c76b', '#f39a4a', '#e2574c'], sensor: ['#bfe3ff', '#3ea6c6', '#a8826a'] };
+function paintTile(g, { id, lane, played }) {
+  const W = 256; g.clearRect(0, 0, W, W);
+  g.fillStyle = played ? '#086a73' : '#fffdf3'; g.globalAlpha = .92; g.beginPath(); g.roundRect(10, 10, W - 20, W - 20, 36); g.fill(); g.globalAlpha = 1;
+  g.lineWidth = 12; g.strokeStyle = played ? '#ffd257' : LANE_LOOK[id][lane]; g.stroke();
+  const ink = played ? '#fffdf3' : '#17394b';
+  g.save(); g.setTransform(1, 0, 0, 1.6, 0, -60);
+  g.strokeStyle = ink; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+  if (id === 'signal') { const a = [10, 22, 36][lane]; g.moveTo(40, 92); for (let x = 40; x <= 216; x += 4) g.lineTo(x, 92 - Math.sin((x - 40) / 176 * Math.PI * 4) * a); }
+  else if (lane === 0) for (const y of [70, 92, 114]) { g.moveTo(50, y); g.bezierCurveTo(100, y - 18, 150, y + 18, 206, y); }
+  else if (lane === 1) for (const y of [76, 108]) { g.moveTo(44, y); for (let x = 44; x <= 212; x += 4) g.lineTo(x, y + Math.sin((x - 44) / 28) * 8); }
+  else for (const [x, y] of [[60, 66], [128, 66], [196, 66], [94, 106], [162, 106]]) g.rect(x - 26, y - 14, 52, 28);
+  g.stroke(); g.restore();
+  g.fillStyle = ink; g.font = `900 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText((played ? '✓ ' : '') + (id === 'signal' ? ['살살', '보통', '세게'] : media.map(m => m.label))[lane], W / 2, 196);
+}
+
 export function openRunStage(host, o) {
+  let destroyed = false;
   const id = o.id, course = courseFor(id), guide = runGuide[id], total = challengeRoundCount(id);
   const blocked = () => document.hidden || Boolean(document.querySelector('dialog[open]'));
   const hud = createRunHud(host, { id, title: RUN_MISSIONS[id], canJump: course.canJump, onClassic: () => o.onClassic() });
@@ -112,7 +132,8 @@ export function openRunStage(host, o) {
   add(tiled(new THREE.PlaneGeometry(120, waterDepth), 120, waterDepth, 7), water, 0, WATER, z(course.length / 2)).rotation.x = -Math.PI / 2;
   const padMaterial = lambert('#ead9a6'), plankMaterial = lambert('#a8733f'), stoneSide = lambert('#c4532f'), skin = lambert('#fbf1d7'), floorMaterial = lambert('#e3d5b7');
   const benchMaterial = lambert('#8a6a4c'), clampMaterial = lambert('#4f5d6b'), keyMaterials = {}, gapShadow = keep(new THREE.MeshBasicMaterial({ color: 0x10242c, transparent: true, opacity: .16, depthWrite: false }));
-  const stones = new Map(), keys = new Map(), sectionOf = p => `${p.section}:${p.index}`;
+  const stones = new Map(), keys = new Map(), tiles = new Map(), sectionOf = p => `${p.section}:${p.index}`;
+  const tileSides = [0, 1, 2].map(n => lambert(course.lanes ? LANE_LOOK[id][n] : '#ffffff'));
   for (const p of course.platforms) {
     // Pads, floor and drums stand in the water: their bodies go below the surface, nothing hovers.
     if (p.kind === 'pad') add(tiled(new THREE.BoxGeometry(p.halfWidth * 2, 1.6, p.halfDepth * 2), p.halfWidth * 2, p.halfDepth * 2, 2.1), padMaterial, p.x, p.top - .8, z(p.s));
@@ -160,7 +181,26 @@ export function openRunStage(host, o) {
       paint(false);
       const entry = { p, pivot, body, paint, shakeEnds: 0, shakeFrom: 0, played: false };
       keys.set(`${sectionOf(p)}:${p.lane}`, entry); animated.push(entry);
+    } else if (p.kind === 'lane') {
+      // A floating tile standing in the water. It dips when landed on; the face says what it sends.
+      const body = add(tiled(new THREE.BoxGeometry(p.halfWidth * 2, 1.6, p.halfDepth * 2), p.halfWidth * 2, p.halfDepth * 2, 1.2), tileSides[p.lane], p.x, p.top - .8, z(p.s));
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+      const face = keep(new THREE.CanvasTexture(canvas)); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 4;
+      const plate = add(new THREE.PlaneGeometry(p.halfWidth * 2 - .08, p.halfDepth * 2 - .08), keep(new THREE.MeshBasicMaterial({ map: face, transparent: true })), 0, .802, 0, body); plate.rotation.x = -Math.PI / 2;
+      let look = '';
+      const paint = played => { if (look === String(played)) return; look = String(played); paintTile(canvas.getContext('2d'), { id, lane: p.lane, played }); face.needsUpdate = true; };
+      paint(false);
+      const entry = { p, body, paint, dipFrom: 0, redraw: () => { look = ''; } };
+      tiles.set(`${p.section}:${p.lane}`, entry); animated.push(entry);
     }
+  }
+  // Sound waves on the water: a struck tile sends a ring out. For the drums its reach grows with the strength, so the
+  // learner sees whether the sound gets to the friend; the 2D rules still decide (runChallenge).
+  const waves = [];
+  function sendWave(p, reach, color) {
+    const material = keep(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }));
+    const ring = add(new THREE.RingGeometry(.86, 1, 56), material, p.x, WATER + .03, z(p.s)); ring.rotation.x = -Math.PI / 2;
+    waves.push({ ring, from: performance.now(), reach });
   }
   // Section signs and the goal. Words are drawn by code, never baked into a picture.
   // Every sign stands on a post in the water. Far signs would pile up on screen and reached ones would fill
@@ -173,7 +213,7 @@ export function openRunStage(host, o) {
   for (const pad of course.pads) {
     const name = pad.name === 'start' ? '연습' : pad.name === 'goal' ? '도착' : `${Number(pad.name.split('-')[1]) + 1}구간`;
     // Section signs stand on the side that has no other signs: left of the drums, right of the ruler rows.
-    post(label(name, (id === 'melody' ? 1 : -1) * (pad.halfWidth + .45), 1.5, z(pad.s) - .6, { color: '#086a73' }), 2.6, 24);
+    post(label(name, (id === 'melody' || id === 'sensor' ? 1 : -1) * (pad.halfWidth + .45), 1.5, z(pad.s) - .6, { color: '#086a73' }), 2.6, 24);
   }
   const goalPad = course.pads.at(-1), gate = new THREE.Group(); gate.position.set(0, 0, z(goalPad.s) - .5); scene.add(gate);
   const frameMaterial = lambert('#6f5bb5'), doorMaterial = lambert('#8f7bd6'), arch = new THREE.Group(); gate.add(arch);
@@ -190,10 +230,37 @@ export function openRunStage(host, o) {
 
   if (id === 'melody') for (const p of course.platforms) if (p.kind === 'key' && p.lane === 0 && p.section !== 'practice') post(label(`${p.index + 1}`, -(course.halfWidth + .55), .7, z(p.rowStart) - .3, { color: '#6f5bb5' }), .4, 13);
 
+  // signal: one friend per row stands on an islet near, in the middle or far from the drums, with an ear above that
+  // answers (잘 안 들려 · 딱 좋아 · 너무 커). sensor: the row's place picture stands on the left.
+  const friends = new Map(), REACH = [0, 2.2, 4.8, 9.4], FRIEND_X = [0, 1.25, 4.2, 8.2];
+  const activityArt = name => new Promise(resolve => new THREE.TextureLoader().load(name, texture => { if (destroyed) { texture.dispose(); return; } texture.colorSpace = THREE.SRGBColorSpace; resolve(keep(texture)); }, undefined, () => resolve(null)));
+  const ears = {};
+  if (id === 'signal') {
+    for (const name of ['quiet', 'ok', 'loud']) activityArt(`/image/generated/activity/react-${name}.webp`).then(texture => { ears[name] = texture; });
+    signals.forEach((t, round) => {
+      const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 2), x = row.x + row.halfWidth + FRIEND_X[t.target], zed = z(row.s);
+      add(new THREE.CylinderGeometry(.62, .7, .5, 24), padMaterial, x, WATER + .1, zed);
+      const friend = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0 }))); friend.center.set(.5, 0); friend.scale.set(1.05, 1.4, 1); friend.position.set(x, WATER + .35, zed); scene.add(friend);
+      const ear = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthTest: false }))); ear.scale.set(.85, .85, 1); ear.position.set(x, WATER + 3.05, zed); ear.renderOrder = 3; scene.add(ear);
+      post(label(t.name, x, WATER + 2.05, zed + .5, { color: '#7a2f06' }), -1, 26);
+      friends.set(round, { x, zed, friend, ear, until: 0, reach: Math.hypot(x - row.x, 0) });
+    });
+  }
+  if (id === 'sensor') sensorScenes.forEach((m, round) => {
+    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 0);
+    activityArt(`/image/generated/concepts/${m.art}.webp`).then(texture => {
+      if (!texture) return;
+      const width = 2.7, sprite = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture })));
+      sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(row.x - row.halfWidth - 1.9, 1.35, z(row.s));
+      scene.add(sprite); post(sprite, -1.5, 7.5);
+    });
+    post(label(m.title, row.x - row.halfWidth - 1.9, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 7.5);
+  });
+
   // ---- character, companion ----
   const pos = new THREE.Vector3(0, 0, 0), vel = new THREE.Vector3();
   let runner = null, pio = null, grounded = true, ground = course.pads[0], jumped = false, safe = course.pads[0];
-  let landedUntil = 0, fails = 0, notice = '', noticeKind = 'hint', noticeEnds = 0, cheerEnds = 0, flinchEnds = 0, tween = null, finished = false, doneTimer = 0, destroyed = false;
+  let landedUntil = 0, fails = 0, notice = '', noticeKind = 'hint', noticeEnds = 0, cheerEnds = 0, flinchEnds = 0, tween = null, finished = false, doneTimer = 0;
   const practice = { jumped: false, walked: false, keys: new Set() };
   const firstStone = course.platforms.find(p => p.kind === 'stone' && p.section === 'practice');
   const padFor = round => course.pads.find(p => p.name === `round-${round}`) || course.pads[0];
@@ -238,13 +305,31 @@ export function openRunStage(host, o) {
       }
       return;
     }
-    const c = o.challenge(), move = landingAction(id, c, { section: platform.section, index: platform.index, how, length: platform.length });
+    const c = o.challenge(), move = landingAction(id, c, { section: platform.section, index: platform.index, lane: platform.lane, how, length: platform.length });
     if (!move) return;
     if (move.skip) { say(guide.skip); bounce(safe); return; }
     const before = structuredClone(c), round = runProgress(id, c).round;
     notice = '';
     o.act(move.action, move.value);
     const after = o.challenge(), result = landingOutcome(id, before, after);
+    if (course.lanes) {
+      const tile = tiles.get(`${platform.section}:${platform.lane}`); tile.dipFrom = now;
+      if (id === 'signal') {
+        const force = platform.value, target = signals[round].target, friend = friends.get(round);
+        sendWave(platform, REACH[force], LANE_LOOK.signal[force - 1]);
+        if (friend) { friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.until = now + 3200; }
+      } else sendWave(platform, 2.4, LANE_LOOK.sensor[platform.lane]);
+      if (result === 'wrong') {
+        fails++; bounce(padFor(round));
+        // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
+        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : mediumMiss[platform.value];
+        say(id === 'sensor' && fails >= 2 ? guide.hint : line, 5.5);
+        return;
+      }
+      safe = platform; fails = 0; cheerEnds = now + 1300; say(after.message, 4.2, 'success');
+      if (result === 'complete') { finished = true; doneTimer = window.setTimeout(() => { if (!destroyed) o.onDone(); }, 3400); }
+      return;
+    }
     if (id === 'melody' && !before.heard) { bounce(padFor(round)); fails++; return; }
     if (id === 'melody') { const entry = keys.get(`${sectionOf(platform)}:${platform.lane}`); entry.shakeFrom = now; entry.shakeEnds = now + 900; }
     if (id === 'rhythm' && move.action === 'ring' && result !== 'wrong') { const entry = stones.get(sectionOf(platform)); entry.finale = result !== 'step'; entry.ringFrom = now; entry.ringEnds = now + (entry.finale ? 1500 : 4000); }
@@ -283,6 +368,7 @@ export function openRunStage(host, o) {
     else if (inPractice && !notice && firstStone) action = 'forward';
     // 2026-12-11: the drums now show each step, so the move that the next drum asks for lights up on its own.
     else if (id === 'rhythm' && !inPractice && !done) action = rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
+    if (course.lanes) action = done ? undefined : 'choose';
     const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
     // The key stays marked after landing. The target contour has no matching key colour.
@@ -293,6 +379,7 @@ export function openRunStage(host, o) {
     }
     lamps.forEach((lamp, n) => lamp.material.color.set(n < solved ? '#ffd257' : '#8a8f99'));
     const nextPractice = [...stones.values()].find(e => e.p.section === 'practice' && !e.tried);
+    for (const entry of tiles.values()) entry.paint(entry.p.section < solved && entry.p.lane === laneAnswer(id, entry.p.section));
     for (const entry of stones.values()) {
       const { section, index } = entry.p, trial = section === 'practice';
       const signal = trial ? null : rhythms[section][index], move = trial ? (index ? 'walk' : 'jump') : signal === '울림' ? 'jump' : 'walk';
@@ -300,17 +387,20 @@ export function openRunStage(host, o) {
       entry.current = !done && (trial ? inPractice && entry === nextPractice : !inPractice && section === at.round && index === at.step);
       entry.mark({ signal, move, played, current: entry.current });
     }
-    const prompt = action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
+    const prompt = course.lanes ? '' : action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
-    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
-    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
+    // The 2D finish line of the rhythm talks about grabbing the fork; on the drums a rest is a walk, so the run says it in its own words.
+    const runWords = text => id === 'rhythm' && /잡아서 떨림을 멈추면/.test(text || '') ? guide.good : text;
+    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : runWords(c.message);
+    const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : sensorScenes[at.round].text} ${guide.how}` : '';
+    const line = done ? (runWords(c.message) || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
     const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
     const standing = !kind || shown === guide.hint;
     if (shown !== spoken && !(standing && told.has(shown))) o.say?.(shown, standing);
     spoken = shown; told.add(shown);
     hud.update({
-      goal: done ? runGoal(id, { proof: c.proof.slice(0, total - 1) }).map(g => ({ ...g, filled: true })) : runGoal(id, c), now: done ? -1 : at.step,
+      goal: done ? runGoal(id, { proof: c.proof.slice(0, total - 1) }).map(g => ({ ...g, filled: true })) : runGoal(id, c), now: done ? -1 : course.lanes ? at.round : at.step,
       roundText: done ? `${total} / ${total} 통과` : `${solved} / ${total} 통과`,
       line: shown, kind,
       action, heard: Boolean(c.heard), finished: done
@@ -371,11 +461,25 @@ export function openRunStage(host, o) {
         entry.top.position.y = entry.p.top + .012 + Math.sin(now * .09) * .012 * strength;
         entry.rings.forEach((ring, n) => { const t = (now / 520 + n / 3) % 1; ring.scale.setScalar(.5 + t * 1.3); ring.material.opacity = (1 - t) * .8 * strength; });
         entry.glow.material.opacity = entry.current ? .5 + .35 * Math.sin(now * .006) : 0;
+      } else if (entry.dipFrom !== undefined) {
+        const t = (now - entry.dipFrom) / 600;
+        entry.body.position.y = entry.p.top - .8 - (t >= 0 && t < 1 ? Math.sin(t * Math.PI) * .12 : 0);
       } else if (entry.pivot) {
         // Shorter free length, faster shake: 6 cm fastest, 18 cm slowest. Size of the shake is the same.
         const left = Math.max(0, (entry.shakeEnds - now) / (entry.shakeEnds - entry.shakeFrom || 1));
         entry.pivot.rotation.x = left ? Math.sin((now - entry.shakeFrom) * (.018 * 18 / entry.p.length)) * .035 * left : 0;
       }
+    }
+    for (let n = waves.length - 1; n >= 0; n--) {
+      const wave = waves[n], t = (now - wave.from) / 1400;
+      if (t >= 1) { scene.remove(wave.ring); waves.splice(n, 1); continue; }
+      wave.ring.scale.setScalar(.3 + wave.reach * Math.min(1, t * 1.6)); wave.ring.material.opacity = .85 * (1 - t);
+    }
+    for (const friend of friends.values()) {
+      const show = now < friend.until && ears[friend.reaction];
+      if (show && friend.ear.material.map !== ears[friend.reaction]) { friend.ear.material.map = ears[friend.reaction]; friend.ear.material.needsUpdate = true; }
+      friend.ear.material.opacity += ((show ? 1 : 0) - friend.ear.material.opacity) * Math.min(1, dt * 8);
+      friend.friend.position.y = WATER + .35 + (show && friend.reaction === 'ok' ? Math.abs(Math.sin(now * .012)) * .25 : 0);
     }
     for (const door of doors) door.hinge.rotation.y += ((finished ? -door.side * 1.85 : 0) - door.hinge.rotation.y) * Math.min(1, dt * 2.4);
     if (runner) {
@@ -432,6 +536,10 @@ export function openRunStage(host, o) {
   // Wood for the planks and the ruler bench. The rulers keep their plain pitch colours so they match the goal row.
   picture('wood', true).then(texture => { dress(plankMaterial, texture, '#d9b98f'); dress(benchMaterial, texture, '#c9a57c'); });
   if (id === 'rhythm') picture('drum-side', true).then(texture => { if (texture) texture.repeat.set(3, 1); dress(stoneSide, texture); });
+  // Lane tiles: the drums wear the drum side; the materials wear air, water and stone.
+  if (id === 'signal') picture('drum-side', true).then(texture => tileSides.forEach((side, n) => dress(side, texture, ['#fff4d8', '#ffd9b0', '#ffb8a8'][n])));
+  if (id === 'sensor') { picture('air-tile', true).then(texture => dress(tileSides[0], texture)); picture('water', true).then(texture => dress(tileSides[1], texture)); picture('paving', true).then(texture => dress(tileSides[2], texture, '#d9c3ad')); }
+  if (id === 'signal') picture('friend').then(texture => { if (!texture) return; for (const f of friends.values()) { f.friend.material.map = texture; f.friend.material.opacity = 1; f.friend.material.needsUpdate = true; f.friend.scale.set(1.4 * texture.image.width / texture.image.height, 1.4, 1); } });
   // Scenery around the course. Places are fixed numbers, so every visit looks the same.
   const scatter = n => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
   picture('lily').then(texture => {

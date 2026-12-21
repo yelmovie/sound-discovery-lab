@@ -32,9 +32,9 @@ const sensorScenes = [
   {id:'water',art:'sensor-dolphin',sound:'dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',why:'돌고래와 마이크가 모두 물속에 있었지.'},
   {id:'solid',art:'sensor-wall',sound:'hammer',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.',why:'단단한 벽이 못에서 귀까지 이어져 있었지.'}
 ];
+// 2026-12-22: the air and water stories are gone. Air and water were already found three times each (activities 13~15);
+// what is left are the two surprises: an iron bar and a string carry sound too. Saves that finished all four stay finished.
 const situations = [
-  {text:'작은 음악회에서 친구의 노랫소리가 관객의 귀에 들려.',answer:'air',art:'classify-concert',sound:'sing',why:'노래하는 친구와 관객 사이에는 공기가 있었지.'},
-  {text:'물속 마이크로 강바닥 돌이 부딪치는 소리를 들었어.',answer:'water',art:'classify-river',sound:'stones',why:'돌과 마이크가 모두 물속에 있었지.'},
   {text:'철봉 한쪽을 톡톡 두드리니, 반대쪽 철봉에 귀를 댄 친구가 들었어.',answer:'solid',art:'classify-ironbar',sound:'metal',why:'철봉은 단단한 고체야. 철봉이 귀까지 이어져 있었지.'},
   {text:'종이컵 전화기의 팽팽한 실을 따라 소리가 전해졌어. 실은 어떤 물질일까?',answer:'solid',art:'string-telephone',sound:'phone',why:'팽팽한 실도 고체야. 실이 두 컵을 이어 주었지.'}
 ];
@@ -71,14 +71,16 @@ export function cleanChallenge(raw) {
 // Saved rounds from an older request list keep only the prefix that still matches today's requests.
 export function alignProof(id,c){
   const proof=expectedProof[id];
-  if(!proof||!c||!Array.isArray(c.proof))return c;
+  if(!proof||!c||!Array.isArray(c.proof)||legacyProof[id]?.every((v,i)=>c.proof[i]===v))return c;
   let n=0;while(n<c.proof.length&&n<proof.length&&c.proof[n]===proof[n])n++;
   if(n!==c.proof.length)c.proof=c.proof.slice(0,n);
   return c;
 }
+// Round lists that were shortened (2026-12-22). A save that solved every round of the old list stays solved.
+const legacyProof = {classify:['air','water','solid','solid']};
 export function checkChallenge(id,c={}) {
-  const proof=expectedProof[id];
-  return Boolean(proof && proof.every((value,i)=>c.proof?.[i]===value));
+  const solved=proof=>Boolean(proof && proof.every((value,i)=>c.proof?.[i]===value));
+  return solved(expectedProof[id])||solved(legacyProof[id]);
 }
 function roundOf(id,c){return Math.min(c.proof?.length||0,challengeRoundCount(id)-1);}
 /** With reduced motion the cheer drum shows three strength buttons instead of the moving gauge (challenge-design.css),

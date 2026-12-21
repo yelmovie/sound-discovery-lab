@@ -6,8 +6,8 @@ import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { courseFor } from '../src/run-stage-rules.js';
-import { rhythms, melodies } from '../src/challenge-rules.js';
+import { courseFor, laneAnswer } from '../src/run-stage-rules.js';
+import { rhythms, melodies, signals, sensorScenes } from '../src/challenge-rules.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = process.argv[2] || 'local';
@@ -39,18 +39,19 @@ async function open(name, { width, height, reducedMotion = 'no-preference', noWe
 async function seed(page, upTo) {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(async ({ upTo, KEY }) => {
-    const m = await import('/src/model.js'), { lessons } = await import('/src/data.js'), { expectedProof } = await import('/src/challenge-rules.js');
+    const m = await import('/src/model.js'), { lessons, legacyLessons, transferCases } = await import('/src/data.js'), { expectedProof } = await import('/src/challenge-rules.js');
     const observations = [
       { seen: ['rubber', 'fork'], choice: 0 }, { started: true, stopped: true, choice: 1 },
       { a: 1, b: 3, force: 1 }, { heardA: true, heardB: true, pairKey: '1,3', choice: 1 },
-      { lengths: [18, 6], length: 18, choice: 0 }, { targetHeard: true, pattern: [18, 6, 12] }
+      { lengths: [18, 6], length: 18, choice: 0 }, { targetHeard: true, pattern: [18, 6, 12] },
+      { media: ['air', 'water', 'solid'], choice: legacyLessons[6].answer }, { verified: transferCases.map(c => c.answer) }
     ];
     const s = m.freshState();
     s.settings.allowAutoplay = true;
     for (let i = 0; i < upTo; i++) {
       const lesson = lessons[i];
       const priorWork = lesson.challenge ? { challenge: { proof: expectedProof[lesson.challenge] } } : observations[lesson.base];
-      s.work[i] = { ...structuredClone(priorWork), ...(lesson.basis ? { basis: lesson.basis.answer } : {}) }; // 2026-12-11 evidence cards
+      s.work[i] = structuredClone(priorWork);
       if (!m.recordEvidence(s, i).ok) throw Error(`seed ${i}`);
     }
     s.lastRoute = `lesson/${upTo}`; s.resumeLesson = upTo; localStorage.setItem(KEY, JSON.stringify(s));
@@ -188,6 +189,43 @@ async function playMelody(name, size, touch) {
   await context.close();
 }
 
+// 2026-12-22: the arcade lane runs. Each row: one wrong tile first (bounced back to the row's pad, no proof), then
+// the right tile, then a jump on to the next pad. Every jump is made from the platform's front edge.
+const tile = (id, round, lane) => courseFor(id).platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === lane);
+async function playLane(id, name, size, touch) {
+  const i = id === 'signal' ? 6 : 14, rounds = (id === 'signal' ? signals : sensorScenes).length;
+  const { context, page } = await open(name, size), input = steer(page, touch), go = mover(page, input);
+  const leap = async edge => { const release = await input.hold('up'); await when(page, 's', edge - .45); await input.jump(); await when(page, 'air', 0, 1500); await when(page, 'down'); await release(); await when(page, 'settled'); };
+  await seed(page, i); await when(page, 'ready');
+  assert.equal(await page.locator('main.lesson-page').getAttribute('inert'), '', '2D request is inert under the stage');
+  await page.waitForSelector('.run-loading', { state: 'detached', timeout: 20000 }); await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(out, `${name}-start.png`) });
+  for (let round = 0; round < rounds; round++) {
+    const pad = courseFor(id).pads.find(p => p.name === `round-${round}`), right = laneAnswer(id, round);
+    if (round === 0) {
+      const wrong = (right + 1) % 3;
+      await go.sideTo(tile(id, 0, wrong).x); await leap(pad.s + pad.halfDepth);
+      await page.waitForFunction(() => document.querySelector('.run-stage').runProbe().fails > 0, null, { polling: 16 }); await when(page, 'settled');
+      assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0, 'a wrong tile earns nothing');
+      assert.ok(Math.abs((await probe(page)).s - pad.s) < pad.halfDepth + .1, 'bounced back to the row pad');
+      await page.screenshot({ path: path.join(out, `${name}-wrong.png`) });
+      note(`${name}: a wrong tile is judged by the 2D rule and bounces back to the row pad (${await line(page)})`);
+    }
+    await go.sideTo(tile(id, round, right).x); await leap(pad.s + pad.halfDepth);
+    await page.waitForFunction(([i, n]) => (JSON.parse(localStorage.getItem('ullim-city-v1')).work[i]?.challenge?.proof?.length || 0) > n, [i, round], { timeout: 4000 }).catch(() => {});
+    assert.equal((await saved(page)).work[i].challenge.proof.length, round + 1, `row ${round}`);
+    if (round === 0) await page.screenshot({ path: path.join(out, `${name}-row-1.png`) });
+    if (round < rounds - 1) { const t = tile(id, round, right); await leap(t.s + t.halfDepth); }
+  }
+  await page.screenshot({ path: path.join(out, `${name}-finale.png`) });
+  await page.waitForSelector('.run-stage', { state: 'detached', timeout: 8000 });
+  const state = await saved(page);
+  assert.ok(state.evidence[i], 'evidence recorded'); assert.deepEqual(state.evidence[i].observation.challenge.proof, state.work[i].challenge.proof);
+  assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 1);
+  note(`${name}: ${id === 'signal' ? '세기 북' : '소리 길'} 징검다리 played to the end by ${touch ? 'on-screen buttons' : 'keyboard'} at ${size.width}×${size.height}`);
+  await context.close();
+}
+
 async function fallbacks() {
   // Reduced motion: the 2D request opens first and offers the stage.
   let { context, page } = await open('reduced', { width: 1280, height: 800, reducedMotion: 'reduce' });
@@ -287,14 +325,20 @@ async function fallbacks() {
 
 let failure = null;
 try {
+  if (process.argv.includes('--lanes-only')) { await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true); await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true); throw 'lanes-done'; }
   if (!process.argv.includes('--fallback-only')) {
   await playRhythm('rhythm-keyboard-1280', { width: 1280, height: 800 }, false);
   await playMelody('melody-touch-1024', { width: 1024, height: 768 }, true);
   await playRhythm('rhythm-touch-1024', { width: 1024, height: 768 }, true);
   await playMelody('melody-keyboard-1280', { width: 1280, height: 800 }, false);
   }
+  if (!process.argv.includes('--fallback-only')) {
+  await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true);
+  await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true);
+  await playLane('signal', 'signal-keyboard-1280', { width: 1280, height: 800 }, false);
+  }
   await fallbacks();
-} catch (error) { failure = error; }
+} catch (error) { if (error !== 'lanes-done') failure = error; }
 // A cancelled request while a page closes is not a fault of the game.
 const faults = runtime.filter(e => !/ERR_ABORTED|net::ERR_FAILED/.test(e.text || ''));
 await writeFile(path.join(out, 'results.json'), JSON.stringify({ run, base, checks, runtime, failure: failure ? String(failure.stack || failure) : null }, null, 2));

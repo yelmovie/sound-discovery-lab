@@ -121,7 +121,7 @@ test('a scene with its own recording plays it, and before/after differ only in l
   const {instrumentSamples}=await import('../src/samples.js');
   const {stat}=await import('node:fs/promises');
   // every transfer and noise scene now has the recording of what its picture shows (the table tap and the drum keep theirs)
-  assert.deepEqual([...sensorScenes,...situations].map(scene=>scene.sound),['whistle','dolphin','hammer','sing','stones','metal','phone']);
+  assert.deepEqual([...sensorScenes,...situations].map(scene=>scene.sound),['whistle','dolphin','hammer','metal','phone']);
   assert.deepEqual(cases.map(scene=>scene.sound),['chair','music',undefined,'cheer']);assert.deepEqual(transferCases.map(scene=>scene.sound),['hey','stones',undefined]);
   for(const scene of [...sensorScenes,...situations,...cases,...transferCases].filter(scene=>scene.sound)){
     const spec=instrumentSamples[scene.sound];assert.ok(spec,scene.sound);assert.equal(spec.pitch,false,'never re-pitched');

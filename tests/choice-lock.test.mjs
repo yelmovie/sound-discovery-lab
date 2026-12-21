@@ -65,8 +65,8 @@ test('app wires the lock into every pick path and keeps the help record as befor
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
   assert.match(app,/heldByLock\(i,'ruler-length',false,`length:\$\{length\}`\)/,'the length slider counts as plucking again at that length');
   // A held-back press is not a miss: only missed() (one help step per wrong pick, as before) calls noteHelp for picks.
-  // 2026-12-11: six pick paths with the second question (how do you know?).
-  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,6);
+  // 2026-12-22: five pick paths (the second "how do you know?" card is gone).
+  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,5);
   assert.match(app,/function missed\(i,level,action\)\{noteHelp\(state,i,level\);/);
   assert.match(app,/if\(choiceLocks\.has\(i\)\)\{[^]*?target:redoTarget\(i,lockSeen\[i\]\)\|\|lookTarget\(lockRules\[i\]\)\};\}/,'the glow moves to the observations still to redo');
 });
@@ -103,4 +103,17 @@ test('the pointing hand never rests on a group of options',async()=>{
  for(const rule of Object.values(lockRules))for(const pick of rule.pick)assert.equal(lookActions.has(pick),false,pick);
  for(const look of ['instrument','sample-play','medium'])assert.equal(lookActions.has(look),true,look);
  assert.match(await readFile(new URL('../src/app.js',import.meta.url),'utf8'),/pointed=targets\.every\(e=>lookActions\.has\(e\.dataset\.action\)\)\?group:null/);
+});
+
+// Moved from basis-step.test.mjs (2026-12-22, the second "어떻게 알았어?" card is gone).
+test('a pick in a flurry of presses is not taken; an unhurried one is',async()=>{
+  const {rushed,isPick,RUSH_MS}=await import('../src/choice-lock.js');
+  const now=10_000;
+  assert.equal(rushed([now-900,now-600,now-300],now),true,'the fourth press in a burst');
+  assert.equal(rushed([now-600,now-300],now),false,'listen to A, listen to B, answer');
+  assert.equal(rushed([now-RUSH_MS-1,now-600,now-300],now),false,'an old press does not count');
+  assert.equal(isPick(0,'choice'),true);
+  assert.equal(isPick(0,'instrument'),false,'observing is never held back');
+  assert.equal(isPick(0,'predict'),false,'a prediction has no right answer');
+  assert.equal(isPick(3,'challenge-ring'),false,'a rhythm is played fast');
 });

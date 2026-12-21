@@ -45,8 +45,7 @@ test('the common-point distractor needs the observation: the colour option is go
   assert.equal(lessons[0].choices.some(c=>c.includes('색')),false);
   const s=freshState();s.work[0]={predict:0,seen:['rubber','fork'],choice:1};
   assert.equal(collectReadyEvidence(s,0),false);assert.equal(s.evidence[0],undefined);
-  s.work[0].choice=0;assert.equal(collectReadyEvidence(s,0),false,'since 12-11 the right conclusion is followed by how the learner knows');
-  s.work[0].basis=1;assert.equal(collectReadyEvidence(s,0),true,'a wrong pick can be corrected');
+  s.work[0].choice=0;assert.equal(collectReadyEvidence(s,0),true,'a wrong pick can be corrected (no second card since 12-22)');
 });
 
 test('fork comparison: the two recorded pictures are the answers, only after both are recorded',()=>{
@@ -55,9 +54,8 @@ test('fork comparison: the two recorded pictures are the answers, only after bot
   s.work[i]={started:true,stopped:true};const html=view(s,i);
   assert.equal(count(html,/data-action="choice"/g),2);assert.equal(count(html,/data-action="choice"[^>]*>.*?<svg data-wave/g),2,'each answer is a picture');
   s.work[i].choice=0;assert.equal(checkLesson(s,i).ok,false);assert.match(checkLesson(s,i).message,/누르기 전과 누른 뒤/);assert.equal(collectReadyEvidence(s,i),false);
-  s.work[i].choice=1;assert.equal(collectReadyEvidence(s,i),false);
-  const how=view(s,i);assert.equal(count(how,/data-action="choice"/g),0,'the pictures stay as the record');assert.equal(count(how,/data-action="basis"/g),3);
-  s.work[i].basis=0;assert.equal(collectReadyEvidence(s,i),true);
+  s.work[i].choice=1;assert.equal(collectReadyEvidence(s,i),true);
+  assert.equal(count(view(s,i),/data-action="basis"/g),0,'no second card since 12-22');
 });
 
 test('ukulele: the body also resonates, so the question is where the vibration starts',()=>{
@@ -122,8 +120,7 @@ test('a wrong lesson answer keeps the next place closed, and a later wrong chang
   const s=freshState();s.work[0]={predict:0,seen:['rubber','fork'],choice:1};
   for(let press=0;press<3;press++)assert.equal(recordEvidence(s,0).ok,false);
   assert.equal(canRoute(s,'lesson/1'),false);
-  s.work[0].choice=0;assert.equal(recordEvidence(s,0).ok,false,'one right pick is not enough');assert.equal(canRoute(s,'lesson/1'),false);
-  s.work[0].basis=1;assert.equal(recordEvidence(s,0).ok,true);assert.equal(canRoute(s,'lesson/1'),true);
+  s.work[0].choice=0;assert.equal(recordEvidence(s,0).ok,true);assert.equal(canRoute(s,'lesson/1'),true);
   s.work[0].choice=1;assert.equal(evidenceMatches(s,0),false);
 });
 

@@ -379,6 +379,14 @@ export const voiceLines=Object.fromEntries([
  ["festival-off","음악이 꺼지면 축제가 심심해. 조금만 줄여 봐."],
  ["festival-again","체크 안 된 요청을 읽고 다시 들어 봐."],
  ["record-first-drum","관찰 활동에서 기록 만들기를 눌러. 북 치는 세기를 바꿔 비교할 두 소리를 담아 봐."],
+ // 2026-12-22: arcade lane runs (세기 북 · 소리 길 징검다리), the run's own rhythm finish line and the two last-round lines.
+ ["run-signal-how","세기가 다른 북으로 점프해서 쳐 봐!"],
+ ["run-signal-hint","물결이 어디까지 퍼졌는지 봐. 북을 치는 세기를 바꾸면 소리 물결이 달라져."],
+ ["run-sensor-how","소리가 지나온 물질 발판으로 점프해 봐!"],
+ ["run-sensor-hint","그림에서 소리가 난 곳과 들은 곳 사이를 채운 것을 찾아봐."],
+ ["run-rhythm-good","신호가 도착했어! 뛰어 밟으면 북이 떨려 소리가 나고, 살며시 오르면 떨리지 않아 조용했지."],
+ ["signal-good-3","가운데 친구에게 딱 알맞게 들렸어! 보통으로 치니 중간 소리가 났지."],
+ ["sensor-good-3","고체로 도착했어! 단단한 벽이 못에서 귀까지 이어져 있었지."],
  ["record-first-scene","관찰 활동에서 기록 만들기를 눌러. 현장 소리를 듣고 상황을 살펴봐."]
 ].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));

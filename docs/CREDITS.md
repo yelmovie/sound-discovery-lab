@@ -176,3 +176,9 @@ Openverse에서 CC0만 걸러 찾고, 각 Freesound 원본 페이지에서 CC0(�
 ## 인증서 테두리 · 2026-11-22
 
 - `image/certificate-frame-20261122.webp`: Codex 기본 imagegen(GPT 이미지), 1회 생성. 소리굽쇠·음파 리본·작은북·실 전화기·삐오 깃털 수채 테두리, 글자는 앱에서 따로 표시합니다. 원본 `image/source/certificate-20261122.png`, 프롬프트 `image/source/PROMPT-11.txt`. 1800×1273, 145,378 bytes.
+
+## 오락실형 3D 징검다리 · 2026-12-22
+
+- `image/generated/run-stage/friend.webp`: GPT 이미지(gpt-imagegen, Codex 내장 이미지 도구), 1회 생성. 기존 `explorer-jump.webp`를 참고 이미지로 넣어 같은 화풍의 다른 아이(귀 기울이는 자세)를 그렸고, 흰 배경을 지워 webp로 줄였다. 프롬프트는 `docs/ROUND2-150-20261222.md`.
+- `image/generated/run-stage/air-tile.webp`: GPT 이미지(gpt-imagegen), 1회 생성. 기존 `water.webp`를 참고 이미지로 넣은 공기 발판 무늬(바람결·구름).
+- 발판 글씨·물결 그림·소리 물결 고리는 코드(canvas·three.js)로 그린다. 다른 게임의 캐릭터·그림·소리·이름은 쓰지 않았다.

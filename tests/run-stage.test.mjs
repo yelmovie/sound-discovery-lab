@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { runChallenge } from '../src/challenges.js';
-import { checkChallenge, cleanChallenge, rhythms, melodies } from '../src/challenge-rules.js';
+import { checkChallenge, cleanChallenge, rhythms, melodies, signals, sensorScenes } from '../src/challenge-rules.js';
 import { lessons } from '../src/data.js';
 import { freshState, normalize } from '../src/model.js';
 import { collectReadyEvidence } from '../src/progress.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS } from '../src/run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer } from '../src/run-stage-rules.js';
 
 const sound = () => { const events = []; return { events, stop() { events.push('stop'); }, play(x) { events.push(x); }, sequence(x) { events.push(x); } }; };
 // One landing, exactly as the stage sends it: rules pick the action, runChallenge judges it.
@@ -84,7 +84,8 @@ test('a 3D run is saved in the existing fields and survives a reload', () => {
     const state = freshState(), i = lessons.findIndex(l => l.challenge === id), s = sound();
     for (let n = 0; n < i; n++) state.evidence[n] = { summary: '', observation: {}, at: '' };
     const w = state.work[i] = {};
-    (id === 'rhythm' ? rhythms : melodies).forEach((round, section) => {
+    if (LANE_RUNS.includes(id)) for (let section = 0; section < (id === 'signal' ? signals : sensorScenes).length; section++) land(id, w, s, { section, index: 0, lane: laneAnswer(id, section) });
+    else (id === 'rhythm' ? rhythms : melodies).forEach((round, section) => {
       if (id === 'melody') runChallenge(id, w, 'listen', {}, s);
       round.forEach((value, index) => land(id, w, s, id === 'rhythm' ? { section, index, how: value === '울림' ? 'jump' : 'walk' } : { section, index, length: value }));
     });
@@ -143,4 +144,21 @@ test('a saved state written by the 3D run loads through normalize unchanged', ()
   const loaded = normalize(JSON.parse(JSON.stringify(state)));
   assert.deepEqual(loaded.work[i].challenge.sequence, ['울림']);
   assert.equal(loaded.work[i].challenge.sounding, false);
+});
+
+// 2026-12-22: arcade lane courses. Every gap needs a jump the runner can make, a wrong tile is judged by the same
+// rules as the 2D request, and only the open row counts.
+test('lane runs: reachable jumps, one row per request, the open row only', () => {
+  for (const id of LANE_RUNS) {
+    const course = courseFor(id), lanes = course.platforms.filter(p => p.kind === 'lane'), rounds = (id === 'signal' ? signals : sensorScenes).length;
+    assert.equal(lanes.length, rounds * 3, id);
+    const sorted = course.platforms.filter(p => p.kind === 'pad' || p.lane === 1).sort((a, b) => a.s - b.s);
+    for (let n = 1; n < sorted.length; n++) { const gap = sorted[n].s - sorted[n].halfDepth - (sorted[n - 1].s + sorted[n - 1].halfDepth); assert.ok(gap > .3 && gap < JUMP_REACH - .5, `${id} gap ${gap}`); }
+    const s = sound(), w = {};
+    const wrong = (laneAnswer(id, 0) + 1) % 3;
+    assert.equal(land(id, w, s, { section: 0, index: 0, lane: wrong }), 'wrong');
+    assert.equal(land(id, w, s, { section: 1, index: 0, lane: laneAnswer(id, 1) }), 'ignored', 'a later row waits');
+    assert.equal(land(id, w, s, { section: 0, index: 0, lane: laneAnswer(id, 0) }), 'round');
+    assert.equal(runGoal(id, w.challenge).filter(g => g.filled).length, 1);
+  }
 });

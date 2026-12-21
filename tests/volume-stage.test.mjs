@@ -36,8 +36,7 @@ test('the compare screen names the drums 북 1 · 북 2 and keeps the strength s
 
 test('the saved answer keeps its meaning, and the cards turn over with the record and its strength',()=>{
   const s=stateWith(3,1,{choice:0});
-  assert.equal(checkLesson(s,compare).basis,true,'the louder record is still choice 0 when A was hit harder');
-  s.work[compare].basis=lessons[compare].basis.answer;assert.equal(recordEvidence(s,compare).ok,true);
+  assert.equal(recordEvidence(s,compare).ok,true,'the louder record is still choice 0 when A was hit harder');
   const html=activity(compare,s.work[compare],{...helpers,state:s});
   assert.match(html,/secret-card is-open[^>]*><small>실험 A<\/small><b>세게 쳤어<\/b>/);assert.match(html,/<small>실험 B<\/small><b>약하게 쳤어<\/b>/);
   const wrong=stateWith(3,1,{choice:1});assert.equal(checkLesson(wrong,compare).ok,false);assert.equal(checkLesson(wrong,compare).basis,undefined);
@@ -49,7 +48,7 @@ test('the bean drum is the observation: beans on the drum, a bean height in each
   const html=activity(observe,s.work[observe],{...helpers,state:s});
   assert.match(html,/data-tool="drum" data-beans="true"/);
   assert.deepEqual([...html.matchAll(/bean-gauge" data-level="(\d)"/g)].map(m=>Number(m[1])),[1,3]);
-  for(const card of lessons[compare].basis.cards)assert.match(card,/콩알/);
+  assert.match(lessons[compare].summary,/콩알/);
 });
 
 test('each signal request names a real situation and never the loudness to use',()=>{

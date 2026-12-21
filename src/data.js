@@ -49,7 +49,7 @@ export const interfaceSounds={
 // Suno background music supplied by the user on 2026-11-17 (originals in references/suno).
 export const backgroundMusic={main:'media/audio/bgm/main-theme.mp3',finale:'media/audio/bgm/final-theme.mp3'};
 // Pictures of the 3D run stage (docs/RUN-STAGE-3D-PLAN-20261117.md). Words and marks on them are drawn by code.
-export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer-jump', 'lily', 'island', 'balloon', 'gate-arch', 'gate-door', 'workshop-floor', 'wood', 'drum-side'].map(name=>`image/generated/run-stage/${name}.webp`);
+export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer-jump', 'lily', 'island', 'balloon', 'gate-arch', 'gate-door', 'workshop-floor', 'wood', 'drum-side', 'air-tile', 'friend'].map(name=>`image/generated/run-stage/${name}.webp`);
 // Meshy 3D models (2026-11-21) for the parts of the run stage that never move: the gate arch and the drum bodies (docs/MESHY-3D-RUN-STAGE-20261121.md).
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
@@ -72,23 +72,23 @@ export const stages = [
   {name:'전달 네트워크', short:'전달', color:'#69dcb4', icon:'network', x:456,y:277, mission:'끊어진 도시의 통신을 되살려 줘.', reward:'소리가 전달되는 길을 찾는 힘', standards:['4과07-03'], objective:'소리가 공기·물·고체를 통해 전달되는 것을 관찰하고 생활 상황에 적용한다.', review:CURRICULUM_REVIEW, restored:'물속과 땅 위의 친구들이 연결됐어!'},
   {name:'소음 관리센터', short:'배려', color:'#ffa0a9', icon:'leaf', x:188,y:280, mission:'모두가 편안한 도서관을 만들어 줘.', reward:'상황에 맞게 소리를 다루는 힘', standards:['4과07-03'], objective:'불편한 소리를 줄이는 방법을 찾아 상황에 맞게 실천하고 필요한 소리는 살린다.', review:CURRICULUM_REVIEW, restored:'책 읽는 친구들이 편안해졌어!'}
 ];
-// 2026-12-11 (Q4 ㉠): `basis` is the second question after the right conclusion, "어떻게 알았어?". Its cards are
-// observations; the two wrong ones were never seen in that activity. The evidence is earned only with the right card.
+// 2026-12-22: the second question "어떻게 알았어?" (basis cards, 2026-12-11) is gone: it repeated the same pick five
+// times. A wrong conclusion still locks the options until the observation is redone (choice-lock.js).
 export const legacyLessons = [
-  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','북처럼 큰 물체만 떨려.'], answer:0, basis:{cards:['북만 떨렸어.','울린 물체가 모두 떨렸어.','모두 가만히 있었어.'],answer:1}, summary:'소리가 나는 물체는 떨려.',
+  {title:'소리는 어디에서 시작될까?', task:'물체를 눌러 소리를 만들고, 떨리는 모습을 관찰해 봐.', goal:'서로 다른 물체 2개 이상 관찰하기', question:'소리가 나는 물체의 공통점은?', choices:['물체가 떨려.','북처럼 큰 물체만 떨려.'], answer:0, summary:'소리가 나는 물체는 떨려.',
    // 2026-11-30: a prediction comes before the first ring. It has no right answer and is never graded.
    // 2026-12-21: `fits` is the choice the experiment bears out; the finished activity echoes the prediction back (model.js predictionEcho).
    predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.'],fits:0}},
   // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
-  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,basis:{cards:['잡으니 선이 평평해졌어.','잡아도 선이 물결쳤어.','잡으니 선이 더 커졌어.'],answer:0},summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
+  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
   {title:'콩알이 춤추는 북 실험',task:'북 위 콩알을 보면서 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳤더니 콩알이 튀는 높이가 달라졌어.',
    // 2026-12-01: every facility opens with a prediction, like the first one. No right answer, never graded.
    predict:{question:'북 위에 콩알을 올렸어. 북을 더 세게 치면 콩알은 어떻게 될까?',choices:['더 높이 튈 거야.','똑같이 튈 거야.','잘 모르겠어.'],fits:0}},
-  {title:'어느 북의 소리가 더 클까?',task:'삐오가 네 실험 A와 B를 섞어 놓았어. 두 북을 듣고 콩알을 비교해 봐.',goal:'섞어 놓은 두 북을 모두 듣고 비교하기',question:'더 큰 소리가 난 북은?',choices:['실험 A','실험 B'],basis:{cards:['콩알이 똑같이 튀었어.','콩알이 더 낮게 튄 북이야.','콩알이 더 높이 튄 북이야.'],answer:2},summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
-  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,basis:{cards:['짧은 자 소리가 더 높았어.','긴 자 소리가 더 높았어.','두 소리가 똑같았어.'],answer:0},summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
+  {title:'어느 북의 소리가 더 클까?',task:'삐오가 네 실험 A와 B를 섞어 놓았어. 두 북을 듣고 콩알을 비교해 봐.',goal:'섞어 놓은 두 북을 모두 듣고 비교하기',question:'더 큰 소리가 난 북은?',choices:['실험 A','실험 B'],summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
+  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
    predict:{question:'튕겨 보기 전에 예측해 봐. 자의 떨리는 부분을 짧게 하면 소리는 어떻게 될까?',choices:['더 높아질 거야.','더 낮아질 거야.','잘 모르겠어.'],fits:0}},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
-  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,basis:{cards:['공기 실험만 들렸어.','세 실험 모두 들렸어.','아무것도 안 들렸어.'],answer:1},summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
+  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
    predict:{question:'실험하기 전에 예측해 봐. 물속에서도 소리가 들릴까?',choices:['들릴 거야.','안 들릴 거야.','잘 모르겠어.'],fits:0}},
   {title:'새로운 곳에서도 통할까?',task:'상황을 읽고 주로 어떤 물질을 통해 소리가 전해지는지 확인해 봐.',goal:'새 상황 3개에 전달 원리 적용하기',summary:'목소리는 공기, 물속 돌 소리는 물, 탁자의 두드림은 고체로 전달돼.'},
   {title:'누구에게 불편한 소리일까?',task:'동아리의 북소리 때문에 책 읽기가 어려워졌어. 현장 정보를 살펴봐.',goal:'위치 · 상황 · 영향을 받는 사람 연결하기',summary:'도서관 옆 복도의 북소리가 독서 중인 친구들의 집중을 방해했어.',
@@ -151,7 +151,7 @@ const newLessons = [
   {challenge:'melody', title:'멜로디 편지를 배달해 줘', task:'목표를 듣고 길이가 다른 자로 같은 순서의 소리를 만들어 줘.', goal:'길이가 다른 자로 새 멜로디 두 개 연주하기', summary:'떨리는 길이를 바꾸어 낮고 높은 소리를 섞어 연주했어.'},
   {challenge:'mix', title:'크기와 높낮이를 따로 조절해', task:'자의 길이와 튕기는 세기를 각각 조절해 주문한 소리를 만들어 줘.', goal:'크기와 높낮이가 다른 소리 세 개 만들기', summary:'같은 자에서 길이로 높낮이를, 튕기는 세기로 크기를 조절했어.'},
   {challenge:'sensor', title:'소리 감지기를 옮겨 줘', task:'새로운 장소 그림을 보고, 소리가 지나온 물질에 감지기를 놓아 줘.', goal:'운동장·수족관·벽 너머에서 소리 길 찾기', summary:'운동장은 공기, 수족관은 물, 벽 너머는 고체를 통해 소리가 전해졌어.'},
-  {challenge:'classify', title:'주민들의 소리 길을 찾아 줘', task:'주민의 이야기를 읽고, 관찰한 소리가 지나온 물질에 연결해 줘.', goal:'생활 속 네 상황을 전달 물질과 연결하기', summary:'일상생활에서도 공기·물·고체를 통해 소리가 전달되는 예를 찾았어.'},
+  {challenge:'classify', title:'주민들의 소리 길을 찾아 줘', task:'주민의 이야기를 읽고, 관찰한 소리가 지나온 물질에 연결해 줘.', goal:'철봉과 실 전화기에서 소리 길 찾기', summary:'일상생활에서도 공기·물·고체를 통해 소리가 전달되는 예를 찾았어.'},
   {challenge:'solutions', title:'소음 해결 가방을 열어 줘', task:'현장 그림을 보고 알맞은 도구를 고르면 적용 전후 소리를 비교할 수 있어.', goal:'서로 다른 불편 네 가지 해결하기', summary:'소리가 나는 곳과 시간, 듣는 사람을 살펴 해결책을 골랐어.'},
   {challenge:'festival', title:'모두가 즐거운 축제를 준비해', task:'음악·안내 방송·의자를 조절해 세 주민의 요청을 함께 해결해 줘.', goal:'필요한 소리는 살리고 불편한 소리는 줄이기', summary:'필요한 안내는 들리게 하고, 음악과 의자를 끌 때 나는 소리를 줄이는 약속을 만들었어.'}
 ];

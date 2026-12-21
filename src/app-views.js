@@ -108,7 +108,6 @@ function lessonCue(i,w,saved){
   return {text:(l.challenge&&w.challenge?.message)||lockRules[i].say+(total>1&&left<total?` (${total-left}/${total})`:''),target:redoTarget(i,lockSeen[i])||lookTarget(lockRules[i])};}
  if(coach.target==='[data-action="predict"]')return coach;
  // 2026-12-11 (Q4 ㉠): the conclusion was right; now how the learner knows. A hint step goes back to the recorded lines.
- if(!hintLevels[i]&&checkLesson(state,i).basis)return {text:'좋아! 네가 관찰한 것에서 골라 봐.',target:'[data-action="basis"]'};
  if(l.challenge){
   const c=w.challenge||{};if(coach.target==='[data-action="challenge-clear"]')return coach;let target=coach.target;
   if(!hintLevels[i]&&c.kind==='hint'&&l.challenge==='solutions'&&c.before&&c.after)target='[data-action="challenge-solution"]';

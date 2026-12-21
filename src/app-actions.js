@@ -135,9 +135,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
    finishInteraction(i);return;
   }
-  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok&&!result.basis){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}}
-  // The second question: a card that was not observed sends the learner back to observe, like a wrong conclusion.
-  if(a==='basis'){w.basis=Number(b.dataset.basis);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:result.message});}}
+  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)set.feedback({kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`});}
   if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))missed(i,1,a);if(!reasonFits(w))set.feedback({kind:'hint',text:checkLesson(state,i).message});}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];set.lastObject(t.id);const ring=t.id==='rubber'?2.5:1.7;playVisualFor(ring*1000);sound.play({frequency:t.frequency,kind:t.id,duration:ring});}
