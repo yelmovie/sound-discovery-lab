@@ -106,7 +106,8 @@ export function challengeView(id,w,h) {
   // disabled any more, so going through the options in turn is no shortcut; the mark is the learner's own record.
   const ruled=value=>x.miss>=3&&(x.tried||[]).includes(String(value));
   const out=()=>'',dim=value=>ruled(value)?'tried-before':'';
-  const choose=(text,value,selected)=>control(text,'select',`data-value="${value}" aria-pressed="${selected===value}" ${out(value)}`,`choice ${selected===value?'selected':''} ${dim(value)}`);
+  // 2026-12-21: the part just picked wrongly is outlined in orange, not in the teal of a right answer.
+  const choose=(text,value,selected)=>control(text,'select',`data-value="${value}" aria-pressed="${selected===value}" ${out(value)}`,`choice ${selected===value?'selected':''} ${selected===value&&c.kind==='hint'?'is-rethink':''} ${dim(value)}`);
   const check=alt=>`<img class="right-mark" src="/image/generated/map-nodes/badge-check.webp" alt="${alt}" draggable="false">`;
   const scene=missionScene(id,c,challengeRoundCount(id));
   const object=tool=>`<span class="challenge-object-art">${toolGraphic(tool)}</span>`;

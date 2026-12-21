@@ -2,7 +2,7 @@
 import { certificateResult } from './certificate.js';
 import { art, badgeArt, rulerIllustration } from './illustrations.js';
 import { stages, achievements, titleLogo, LESSON_COUNT, lessons, stageLessons, props, media, backgrounds, finalTasks } from './data.js';
-import { stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson } from './model.js';
+import { stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson, predictionEcho } from './model.js';
 import { rewardSlotsHtml } from './map-reward-cards.js';
 import { settingsContent as copy } from './settings-content.js';
 import { concepts, emphasize, conceptTerms } from './concepts.js';
@@ -152,7 +152,7 @@ function lessonPage(i){
   <section class="lesson-scene">
    <div class="experiment-board" role="region" aria-label="${esc(s.name)} · ${esc(l.phase)} 실험대">
     <div class="experiment-content activity-base-${l.base??'challenge'}">
-     ${saved?`<p class="saved-discovery">${icon('check')} <span>${emphasize(l.discovery,conceptTerms[l.stage])}</span></p>`:''}
+     ${saved?`<p class="saved-discovery">${icon('check')} <span>${emphasize(l.discovery,conceptTerms[l.stage])}${predictionEcho(l,w.predict)?`<small class="prediction-echo">${esc(predictionEcho(l,w.predict))}</small>`:''}</span></p>`:''}
      ${activity(i,display,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record:saved?recordChip(state,i):'',caseTry:k=>caseTry(i,k)})}
     </div>
    </div>

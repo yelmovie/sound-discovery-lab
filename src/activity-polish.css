@@ -249,3 +249,12 @@ body:has(dialog[open]) .tap-cue{display:none}
 .secret-card small{font-size:var(--read-small);font-weight:800;color:var(--teal)}
 @media(prefers-reduced-motion:no-preference){.secret-card.is-open{animation:secret-open .5s ease-out both}}
 @keyframes secret-open{from{transform:rotateY(90deg)}}
+
+/* 2026-12-21: the prediction, set next to the result once the activity is done (model.js predictionEcho). */
+.experiment-content .saved-discovery .prediction-echo{display:block;margin-top:2px;font-size:var(--read-small);font-weight:700;color:var(--orange-40);line-height:1.35}
+/* 2026-12-21: an empty A/B slot keeps the height of a filled one, so the drum and slider do not jump after the first hit. */
+.sample-pair .slot-ghost{visibility:hidden}
+.sample-pair span.btn.slot-ghost{display:flex;width:100%;min-height:48px}
+/* 2026-12-21: a wrong pick waiting for a second look (challenges.js choose). */
+.lesson-page .choice.selected.is-rethink{border-color:var(--orange-40);background:var(--cream-97);box-shadow:none}
+.lesson-page .choice.selected.is-rethink .answer-marker{background:var(--orange-40);border-color:var(--orange-40);color:var(--white)}

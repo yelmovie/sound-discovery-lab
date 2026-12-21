@@ -200,3 +200,11 @@ export function checkFinal(s) {
 // field): each strength pair has one order, and across the six pairs the louder drum is left three times, right three.
 // The saved choice keeps its meaning (0 = record A, 1 = record B); only the order on screen changes.
 export const blindOrder = pair => (pair.a * 3 + pair.b) % 2 ? ['b', 'a'] : ['a', 'b'];
+// 2026-12-21: the finished activity sets the learner's prediction next to the result (predict → observe → explain).
+// Never graded: a different guess is shown as a changed idea, not as a mistake. '' when there was no prediction.
+export function predictionEcho(lesson, choice) {
+  const p = lesson?.predict, guess = p?.choices?.[choice];
+  if (!guess || !Number.isInteger(p.fits)) return '';
+  if (choice === p.choices.length - 1) return '처음엔 잘 몰랐지만, 직접 해 보고 알아냈어!';
+  return choice === p.fits ? `내 예측 「${guess.replace(/\.$/, '')}」 → 실험 결과와 같았어!` : `내 예측 「${guess.replace(/\.$/, '')}」 → 해 보니 달랐어. 결과를 보고 생각을 고쳤어!`;
+}
