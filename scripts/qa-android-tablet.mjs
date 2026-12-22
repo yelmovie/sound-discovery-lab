@@ -23,7 +23,9 @@ const chosen=(args.find(a=>a.startsWith('--views='))?.slice(8).split(',')||Objec
 const only=args.find(a=>a.startsWith('--only='))?.slice(7).split(',').map(Number);
 const UA='Mozilla/5.0 (Linux; Android 14; SM-X210) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const server=process.env.QA_BASE?null:spawn(process.execPath,[path.join(root,'scripts/server.mjs')],{env:{...process.env,PORT:String(port)},stdio:'ignore'});
-const findings=[],runtime=[],checks=[];
+const findings=[],runtime=[],checks=[],texts=[];
+// QA_TEXT=<shared text-audit.mjs>: also counts the words on every screen looked at (qa-text.mjs).
+const {readText}=await import('./qa-text.mjs');
 const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:process.env.QA_HEADFUL!=='1',
   args:['--disable-crash-reporter','--disable-breakpad','--noerrdialogs','--use-mock-keychain','--mute-audio','--enable-unsafe-swiftshader',`--disk-cache-dir=${path.join(out,'cache')}`,`--crash-dumps-dir=${path.join(out,'crashes')}`]});
 
@@ -106,7 +108,7 @@ async function look(page,view,screen,shot=args.includes('--shots')){
   await settle(page);await page.waitForTimeout(250);
   const {list,scrollY,fit}=await page.evaluate(auditControls);
   for(const f of list)findings.push({view,screen,...f});
-  const hard=list.filter(f=>HARD.has(f.type)).length;
+  const hard=list.filter(f=>HARD.has(f.type)).length,text=await readText(page);if(text)texts.push({view,screen,...text});
   if(shot||hard)await page.screenshot({path:path.join(out,'shots',`${view}-${screen.replace(/[^a-z0-9]+/gi,'-')}.png`)});
   console.log(`${hard?'!!':'ok'} · ${view} · ${screen} · 문제 ${hard} · 스크롤 ${scrollY}px · 작은 버튼 ${list.filter(f=>f.type==='small').length}${fit?` · 맞춤 ${fit}`:''}`);
   return list;
@@ -273,10 +275,14 @@ async function input(view){
     const first=await page.locator('dialog.volume-notice[open]').count();await look(page,view,'volume-notice');
     await back(page);const afterBack=[await page.locator('.volume-notice').count(),await where(page),await page.evaluate(()=>sessionStorage.getItem('ullim-volume-ok'))];
     await page.locator('[data-action="hit"]').tap();await page.waitForTimeout(600);const again=await page.locator('dialog.volume-notice[open]').count();
-    await fastTap(page,'.volume-notice .primary',2);await page.waitForTimeout(700);
+    // While the note is open no coach line is read; the answer plays the held sound before anything else.
+    await page.waitForTimeout(1500);const engine=()=>page.evaluate(async()=>{const {sound,voice}=await import('/src/app.js');return {voice:voice.playing,held:sound.loudHeld,sounding:sound.nodes.length>0||sound.holdUntil>Date.now()};});
+    const waiting=await engine();
+    await fastTap(page,'.volume-notice .primary',2);await page.waitForTimeout(450);const answered=await engine();await page.waitForTimeout(250);
     const kept=await page.evaluate(()=>sessionStorage.getItem('ullim-volume-ok'));
     await page.locator('[data-action="hit"]').tap();await page.waitForTimeout(600);const later=await page.locator('.volume-notice').count();
-    check('큰 소리 전 음량 안내',soft===0&&first===1&&afterBack.join()==='0,lesson/4,'&&again===1&&kept==='1'&&later===0,`약하게 ${soft} · 세게 ${first} · 뒤로 뒤 ${afterBack.join('/')} · 다시 ${again} · 확인 뒤 ${later}`);
+    check('큰 소리 전 음량 안내',soft===0&&first===1&&afterBack.join()==='0,lesson/4,'&&again===1&&kept==='1'&&later===0&&waiting.held&&!waiting.voice&&!waiting.sounding&&!answered.held&&answered.sounding&&!answered.voice,
+      `약하게 ${soft} · 세게 ${first} · 뒤로 뒤 ${afterBack.join('/')} · 다시 ${again} · 확인 뒤 ${later} · 창 열린 동안 대사 ${waiting.voice||'없음'}·소리 ${waiting.sounding?'남':'보류'} · 답한 뒤 소리 ${answered.sounding?'남':'안 남'}·대사 ${answered.voice||'기다림'}`);
   });
   await context.close();
 
@@ -297,6 +303,6 @@ try{
   await browser.close();server?.kill();
   const hard=findings.filter(f=>HARD.has(f.type));
   const failed=checks.filter(c=>!c.ok);
-  await writeFile(path.join(out,'results.json'),JSON.stringify({run,base,views:chosen,hard:hard.length,failed:failed.length,findings,runtime,checks},null,1));
+  await writeFile(path.join(out,'results.json'),JSON.stringify({run,base,views:chosen,hard:hard.length,failed:failed.length,findings,runtime,checks,texts},null,1));
   console.log(`\n끝: 문제 ${hard.length} · 입력 점검 ${checks.length-failed.length}/${checks.length} · 스크롤 필요 ${findings.filter(f=>f.type==='needs-scroll').length} · 작은 버튼 ${findings.filter(f=>f.type==='small').length} · 런타임 오류 ${runtime.length} → ${path.join(out,'results.json')}`);
 }

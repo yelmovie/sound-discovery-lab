@@ -172,7 +172,8 @@ function runTrial(i,action,data){
   if(action==='ring'&&!wasSounding&&w.challenge?.sounding)playVisualFor(4000);
   if(!w.challenge?.sounding){clearTimeout(liveTimer);playingUntil=0;}
  }
- if(id==='solutions'&&action==='solution')void sound.effect('drop');
+ // 2026-12-22: choosing a tool no longer clicks ('drop'): the choice starts the before → after sounds at the same instant,
+ // and the click covered the first 0.35 s of the sound being compared (measured with qa-audio-tap).
  if((w.challenge?.proof?.length||0)>before){
   if(id==='parts'){clearTimeout(liveTimer);playingUntil=0;}
   inputLockedUntil=Date.now()+500;
@@ -395,7 +396,7 @@ sound.onLoud=()=>{
  const dialog=document.createElement('dialog');dialog.className='volume-notice';dialog.setAttribute('aria-label','음량 확인');
  dialog.innerHTML=`<div class="modal-heading"><h2>${icon('volume')} 큰 소리가 날 차례야</h2></div><div class="modal-body"><p>기기 음량을 먼저 알맞게 맞춰 줘. 준비되면 방금 낸 소리를 들려줄게.</p></div><div class="modal-footer"><button type="button" class="btn quiet" value="">나중에 들을게</button><button type="button" class="btn primary" value="ok">음량 맞췄어 · 듣기</button></div>`;
  dialog.addEventListener('click',e=>{const b=e.target.closest('button');if(b)dialog.close(b.value);});
- dialog.addEventListener('close',()=>{dialog.remove();if(dialog.returnValue!=='ok')return;sound.volumeChecked=true;try{sessionStorage.setItem('ullim-volume-ok','1');}catch{}void sound.replay();},{once:true});
+ dialog.addEventListener('close',()=>{dialog.remove();const ok=dialog.returnValue==='ok';if(ok)try{sessionStorage.setItem('ullim-volume-ok','1');}catch{}void sound.answerLoud(ok);},{once:true});
  document.body.append(dialog);dialog.showModal();dialog.querySelector('.primary').focus({preventScroll:true});syncHistory();
 };
 function updateView(){const focus=document.activeElement,id=focus?.id;const action=focus?.dataset?.action,key=['tool','length','medium','slot','choice','case','solution','field','value','question','step'].map(k=>focus?.dataset?.[k]?`[data-${k}="${focus.dataset[k]}"]`:'').join('');render();if(id||action)app.querySelector(id?`#${CSS.escape(id)}`:`[data-action="${action}"]${key}`)?.focus({preventScroll:true});}

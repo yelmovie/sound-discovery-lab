@@ -388,3 +388,20 @@ test('the first loud experiment sound waits for the volume check, then replays; 
   sound.stop();sound.volumeChecked=false;sound.setMuted(true);await sound.play({kind:'drum',frequency:150,level:1});assert.equal(asked,2,'sound off: nothing to warn about');
  }finally{sound.destroy();}
 });
+test('while the volume note is open the voice line and the answer chime wait; the held sound then plays before them',async()=>{
+ const sound=new SoundEngine();sound.onLoud=()=>{};
+ try{
+  await sound.play({kind:'drum',frequency:150,level:1});
+  assert.equal(sound.loudHeld,true);assert.ok(sound.voiceWait>0,'the coach line about the hit waits for the note');
+  let rang=0;sound.effect=async()=>{rang++;};sound.chime('success',0);await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(rang,0,'no answer chime before the sound it answers');
+  // The answer is tapped in the note itself, not in the app, so nothing else has stopped a voice or the hold.
+  await sound.answerLoud(true);
+  assert.equal(sound.loudHeld,false);assert.equal(sound.volumeChecked,true);assert.equal(sound.nodes.length>0,true,'the held sound plays');
+  assert.ok(sound.voiceWait>0,'and the line now waits for that sound to end');
+  sound.stop();sound.volumeChecked=false;await sound.play({kind:'drum',frequency:150,level:1});assert.equal(sound.loudHeld,true);
+  await sound.answerLoud(false);
+  assert.equal(sound.loudHeld,false);assert.equal(sound.volumeChecked,false,'「나중에 들을게」 asks again next time');assert.equal(sound.nodes.length,0);
+  sound.holdUntil=0;assert.equal(sound.chimes.size?100:sound.voiceWait,sound.voiceWait,'voice lines go on');
+ }finally{sound.destroy();}
+});

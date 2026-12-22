@@ -17,8 +17,10 @@ export class SoundEngine {
   constructor(){
     this.context=null;this.nodes=[];this.generation=0;this.effectGeneration=0;this.combatGeneration=0;this.muted=false;this.onStatus=()=>{};
     // 2026-12-22: the first loud experiment sound of a sitting waits until the learner has set the device volume. onLoud shows
-    // the note; replay() then plays the held sound. Without onLoud nothing is held.
-    this.volumeChecked=false;this.onLoud=null;
+    // the note; answerLoud() then plays the held sound. Without onLoud nothing is held. While the note is open (loudHeld)
+    // voice lines and the answer chime wait, so the coach never describes a sound that has not played yet and a line
+    // that is speaking can never swallow the held sound.
+    this.volumeChecked=false;this.onLoud=null;this.loudHeld=false;
     this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.55;this.sfxVolume=1;this.scene='home';
     this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;this.duckUntil=0;this.duckTimer=null;
     this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;this.mediaRoutes=new WeakMap();this.mediaRamp=0;
@@ -143,7 +145,12 @@ export class SoundEngine {
   }
   holdLoud(notes){
     if(this.volumeChecked||!this.onLoud||!notes.some(note=>(note.level??.4)>=LOUD_LEVEL))return false;
-    this.onLoud();return true;
+    this.loudHeld=true;this.onLoud();return true;
+  }
+  // The note was answered: ok plays the held sound first, then lets the waiting voice line and chime go on.
+  async answerLoud(ok){
+    if(ok){this.volumeChecked=true;await this.replay();}
+    this.loudHeld=false;
   }
   replay(){
     const last=this.lastExperiment;if(!last)return false;
@@ -240,13 +247,13 @@ export class SoundEngine {
   unlockCue(){void this.layer('unlock-open');void this.layer('unlock-ding',{delay:.12});}
   // Milliseconds a voice line should still wait: an experiment sound is playing, or an answer chime is about to
   // ring or is still ringing (1.2 s, the length of the success chime), so the line never cuts it.
-  get voiceWait(){return this.chimes.size?100:Math.max(0,this.holdUntil-Date.now(),this.chimeUntil-Date.now());}
+  get voiceWait(){return this.loudHeld||this.chimes.size?100:Math.max(0,this.holdUntil-Date.now(),this.chimeUntil-Date.now());}
   // Answer chime after wait ms, or after the experiment sound that is still playing then has ended, so it never
   // masks the end of the sound being compared. ok() is checked when it rings (still on the same screen).
   chime(name,wait=0,ok=()=>true){
     const ticket={};this.chimes.add(ticket);
     const tick=()=>{
-      const left=this.holdUntil-Date.now();if(left>0){setTimeout(tick,left+60);return;}
+      const left=this.loudHeld?100:this.holdUntil-Date.now();if(left>0){setTimeout(tick,left+60);return;}
       this.chimes.delete(ticket);if(!ok())return;this.chimeUntil=Date.now()+1200;void this.effect(name);
     };
     setTimeout(tick,wait);

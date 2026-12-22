@@ -1,6 +1,6 @@
 import {art,rulerIllustration} from './illustrations.js';
 import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
-import {reasonFits,needsGuess,blindOrder} from './model.js';
+import {reasonFits,needsGuess,blindOrder,predictionEcho} from './model.js';
 import {liveWave,rulerKey,vibeChip,vibeIcon} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
@@ -9,12 +9,13 @@ const beanGauge=n=>`<span class="bean-gauge" data-level="${n}" role="img" aria-l
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // order (compare activity only): the choice indexes as they sit on screen, named 북 1 · 북 2 instead of their record letters.
-function answerChoices(i,w,button,order=null){
+function answerChoices(i,w,button,order=null,saved=false){
  const lesson=lessons[i];
  if(!lesson.choices)return '';
  const named=k=>order?`북 ${order.indexOf(k)+1}`:(lesson.base===4?['높아져.','낮아져.']:lesson.choices)[k];
- const guess=lesson.predict?.choices[w.predict];
  // 2026-12-11: the prediction stays beside the question as a small tag (no extra sentence to read).
+ // 2026-12-22: once the activity is saved the discovery line echoes the prediction, so the tag leaves (it said it twice).
+ const guess=saved&&predictionEcho(lesson,w.predict)?'':lesson.predict?.choices[w.predict];
  const q=lesson.base===4?'짧아질수록 소리의 높낮이는?':lesson.question,question=guess?`<span class="my-guess">내 예측 “${esc(guess)}”</span> ${q}`:q;
  const shown=order||lesson.choices.map((_,k)=>k);
  return `<section class="answer-group" role="group" aria-labelledby="answer-question-${i}">
@@ -22,8 +23,8 @@ function answerChoices(i,w,button,order=null){
   <div class="answer-options">${shown.map(k=>button(named(k),'choice',`data-choice="${k}" aria-pressed="${w.choice===k}"`,`choice ${w.choice===k?'selected':''}`)).join('')}</div>
  </section>`;
 }
-export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record='',caseTry=()=>({miss:0,tried:[]})}){
- const choiceGroup=(i,w,order)=>answerChoices(i,w,button,order);
+export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,record='',saved=false,caseTry=()=>({miss:0,tried:[]})}){
+ const choiceGroup=(i,w,order)=>answerChoices(i,w,button,order,saved);
  const diagnostic=(...args)=>diagnosticChoices(button,...args);
  const missing=(...args)=>missingRecord(button,icon,...args);
   const i=lessons[index].base;

@@ -21,3 +21,15 @@ test('every prediction names the choice its experiment bears out, and the finish
 test('final mission wrong options are misconceptions, not throwaways', () => {
   for (const t of finalTasks) assert.ok(!t.options.some(o => /밝게 비추|^빛$/.test(o)));
 });
+
+// 2026-12-22: the prediction is said once on a screen. Before the activity is saved it is the small tag beside the
+// question; once it is saved the discovery line echoes it, so the tag is gone.
+test('a saved activity does not repeat the prediction beside the question', async () => {
+  const { activity } = await import('../src/lesson-activity.js'), { freshState } = await import('../src/model.js');
+  const button = (label, action, attrs = '') => `<button data-action="${action}" ${attrs}>${label}</button>`;
+  const helpers = { state: freshState(), playingUntil: 0, lastObject: null, button, icon: () => '', prop: () => '', toolGraphic: () => '', wave: () => '', voiceButton: () => '' };
+  const work = { seen: ['rubber', 'fork'], predict: 0, choice: 0 };
+  assert.match(activity(0, work, helpers), /class="my-guess"/, 'still answering: the tag reminds the learner of the guess');
+  assert.doesNotMatch(activity(0, work, { ...helpers, saved: true }), /class="my-guess"/, 'saved: the echo line carries it');
+  assert.match(activity(0, { ...work, predict: undefined }, { ...helpers, saved: true }), /answer-question/);
+});

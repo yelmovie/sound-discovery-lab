@@ -161,14 +161,16 @@ export function challengeView(id,w,h) {
     // restarts it; after a hit it rests where it was stopped for as long as the drum sounds.
     const r=cheerRounds[k],seq=c.sequence||[],target=r.order[seq.length],live=h.playingUntil>Date.now();
     const force=(live&&h.visualForce)||c.force||1,period=Math.round(r.sweep*2000),names=['','살살','보통','세게'];
+    // 2026-12-22: the stand cards say the distance once (가까운 · 가운데 · 먼); the second line 「바로 앞 · 조금 멀리 · 아주 멀리」 said it again.
     const stand=n=>{
       const now=n===target,awake=seq.includes(n)&&!now,react=now&&x.reaction;
       const face=react?`<img class="stand-face is-new" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'소리를 잘 못 들었어':'소리가 너무 커서 놀랐어'}" draggable="false">`
         :awake?`<img class="stand-face ${live&&seq.at(-1)===n?'is-new':''}" src="/image/generated/activity/react-ok.webp" alt="신나게 응원하고 있어" draggable="false">`
         :`<span class="stand-face stand-wait" aria-hidden="true">${now?'여기!':'Zz'}</span>`;
-      return `<div class="cheer-stand stand-${n} ${now?'is-target':''} ${awake?'is-awake':''}">${face}<span class="stand-crowd" aria-hidden="true">${'<i></i>'.repeat(5)}</span><b>${cheerStands[n]}</b><small>${['','바로 앞','조금 멀리','아주 멀리'][n]}</small></div>`;
+      return `<div class="cheer-stand stand-${n} ${now?'is-target':''} ${awake?'is-awake':''}">${face}<span class="stand-crowd" aria-hidden="true">${'<i></i>'.repeat(5)}</span><b>${cheerStands[n]}</b></div>`;
     };
-    body=`<div class="request-card"><h2>${cheerStands[target]}에 딱 맞는 크기로 북을 쳐 줘</h2></div>
+    // 2026-12-22: the card names the stand only; 삐오's bubble already says what to do (「…알맞은 세기를 골라 북을 쳐 줘」).
+    body=`<div class="request-card"><h2>${cheerStands[target]}에 딱 맞게!</h2></div>
     <div class="cheer-game ${live?'is-struck':''}" style="--sweep:${period}ms;--phase:-${Date.now()%period}ms">
      <div class="cheer-stands" role="group" aria-label="응원석 세 곳">${[1,2,3].map(stand).join('')}</div>
      <div class="cheer-side">

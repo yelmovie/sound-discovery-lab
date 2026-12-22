@@ -29,6 +29,10 @@ const browser=await chromium.launchPersistentContext(profile,{executablePath:'/A
 const page=browser.pages()[0]||await browser.newPage();page.setDefaultTimeout(12000);
 // The one-time volume note before the first loud sound is checked by qa-android-tablet; here it is already answered.
 await page.addInitScript(()=>{try{sessionStorage.setItem('ullim-volume-ok','1');}catch{}});
+// QA_AUDIO=1 logs and records every sound of the run (qa-audio-tap.mjs); QA_TEXT=<shared text-audit.mjs> counts the
+// words on each recorded screen (qa-text.mjs). Both only listen and read.
+const {readText}=await import('./qa-text.mjs');
+const stopAudio=process.env.QA_AUDIO==='1'?await (await import('./qa-audio-tap.mjs')).audioTap(page,out,()=>current):null;
 const key='ullim-city-v1';
 const events=[],audits=[],runtime=[],issues=[],checks=[],repairs=[];
 let current='startup',lastAction='',serial=0,blocked=false;
@@ -66,6 +70,7 @@ async function record(label,{shot=false,allowIssues=false}={}){
  const data=route.startsWith('lesson/')&&!modal?await page.evaluate(auditLesson,{}):await page.evaluate(genericAudit);
  if(route.startsWith('lesson/')&&!modal){data.playerState=await player();if(data.playerState==='playing'){const transient=data.issues.filter(i=>i.type==='next-action-target-count'&&i.detail?.actual===0);if(transient.length){data.transientObservationNotes=transient;data.issues=data.issues.filter(i=>!transient.includes(i));}}}
  if(data.viewport?.[0]>=800&&data.minimumFont!=null&&data.minimumFont<(data.viewport[0]>=1280?15.95:13.95))data.issues.push({type:'small-learning-font',label:data.minimumFontLabel,detail:{actual:data.minimumFont,expected:data.viewport[0]>=1280?16:14,fitScale:data.fitScale}});
+ const text=await readText(page);if(text)data.text=text;
  const row={label,route,mode:boundaryOnly?'separate-teacher-boundary':'normal-student',evidence:Object.keys(state?.evidence||{}).length,proof:proof(state),...data};audits.push(row);
  if(shot||data.issues.length){const file=`${String(++serial).padStart(3,'0')}-${label.replace(/[^a-zA-Z0-9_-]/g,'-')}.png`;await page.screenshot({path:path.join(out,file)});row.screenshot=file;}
  await flush();
@@ -274,4 +279,4 @@ try{
  if(run.startsWith('final'))assert.deepEqual(changed,[],'frozen final source remained unchanged');
  checks.push(`${boundaryOnly?'separate teacher-boundary demo':'student progress'} came exclusively from browser interactions; storage writes and seeded awards were never used`);
  await flush();await writeFile(path.join(out,'summary.json'),JSON.stringify({run,checks,auditStates:audits.length,runtime,issues,repairs,sourceStart,sourceEnd,changed,finalState:await saved()},null,2));console.log(JSON.stringify({run,checks:checks.length,audits:audits.length,runtime,issues:issues.length,repairs:repairs.length,changed,out}));
-}catch(error){issues.push({fatal:true,current,lastAction,error:String(error)});await record('fatal',{shot:true,allowIssues:true}).catch(()=>{});await flush();throw error;}finally{await browser.close();io.close();}
+}catch(error){issues.push({fatal:true,current,lastAction,error:String(error)});await record('fatal',{shot:true,allowIssues:true}).catch(()=>{});await flush();throw error;}finally{await stopAudio?.().catch(()=>{});await browser.close();io.close();}
