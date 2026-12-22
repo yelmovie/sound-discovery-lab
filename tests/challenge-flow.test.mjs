@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runChallenge, challengeView, checkChallenge, cleanChallenge, challengeMisses } from '../src/challenges.js';
+import { runChallenge, challengeView, checkChallenge, cleanChallenge, challengeMisses, alignProof, adjustmentCue, mixNow } from '../src/challenges.js';
 
 function trial(id,initial={}){
   const w=initial,events=[];
@@ -155,4 +155,37 @@ test('tuning changes exactly one condition while the other stays fixed',()=>{
  runChallenge('mix',work,'force',{value:3},sound);assert.equal(work.challenge.length,18);
  runChallenge('mix',work,'check',{},sound);const third=sounds.at(-1);
  assert.equal(second.frequency,third.frequency);assert.notEqual(second.level,third.level);
+});
+
+// 2026-12-22: one request changes one thing. The sliders open where the solved round left them, so each round is solved by
+// moving a single slider, and two judged sounds in a row never differ in both pitch and loudness.
+test('each mix request is one slider move away from the sound just solved',()=>{
+  const mix=trial('mix'),judged=[];
+  for(const [param,value] of [['length',6],['force',3],['length',18]]){
+    assert.equal(adjustmentCue('mix',mix.w.challenge||{}).target,count(mix)?'#mix-length, #mix-force':'#mix-length','no slider is singled out once a round is solved');
+    mix.act(param,value);mix.act('check');judged.push(mix.events.at(-1)[1]);
+  }
+  assert.equal(count(mix),3);assert.equal(challengeMisses(mix.w.challenge),0);assert.ok(checkChallenge('mix',mix.w.challenge));
+  for(let n=1;n<judged.length;n++)assert.equal(Number(judged[n].frequency!==judged[n-1].frequency)+Number(judged[n].level!==judged[n-1].level),1,`round ${n+1}`);
+  assert.deepEqual(mixNow({proof:['6,1']}),{length:6,force:1});assert.deepEqual(mixNow({proof:['6,1','6,3']}),{length:6,force:3});assert.deepEqual(mixNow({}),{length:18,force:1});
+  assert.match(challengeView('mix',{challenge:{proof:['6,1']}},{icon:()=>'',button:()=>'',wave:()=>'',prop:()=>'',toolGraphic:()=>''}),/id="mix-length"[^>]*value="6"/);
+});
+test('a mix save from the older request order keeps what it solved',()=>{
+  assert.ok(checkChallenge('mix',alignProof('mix',{proof:['6,1','18,3','6,3']})),'all three old rounds stay solved');
+  assert.deepEqual(alignProof('mix',{proof:['6,1','18,3']}).proof,['6,1'],'a half-done old save keeps the rounds that still match');
+  assert.deepEqual(alignProof('mix',{proof:['6,1','6,3']}).proof,['6,1','6,3']);
+  assert.ok(!checkChallenge('mix',{proof:['6,1','6,3']}),'two rounds of the new order are not the whole request');
+});
+test('vibration chips name size and speed apart, in words and in the picture',async()=>{
+  const {vibeChip,vibeIcon,vibeWord}=await import('../src/manipulations.js');
+  assert.match(vibeChip('size',3),/data-vibe="size".*떨림 크기 <b>크게<\/b>/s);assert.match(vibeChip('speed',3),/data-vibe="speed".*떨림 빠르기 <b>빠르게<\/b>/s);
+  assert.match(vibeChip('speed',1),/<b>느리게<\/b>/);assert.match(vibeChip('size',9),/<b>크게<\/b>/,'out-of-range steps clamp');
+  const peak=icon=>Math.min(...icon.match(/points="([^"]+)"/)[1].split(' ').map(p=>Number(p.split(',')[1])));
+  assert.ok(peak(vibeIcon('size',3))<peak(vibeIcon('size',1)),'a bigger vibration draws a taller wave');
+  assert.equal(peak(vibeIcon('speed',3)),peak(vibeIcon('speed',1)),'speed keeps the height');
+  const crossings=icon=>{const ys=icon.match(/points="([^"]+)"/)[1].split(' ').map(p=>Number(p.split(',')[1])-9);return ys.filter((y,i)=>i&&ys[i-1]<0&&y>=0).length;};
+  assert.ok(crossings(vibeIcon('speed',3))>crossings(vibeIcon('speed',1)),'a faster vibration fits more waves');
+  assert.equal(vibeWord('speed',3),'빠르게 떨려');assert.equal(vibeWord('size',1),'작게 떨려');
+  const view=challengeView('mix',{challenge:{proof:[]}},{icon:()=>'',button:()=>'',wave:()=>'',prop:()=>'',toolGraphic:()=>''});
+  assert.match(view,/pitch-channel[\s\S]*data-vibe="speed"[\s\S]*volume-channel[\s\S]*data-vibe="size"/,'each mix slider carries the chip of the one thing it changes');
 });

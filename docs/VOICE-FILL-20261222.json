@@ -2,7 +2,7 @@
  "project": "11 sound 울림도시 대작전",
  "date": "2026-12-22",
  "license": "ElevenLabs 유료 구독(상업 이용) — 기존 VOICE-FILL-20261217.json과 같은 계정·목소리",
- "scope": "2차 개편 오락실형 3D 징검다리 안내·힌트, 3D 울림 징검다리 마무리 재녹음, 마지막 줄 두 개 · 루프 2 소음 해결 징검다리 안내와 마지막 줄",
+ "scope": "2차 개편 오락실형 3D 징검다리 안내·힌트, 3D 울림 징검다리 마무리 재녹음, 마지막 줄 두 개 · 루프 2 소음 해결 징검다리 안내와 마지막 줄 · 주문 소리(활동 12) 둘째 의뢰 성공 줄 1개(의뢰를 한 번에 한 가지만 바꾸는 순서 6·약하게 → 6·세게 → 18·세게로 고치면서 필요해진 줄)",
  "characters": {
   "울림새 삐오": "O2KReOFLpoR65nz6C9Se"
  },
@@ -170,6 +170,24 @@
    "duration": 6.09,
    "sha256": "4d8dd6b4e4c38943592b9f651e4cfff154645fffed9eaffa3cada10129dab050",
    "file": "media/audio/voices/el-care-cheer-good.mp3"
+  },
+  {
+   "key": "mix-good-3",
+   "speaker": "울림새 삐오",
+   "voiceId": "O2KReOFLpoR65nz6C9Se",
+   "voiceName": "Aria – Bright & Youthful Korean",
+   "model": "eleven_v4",
+   "requestId": "qXUYoGTJDV6iBjqSi1Zm",
+   "text": "주문대로 났어! 6 cm는 높은 소리, 세게 튕기면 큰 소리.",
+   "prompt": "[bright] 주문대로 났어! 육 센티미터는 높은 소리, 세게 튕기면 큰 소리.",
+   "asr": "주문대로 났어 6cm는 높은 소리 세게 튕기면 큰 소리",
+   "match": 1.0,
+   "takes": 1,
+   "lufs": -17.36,
+   "peakDbtp": -1.75,
+   "duration": 5.85,
+   "sha256": "4afeddf8cf54f7bde976548e6f40d6e734966fa917fac574e4c5ce27eb1757ae",
+   "file": "media/audio/voices/el-mix-good-3.mp3"
   }
  ]
 }

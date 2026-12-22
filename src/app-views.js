@@ -158,7 +158,7 @@ function lessonPage(i){
   </section>
   <footer class="activity-footer">
    <div class="experiment-audio-notice" role="status" ${soundProblem?'':'hidden'}>
-    <p>${esc(soundProblem)}</p>${button('다시 듣기','audio-retry',sound.lastExperiment?'':'disabled','btn secondary')}${button('그림·글로 계속','audio-dismiss','','btn quiet')}
+    <p>${esc(soundProblem)}</p>${button('다시 듣기','audio-retry',`${sound.lastExperiment?'':'disabled'}${/꺼짐/.test(soundProblem)?' hidden':''}`,'btn secondary')}${button('그림·글로 계속','audio-dismiss','','btn quiet')}
    </div>
    <div class="activity-tools">
     ${button(icon('hint'),'guide','aria-label="힌트 더 보기" title="힌트" aria-describedby="coach-hint"','icon-btn')}

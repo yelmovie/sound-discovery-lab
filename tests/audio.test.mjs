@@ -378,3 +378,13 @@ test('films go through one GainNode per element on the shared context (iPad igno
   assert.equal(sound.mediaVolume(other,.5),false,'another origin is not routed (no CORS)');assert.equal(other.volume,.5);assert.equal(sources,1);
  }finally{sound.destroy();globalThis.location=previous;}
 });
+test('the first loud experiment sound waits for the volume check, then replays; soft sounds never wait',async()=>{
+ const sound=new SoundEngine();let asked=0;sound.onLoud=()=>asked++;
+ try{
+  await sound.play({kind:'drum',frequency:150,level:2/3});assert.equal(asked,0,'보통 is not loud');assert.equal(sound.nodes.length>0,true);
+  sound.stop();await sound.play({kind:'drum',frequency:150,level:1});assert.equal(asked,1);assert.equal(sound.nodes.length,0,'the loud hit is held');
+  await sound.sequence([{frequency:260,level:.5},{kind:'drum',frequency:150,level:.85}]);assert.equal(asked,2,'a row of sounds with one loud note waits too');assert.equal(sound.nodes.length,0);
+  sound.volumeChecked=true;await sound.replay();assert.equal(asked,2);assert.equal(sound.nodes.length>0,true,'the held sound plays once the volume is set');
+  sound.stop();sound.volumeChecked=false;sound.setMuted(true);await sound.play({kind:'drum',frequency:150,level:1});assert.equal(asked,2,'sound off: nothing to warn about');
+ }finally{sound.destroy();}
+});

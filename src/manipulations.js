@@ -53,3 +53,18 @@ export function liveWave(level=1,cycles=5){
  return `<svg class="live-wave" viewBox="0 0 240 80" preserveAspectRatio="none" aria-hidden="true"><path class="scope-grid" d="M0 13H240M0 67H240M30 0V80M60 0V80M90 0V80M120 0V80M150 0V80M180 0V80M210 0V80"/><path class="scope-center" d="M0 40H240"/><polyline class="scope-trace-underlay" points="${points}"/><polyline class="scope-trace" points="${points}"/></svg>`;
 }
 export function rulerKey(length){return rulerIllustration(length);}
+// 2026-12-22: the side of the vibration an experiment changes, as a small picture and a word, so 떨림 크기 (how tall the wave
+// is) and 떨림 빠르기 (how many waves fit) read apart with the sound off. step 1–3; the arrow marks what to read.
+const vibeNames={size:['크기','작게','중간','크게'],speed:['빠르기','느리게','중간','빠르게']};
+const vibeStep=step=>Math.min(3,Math.max(1,Math.round(Number(step))||1));
+export const vibeWord=(kind,step)=>`${vibeNames[kind==='speed'?'speed':'size'][vibeStep(step)]}${vibeStep(step)===2?'으로':''} 떨려`;
+export function vibeIcon(kind,step){
+ const n=vibeStep(step),size=kind!=='speed',amp=size?[3.5,6.5,10][n-1]:6,mid=size?13:9,waves=size?2:n,end=(10+32/waves).toFixed(1);
+ const points=Array.from({length:33},(_,i)=>`${10+i},${(mid-Math.sin(i/32*Math.PI*2*waves)*amp).toFixed(1)}`).join(' ');
+ const arrow=size?`M5 ${13-amp}V${13+amp}M2 ${16-amp}l3-3 3 3M2 ${10+amp}l3 3 3-3`:`M10 22H${end}M13 19.5l-3 2.5 3 2.5M${end-3} 19.5l3 2.5-3 2.5`;
+ return `<svg viewBox="0 0 44 26" aria-hidden="true"><polyline points="${points}"/><path d="${arrow}"/></svg>`;
+}
+export function vibeChip(kind,step){
+ const key=kind==='speed'?'speed':'size',n=vibeStep(step);
+ return `<span class="vibe-chip" data-vibe="${key}" data-step="${n}">${vibeIcon(key,n)}떨림 ${vibeNames[key][0]} <b>${vibeNames[key][n]}</b></span>`;
+}

@@ -19,11 +19,16 @@ const out=path.join(root,'.tmp/full-play-20261109',run),temp=path.join(root,'.tm
 await mkdir(out,{recursive:true});await mkdir(temp,{recursive:true});
 for(const name of ['TMPDIR','TMP','TEMP'])process.env[name]=temp;
 const profile=process.env.QA_PROFILE||path.join(out,'profile');
+// 2026-12-22: QA_TOUCH=1 plays as an Android tablet (touch taps, mobile user agent); QA_VIEW=800x1280 sets the screen.
+const touch=process.env.QA_TOUCH==='1',[viewWidth,viewHeight]=(process.env.QA_VIEW||'1280x800').split('x').map(Number);
+const press=locator=>touch?locator.tap():locator.click();
 const existed=await stat(path.join(profile,'Default','Preferences')).then(()=>true).catch(()=>false);
 if(existed&&!process.argv.includes('--resume'))throw Error('This run already has a profile. Use a new run name or explicit --resume.');
 const io=readline.createInterface({input:process.stdin,output:process.stdout,terminal:false});
-const browser=await chromium.launchPersistentContext(profile,{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:process.env.QA_HEADFUL!=='1',viewport:{width:1280,height:800},deviceScaleFactor:1,reducedMotion:'reduce',args:['--disable-crash-reporter','--disable-breakpad','--noerrdialogs','--use-mock-keychain','--mute-audio',`--disk-cache-dir=${path.join(out,'cache')}`,`--crash-dumps-dir=${path.join(out,'crashes')}`]});
+const browser=await chromium.launchPersistentContext(profile,{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:process.env.QA_HEADFUL!=='1',viewport:{width:viewWidth,height:viewHeight},deviceScaleFactor:1,reducedMotion:'reduce',...(touch?{hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 14; SM-X210) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'}:{}),args:['--disable-crash-reporter','--disable-breakpad','--noerrdialogs','--use-mock-keychain','--mute-audio',`--disk-cache-dir=${path.join(out,'cache')}`,`--crash-dumps-dir=${path.join(out,'crashes')}`]});
 const page=browser.pages()[0]||await browser.newPage();page.setDefaultTimeout(12000);
+// The one-time volume note before the first loud sound is checked by qa-android-tablet; here it is already answered.
+await page.addInitScript(()=>{try{sessionStorage.setItem('ullim-volume-ok','1');}catch{}});
 const key='ullim-city-v1';
 const events=[],audits=[],runtime=[],issues=[],checks=[],repairs=[];
 let current='startup',lastAction='',serial=0,blocked=false;
@@ -76,7 +81,7 @@ async function click(selector,label=selector){
   for(let n=0;n<8&&await page.locator('.experiment-board .is-locked').count();n++){
    const slider=page.locator('#ruler-length');
    if(looks.includes('#ruler-length')&&await slider.count())await slider.evaluate((e,n)=>{e.value=[6,18,12][n%3];e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},n);
-   else{const controls=page.locator(looks),count=await controls.count();assert.ok(count,'a locked activity shows its look-again control');await controls.nth(n%count).click();}
+   else{const controls=page.locator(looks),count=await controls.count();assert.ok(count,'a locked activity shows its look-again control');await press(controls.nth(n%count));}
    await page.waitForTimeout(450);
   }
   await page.waitForTimeout(1500);
@@ -84,7 +89,7 @@ async function click(selector,label=selector){
  }
  // 2026-12-11 (Q4 ㉠): a pick in a flurry of presses is not taken (choice-lock.js rushed), so picks are made unhurried.
  if(/data-action="(choice|basis|reason|case-choice|diagnostic|challenge-(select|zone|solution|strike))"/.test(selector))await page.waitForTimeout(RUSH_MS+100);
- await page.locator(selector).click();await page.waitForTimeout(90);
+ await press(page.locator(selector));await page.waitForTimeout(90);
  events.push({type:'click',label,route:await domRoute(),beforeEvidence:Object.keys(before?.evidence||{}).length});
 }
 const action=(name,attrs='',label=name)=>click(`[data-action="${name}"]${attrs}`,label);
@@ -119,7 +124,7 @@ async function evidence(i){await page.waitForFunction(({i,key})=>Boolean(JSON.pa
 const choices=async(i,n)=>{await action('choice',`[data-choice="${n}"]`,`lesson-${i}-choice-${n}`);await record(`lesson-${i}-choice-${n}`);};
 // 2026-12-22: the second "how do you know?" card is gone; the right conclusion earns the evidence.
 const rightChoice=async i=>i===12||i===1?1:i===5?((p=>p.a>p.b?0:1)((await saved()).evidence[4].observation)):0;
-const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,3,2],[3,1,2,3,1]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[18,3],[6,3]],sensor:['air','water','solid'],classify:['solid','solid'],solutions:['pad','volume','time','place'],festival:['balanced']};
+const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,3,2],[3,1,2,3,1]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[6,3],[18,3]],sensor:['air','water','solid'],classify:['solid','solid'],solutions:['pad','volume','time','place'],festival:['balanced']};
 let reloadChecked=false,rhythmReloadChecked=false;
 async function playLesson(i){
  assert.equal(await domRoute(),`lesson/${i}`);await page.waitForTimeout(380);await record(`lesson-${i}-entered`,{shot:i%4===0});

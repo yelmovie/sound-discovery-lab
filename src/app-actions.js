@@ -12,7 +12,7 @@ import { settingsContent as copy } from './settings-content.js';
 import { evidenceMatches } from './progress.js';
 import { noteHelp } from './achievement.js';
 import { recordView, recordPrintDocument } from './achievement-view.js';
-import { set, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, cancelAdvance, finalStep, configureSound, save, studentState, finalReview, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
+import { set, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, cancelAdvance, finalStep, configureSound, save, studentState, finalReview, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
 import { button, esc, icon, voiceButton, arr } from './app-markup.js';
 import { adminDock, hasSave, syncMuteButton } from './app-views.js';
 import { introSeen, openIntro, showSettings, showConcept, openFinale, pioPortrait, completion } from './app-dialogs.js';
@@ -23,7 +23,8 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(b.disabled)return;const a=b.dataset.action,i=route.startsWith('lesson/')?Number(route.split('/')[1]):-1,w=i>=0?work(i):{};
   if(a==='voice-replay'){const id=b.dataset.voice;voice.say(voiceChains[id]||id.split(' ').flatMap(line=>voiceCue(line,Boolean(app.querySelector('.challenge-complete')))));return;}
   voice.stop();
-  if(e.detail>1&&['continue','goto','restore'].includes(a))return;
+  // A double tap, or a tap landing within the 300 ms after a screen change, never moves on a second screen.
+  if(!e.auto&&(e.detail>1||Date.now()<inputLockedUntil)&&['continue','goto','restore','back','home','start','resume'].includes(a))return;
   if(a==='auto-play'){
    if(!state.settings.allowAutoplay||i<0||!experimentPlayer)return;
    const ps=(experimentPlayer?.status()||idlePlayer);
@@ -85,7 +86,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   }
   if(a==='sound-setting'){const key=b.dataset.key;if(['bgm','sfx','experiments','voice'].includes(key)){state.settings[key]=!state.settings[key];configureSound();save();syncMuteButton();showSettings();}return;}
   if(a==='story')return openIntro('map');
-  if(a==='guide-voice'){closeModal(false);disposeNpc?.();set.disposeNpc(openNpcScene({name:'울림새 삐오',portrait:'/image/generated/dialogue/pio.webp',src:voiceLines.welcome.src,text:'소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.',trigger:app.querySelector('[data-action="settings"]'),enabled:voiceOn,quiet:value=>{if(value)voice.stop();sound.setQuiet(value)}}));return;}
+  if(a==='guide-voice'){closeModal(false);disposeNpc?.();set.disposeNpc(openNpcScene({name:'울림새 삐오',portrait:'/image/generated/dialogue/pio.webp',src:voiceLines.welcome.src,text:'소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.',trigger:app.querySelector('[data-action="settings"]'),enabled:voiceOn,quiet:value=>{if(value)voice.stop();sound.setQuiet(value)}}));syncHistory();return;}
   if(a==='ending'){if(!state.restored)return;navigate('result');return openFinale();}
   if(a==='certificate')return state.restored?navigate('result'):undefined;
   if(a==='guide'){
@@ -114,7 +115,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='restore'){const result=checkFinal(state);set.finalReview(result);if(!result.ok){cancelAdvance();set.finalStep(result.wrong[0]);return showFeedback('표시된 원리를 다시 살펴봐.','error');}if(!result.eligible)return showFeedback('미리보기의 선택은 모두 맞았어! 정식 복구와 인증서를 받으려면 학습 증거 20개를 모아 줘.','hint');state.restored=true;state.completedAt=new Date().toISOString();save();navigate('result');openFinale();void sound.effect('badge');return;}
   if(i<0)return;
   if(a==='audio-retry'){void sound.replay();return;}
-  if(a==='audio-dismiss'){set.soundProblem('');syncAudioNotice();return;}
+  if(a==='audio-dismiss'){if(/꺼짐/.test(soundProblem))set.muteNoted(true);set.soundProblem('');syncAudioNotice();return;}
   if(a==='continue')return completion(i);
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   // A held press comes before the reset so the miss hint and its hint step stay on screen.

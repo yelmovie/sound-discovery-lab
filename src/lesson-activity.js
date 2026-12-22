@@ -1,7 +1,7 @@
 import {art,rulerIllustration} from './illustrations.js';
 import {lessons,instruments,lengths,legacyPitchTarget,media,transferCases,diagnosisFields,solutions,legacyIndex,noiseReasons} from './data.js';
 import {reasonFits,needsGuess,blindOrder} from './model.js';
-import {liveWave,rulerKey} from './manipulations.js';
+import {liveWave,rulerKey,vibeChip,vibeIcon} from './manipulations.js';
 import {pitchScore} from './challenges.js';
 const arr=x=>Array.isArray(x)?x:[];
 // How high the beans hopped for strength n (1~3), as a small picture beside a record.
@@ -70,14 +70,14 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
    </div>
   </div>`;
   }
-  if(i===2)return `<div class="force-lab"><button class="drum-display strike-pad ${live?'pulse':''}" data-action="hit" data-drag-kind="strike" data-force="${(live&&visualForce)||w.force||1}" aria-label="직접 두드리거나 아래로 쓸어 북 치기">${toolGraphic('drum',true)}<span class="tool-caption">북 치기</span></button><div class="force-control"><label for="force">치는 세기 <b id="force-value">${['','약하게','보통','세게'][w.force||1]}</b></label><input id="force" type="range" min="1" max="3" step="1" value="${w.force||1}" aria-valuetext="${['','약하게','보통','세게'][w.force||1]}"><div class="range-ticks"><span>약하게</span><span>보통</span><span>세게</span></div><div class="live-scope" id="force-scope">${live?wave((visualForce||w.force||1)/3,5,false,1000):liveWave((w.force||1)/3,5)}</div></div></div><div class="sample-pair">${['a','b'].map(k=>`<section><span class="sample-letter">${k.toUpperCase()}</span>${w[k]?wave(w[k]/3,5):'<div class="empty-wave">아직 기록이 없어</div>'}<p>${w[k]?`${beanGauge(w[k])}${['','약하게','보통','세게'][w[k]]}`:`<span class="slot-ghost" aria-hidden="true">${beanGauge(1)}약하게</span>`}</p>${w[k]?button(`${k.toUpperCase()} 바꾸기`,'capture',`data-slot="${k}"`,'btn quiet'):`<span class="btn quiet slot-ghost" aria-hidden="true">${k.toUpperCase()} 바꾸기</span>`}</section>`).join('')}</div>`;
+  if(i===2)return `<div class="force-lab"><button class="drum-display strike-pad ${live?'pulse':''}" data-action="hit" data-drag-kind="strike" data-force="${(live&&visualForce)||w.force||1}" aria-label="직접 두드리거나 아래로 쓸어 북 치기">${toolGraphic('drum',true)}<span class="tool-caption">북 치기</span></button><div class="force-control"><label for="force">치는 세기 <b id="force-value">${['','약하게','보통','세게'][w.force||1]}</b></label><input id="force" type="range" min="1" max="3" step="1" value="${w.force||1}" aria-valuetext="${['','약하게','보통','세게'][w.force||1]}"><div class="range-ticks"><span>약하게</span><span>보통</span><span>세게</span></div><div class="live-scope" id="force-scope">${live?wave((visualForce||w.force||1)/3,5,false,1000):liveWave((w.force||1)/3,5)}${vibeChip('size',(live&&visualForce)||w.force||1)}</div></div></div><div class="sample-pair">${['a','b'].map(k=>`<section><span class="sample-letter">${k.toUpperCase()}</span>${w[k]?wave(w[k]/3,5):'<div class="empty-wave">아직 기록이 없어</div>'}<p>${w[k]?`${beanGauge(w[k])}${['','약하게','보통','세게'][w[k]]}`:`<span class="slot-ghost" aria-hidden="true">${beanGauge(1)}약하게</span>`}</p>${w[k]?button(`${k.toUpperCase()} 바꾸기`,'capture',`data-slot="${k}"`,'btn quiet'):`<span class="btn quiet slot-ghost" aria-hidden="true">${k.toUpperCase()} 바꾸기</span>`}</section>`).join('')}</div>`;
   if(i===3){
    const pair=state.evidence[legacyIndex(2)]?.observation;
    if(!pair)return missing(2,'비교할 내 실험이 아직 없어.');
    // 2026-12-17: a blind comparison. The two records come shuffled as 북 1 · 북 2 with the strength on a face-down card;
    // the evidence is the sound, the beans' height and the wave. The cards turn over once the answer is saved.
    const heardPair=w.pairKey===`${pair.a},${pair.b}`,order=blindOrder(pair),solved=Boolean(state.evidence[index]);
-   return `<div class="experiment-label"><span>같은 북 · 세기는 비밀</span></div><div class="sample-pair large blind-pair">
+   return `<div class="experiment-label"><span>같은 북 · 세기는 비밀</span> <span class="vibe-key">${vibeIcon('size',3)}물결 높이는 떨림 크기</span></div><div class="sample-pair large blind-pair">
     ${order.map((key,n)=>{
      const heard=heardPair&&w[key==='a'?'heardA':'heardB'],playing=live&&lastObject===`sample-${key}`;
      return `<section class="${heard?'is-heard':''}">
@@ -88,7 +88,7 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
     }).join('')}
    </div>${heardPair&&w.heardA&&w.heardB?choiceGroup(index,w,order.map(key=>key==='a'?0:1)):''}`;
   }
-  if(i===4)return `<div class="ruler-demonstration"><div class="fixed-conditions"><span>같은 자 · 같은 힘</span></div><div class="ruler-bench illustrated-bench" data-tap="[data-action='pluck']">${rulerIllustration(w.length||18)}</div><div class="ruler-play-row">${button(`${icon('play')} ${arr(w.lengths).length?'다시 듣기':'튕겨 보기'}`,'pluck','','btn secondary')}<span>관찰 ${arr(w.lengths).length} / 3</span></div></div><div class="ruler-adjustment"><div class="ruler-slider"><label for="ruler-length">떨리는 길이 <output id="ruler-value">${w.length||18} cm</output></label><input id="ruler-length" type="range" min="6" max="18" step="6" value="${w.length||18}" aria-valuetext="${w.length||18} 센티미터"><div class="range-ticks"><span>6 cm</span><span>12 cm</span><span>18 cm</span></div></div><div class="live-scope" id="ruler-scope">${liveWave(.65,w.length===6?9:w.length===12?6:3)}</div>${arr(w.lengths).length>=2?choiceGroup(index,w):''}</div>`;
+  if(i===4)return `<div class="ruler-demonstration"><div class="fixed-conditions"><span>같은 자 · 같은 힘</span></div><div class="ruler-bench illustrated-bench" data-tap="[data-action='pluck']">${rulerIllustration(w.length||18)}</div><div class="ruler-play-row">${button(`${icon('play')} ${arr(w.lengths).length?'다시 듣기':'튕겨 보기'}`,'pluck','','btn secondary')}<span>관찰 ${arr(w.lengths).length} / 3</span></div></div><div class="ruler-adjustment"><div class="ruler-slider"><label for="ruler-length">떨리는 길이 <output id="ruler-value">${w.length||18} cm</output></label><input id="ruler-length" type="range" min="6" max="18" step="6" value="${w.length||18}" aria-valuetext="${w.length||18} 센티미터"><div class="range-ticks"><span>6 cm</span><span>12 cm</span><span>18 cm</span></div></div><div class="live-scope" id="ruler-scope">${liveWave(.65,w.length===6?9:w.length===12?6:3)}${vibeChip('speed',(24-(w.length||18))/6)}</div>${arr(w.lengths).length>=2?choiceGroup(index,w):''}</div>`;
   if(i===5)return `<div class="target-row">
    ${button(`${icon('play')} 목표 신호 듣기`,'target','','btn secondary')}
    ${pitchScore(legacyPitchTarget,w.targetHeard)}

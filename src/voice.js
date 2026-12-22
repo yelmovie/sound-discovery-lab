@@ -1,4 +1,4 @@
-// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json, VOICE-FILL-20261217.json and NPC-DIALOGUE-20261112.json):
+// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json, VOICE-FILL-20261217.json, VOICE-FILL-20261222.json and NPC-DIALOGUE-20261112.json):
 // one voice per character — Pio = Aria, reader = sena, villain speaker = Harry.
 // One line chain plays at a time; a new chain, a screen change, a closed popup or a hidden tab stops it.
 // Text stays on screen, so a blocked or failed play never stops the activity.
@@ -291,6 +291,7 @@ export const voiceLines=Object.fromEntries([
  ["mix-off-next","그 소리를 바꾸는 손잡이를 찾아 움직여 봐."],
  ["mix-good-1","주문대로 났어! 6 cm는 높은 소리, 약하게 튕기면 작은 소리."],
  ["mix-good-2","주문대로 났어! 18 cm는 낮은 소리, 세게 튕기면 큰 소리."],
+ ["mix-good-3","주문대로 났어! 6 cm는 높은 소리, 세게 튕기면 큰 소리."],
  ["demo-stopped","자동실험을 멈췄어. 내 설정으로 돌아왔으니 직접 조절하고 조작해 봐."],
  ["travel-ask","실험하기 전에 예측해 봐. 물속에서도 소리가 들릴까?"],
  ["guess-heard","내 예측: 들릴 거야."],

@@ -29,6 +29,8 @@ async function open(name, { width, height, reducedMotion = 'no-preference', noWe
     args: ['--disable-crash-reporter', '--disable-breakpad', '--noerrdialogs', '--use-mock-keychain', '--mute-audio', '--enable-unsafe-swiftshader', `--disk-cache-dir=${path.join(out, `cache-${name}`)}`, `--crash-dumps-dir=${path.join(out, 'crashes')}`]
   });
   const page = context.pages()[0] || await context.newPage(); page.setDefaultTimeout(15000);
+  // The one-time volume note before the first loud sound is checked by qa-android-tablet; here it is already answered.
+  await page.addInitScript(() => { try { sessionStorage.setItem('ullim-volume-ok', '1'); } catch {} });
   page.on('pageerror', e => runtime.push({ run: name, type: 'pageerror', text: String(e) }));
   page.on('console', m => { if (m.type() === 'error') runtime.push({ run: name, type: 'console', text: m.text() }); });
   page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) runtime.push({ run: name, type: 'http', status: r.status(), url: r.url() }); });

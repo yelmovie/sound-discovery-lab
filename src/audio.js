@@ -11,9 +11,14 @@ const ringOut=new Set(['success','badge']);
 export const combatCues=new Set(['swing','hit1','hit2','finish','exit','victory','appear','bump']);
 const bounded=(value,min,max,fallback)=>Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
 
+// Experiment sounds from this level up count as loud: a drum struck 세게 (1), the noise scenes (.85), the dragged chair (.7).
+export const LOUD_LEVEL=.7;
 export class SoundEngine {
   constructor(){
     this.context=null;this.nodes=[];this.generation=0;this.effectGeneration=0;this.combatGeneration=0;this.muted=false;this.onStatus=()=>{};
+    // 2026-12-22: the first loud experiment sound of a sitting waits until the learner has set the device volume. onLoud shows
+    // the note; replay() then plays the held sound. Without onLoud nothing is held.
+    this.volumeChecked=false;this.onLoud=null;
     this.bgm=true;this.sfx=true;this.experiments=true;this.lastExperiment=null;this.bgmVolume=.55;this.sfxVolume=1;this.scene='home';
     this.music=new Map();this.track='main';this.mapFinale=false;this.finaleDone=false;this.holdUntil=0;this.holdTimer=null;this.duckUntil=0;this.duckTimer=null;
     this.quiet=false;this.unlocked=false;this.needsGesture=false;this.destroyed=false;this.bgmBus=null;this.mediaRoutes=new WeakMap();this.mediaRamp=0;
@@ -110,6 +115,7 @@ export class SoundEngine {
   async play(options={}){
     this.lastExperiment={sequence:false,notes:[{...options}]};
     if(!this.experiments||this.muted){this.onStatus('실험 소리 꺼짐 · 그림과 글로 관찰해 봐');return;}
+    if(this.holdLoud([options]))return;
     this.stop();const generation=this.generation;
     if(!await this.ready()||generation!==this.generation)return;
     try{
@@ -124,6 +130,7 @@ export class SoundEngine {
     const sequence=notes.slice(0,32).map(note=>({...note}));
     this.lastExperiment={sequence:true,notes:sequence};
     if(!this.experiments||this.muted){this.onStatus('실험 소리 꺼짐 · 그림과 글로 관찰해 봐');return;}
+    if(this.holdLoud(sequence))return;
     this.stop();const generation=this.generation;
     if(!await this.ready()||generation!==this.generation)return;
     try{
@@ -133,6 +140,10 @@ export class SoundEngine {
       sequence.forEach((note,i)=>{const options={...note,delay:i*.62,duration:.5};if(!this.recordedTone(options,samples[i]))this.tone(options);});
       this.onStatus(samples.every(Boolean)?'신호 재생 중':'녹음 대신 비교용 소리로 재생 중');
     }catch{if(generation===this.generation){this.stop();this.onStatus('소리를 재생하지 못했어');}}
+  }
+  holdLoud(notes){
+    if(this.volumeChecked||!this.onLoud||!notes.some(note=>(note.level??.4)>=LOUD_LEVEL))return false;
+    this.onLoud();return true;
   }
   replay(){
     const last=this.lastExperiment;if(!last)return false;

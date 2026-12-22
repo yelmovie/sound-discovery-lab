@@ -30,7 +30,9 @@ body:has(.single-screen) #app{height:100dvh;padding:0;overflow:hidden}
 .chapter.current .chapter-step{background:rgb(var(--white-rgb) / .078);color:var(--white)}
 .lesson-page.single-screen .lesson-scene{display:block;flex:none;width:100%;height:100%;min-width:0;min-height:0;max-width:none;margin:0;padding:0;overflow:hidden}
 .lesson-page.single-screen .experiment-board{--read:clamp(18px,1.55vw,28px);--read-small:clamp(18px,1.2vw,23px);container:experiment / size;position:relative;width:100%;height:100%;min-height:0;max-height:none;min-width:0;margin:0;padding:clamp(10px,1.2vw,24px);overflow:hidden;scrollbar-gutter:auto;border:2px solid var(--cream-99b);border-radius:24px;background:rgb(var(--cream-99-rgb) / .969);box-shadow:0 5px 0 rgb(var(--ink-30b-rgb) / .125),0 12px 30px rgb(var(--ink-21-rgb) / .149)}
-.experiment-content{--content-fit:1;position:relative;width:100%;height:100%;min-width:0;min-height:0;display:grid;align-content:center;gap:clamp(6px,1.4cqh,16px);zoom:var(--content-fit)}
+/* 2026-12-22 grid-auto-rows:min-content: an auto row gives way when the board is full, so a tall row slid under the next
+   one (listen buttons over the question) and fitExperiment saw nothing to scale. A min-content row overflows instead. */
+.experiment-content{--content-fit:1;position:relative;width:100%;height:100%;min-width:0;min-height:0;display:grid;grid-auto-rows:min-content;align-content:center;gap:clamp(6px,1.4cqh,16px);zoom:var(--content-fit)}
 .experiment-content>*,.experiment-content :is(fieldset,section,button,label,legend){min-width:0}
 .experiment-content :is(p,span,b,small,legend,label){word-break:keep-all;overflow-wrap:break-word}
 .experiment-content :is(.btn,.choice){min-height:48px;font-size:var(--read);line-height:1.35;padding:8px 12px;white-space:normal;max-width:100%}
@@ -439,7 +441,21 @@ body:has(.single-screen) .admin-arrow{width:48px;min-height:48px;height:48px;fon
 .rubber-assembly>.vibration-detail{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--teal-47);stroke-width:10;stroke-linecap:round;opacity:0;pointer-events:none}
 .pulse .prop-assembly>.prop-img{animation:none}
 .pulse .vibration-detail{opacity:1}
-.experiment-audio-notice[hidden]{display:none}
+.experiment-audio-notice[hidden],.experiment-audio-notice .btn[hidden]{display:none}
+/* 2026-12-22: which side of the vibration an experiment changes, as a small picture and a word (sound off or on). In a
+   scope the chip sits beside the wave, so no layout gains a row. */
+.vibe-chip,.experiment-content .experiment-label .vibe-key{display:inline-flex;align-items:center;gap:6px;flex:none;padding:1px 10px 1px 6px;border:1px solid var(--green-81);border-radius:999px;background:var(--paper);color:var(--ink);font-size:var(--read-small);font-weight:500;line-height:1.3;white-space:nowrap}
+.experiment-content .experiment-label .vibe-key{vertical-align:middle}
+.vibe-chip.vibe-chip>svg,.vibe-key.vibe-key>svg{width:37px;height:22px;flex:none;fill:none;stroke:var(--teal-47b);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.vibe-chip>svg>path,.vibe-key>svg>path{stroke:var(--orange-52);stroke-width:1.8}
+.vibe-chip>b{color:var(--teal-39c)}
+.live-scope:has(>.vibe-chip){display:flex;align-items:center;gap:8px}
+.live-scope:has(>.vibe-chip)>svg{flex:1 1 0;width:auto;min-width:0}
+.mixer-channel>.vibe-chip{align-self:flex-start}
+.challenge-shell .mix-compare figcaption>b{display:block;color:var(--teal-39c)}
+dialog.volume-notice{width:min(560px,calc(100vw - 40px))}
+dialog.volume-notice .modal-heading h2{display:flex;align-items:center;gap:10px}
+dialog.volume-notice .modal-body p{margin:0;font-size:var(--read,20px);line-height:1.5}
 .activity-footer:has(.experiment-audio-notice:not([hidden])){flex-wrap:wrap}
 .experiment-audio-notice{flex:1 0 100%;grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--amber-32b);background:var(--yellow-95);border:1px solid var(--amber-61);border-radius:12px;padding:8px}
 .experiment-audio-notice p{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.35}

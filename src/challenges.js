@@ -2,11 +2,11 @@ import { missionScene } from './action-missions.js';
 import { art, conceptArtwork } from './illustrations.js';
 import { transferSound } from './samples.js';
 import { lengths, media, mediumMiss } from './data.js';
-import { liveWave, rulerKey } from './manipulations.js';
+import { liveWave, rulerKey, vibeChip, vibeWord } from './manipulations.js';
 
 import {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,cheerSteps,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
-import {alignProof} from './challenge-rules.js';
+import {alignProof,mixStart,mixCompareCue} from './challenge-rules.js';
 
 // 2026-12-11: while it rings, only the part that was plucked or struck trembles over the art (720x480 user units),
 // narrow and fast like the tuning fork, and settles within the ring (app.js playVisualFor(1100), the sound's length). Moving layers are
@@ -47,7 +47,9 @@ const pitchName = n => lengths.find(x=>x.value===n)?.pitch || '낮음';
 const strength = ['','약하게','보통','세게'];
 const ripples = length => length===6?9:length===12?6:3;
 // The same ruler heard twice with one thing changed: 'pitch' keeps the force and swaps the length, 'force' keeps the length.
-const comparePair = (kind,c) => kind==='pitch'?[[18,c.force||1],[6,c.force||1]]:kind==='force'?[[c.length||18,1],[c.length||18,3]]:null;
+/** The two mix sliders as they stand now: a slider not moved this round keeps the solved round's place. */
+export const mixNow = c => ({length:c?.length||mixStart(c).length,force:c?.force||mixStart(c).force});
+const comparePair = (kind,c) => kind==='pitch'?[[18,mixNow(c).force],[6,mixNow(c).force]]:kind==='force'?[[mixNow(c).length,1],[mixNow(c).length,3]]:null;
 // Round feedback that is never saved (2026-12-01): misses, options already tried, the friend's reaction, the round
 // just solved. It lives beside the saved object, so the stored fields stay exactly as before.
 const transient=new WeakMap();
@@ -153,7 +155,7 @@ export function challengeView(id,w,h) {
      </figure>
      <button class="challenge-object strike-pad swipe-pad ${live?'pulse':''}" data-force="${force}" data-action="challenge-strike" data-drag-kind="strike" data-strike-action="challenge-strike" aria-label="북을 아래로 쓸어 치기. 길게 쓸수록 세게 쳐져.">${object('drum')}<span class="swipe-hint" aria-hidden="true"><i></i>아래로 쓸어 치기</span></button>
      <div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}" ${out(n)}`,`swipe-step ${c.force===n?'selected':''} ${dim(n)}`)).join('')}</div>
-     <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}</div></div>`;
+     <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}${vibeChip('size',live?force:c.force||1)}</div></div>`;
   }else if(id==='sort'){
     // Cheer-drum timing game (2026-12-15). The marker sweeps the gauge by the clock (--phase), so a re-render never
     // restarts it; after a hit it rests where it was stopped for as long as the drum sounds.
@@ -172,7 +174,7 @@ export function challengeView(id,w,h) {
      <div class="cheer-side">
       <ol class="cheer-relay" aria-label="응원 차례">${r.order.map((n,j)=>`<li class="${j<seq.length?'done':j===seq.length?'now':''}">${['','가까이','가운데','멀리'][n]}</li>`).join('')}</ol>
       <div class="cheer-drum ${live?'pulse':''}" data-force="${force}">${object('drum')}</div>
-      <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,700):liveWave((c.force||1)/3,5)}</div>
+      <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,700):liveWave((c.force||1)/3,5)}${vibeChip('size',live?force:c.force||1)}</div>
       ${(x.combo||0)>=2?`<b class="cheer-combo" role="status">${x.combo}번 연속 성공!</b>`:''}
      </div>
      <div class="cheer-gauge" aria-hidden="true">${[1,2,3].map(n=>`<span class="gauge-zone zone-${n} ${live&&c.force===n?'is-hit':''}">${strengthArt(n)}<b>${names[n]}</b></span>`).join('')}<i class="gauge-dot ${live?'is-stopped':''}" ${live?`style="left:${((x.stop??.5)*100).toFixed(1)}%"`:''}></i></div>
@@ -200,10 +202,10 @@ export function challengeView(id,w,h) {
         `data-value="${length.value}" data-drag-kind="note" aria-label="${length.value} 센티미터 자" ${c.heard?'':'disabled'}`,'length-card key')).join('')}
     </div>`;
   }else if(id==='mix'){
-    const t=mixes[k],pair=comparePair(c.compare,c);body=`<div class="request-card sound-order"><h2><span>높낮이 <b>${pitchName(t.length)}</b></span> <span>크기 <b>${forceName(t.force)}</b></span></h2></div><div class="mix-preview"><div class="mix-device">${rulerKey(c.length||18)}</div>${pair
+    const t=mixes[k],now=mixNow(c),pair=comparePair(c.compare,c);body=`<div class="request-card sound-order"><h2><span>높낮이 <b>${pitchName(t.length)}</b></span> <span>크기 <b>${forceName(t.force)}</b></span></h2></div><div class="mix-preview"><div class="mix-device">${rulerKey(now.length)}</div>${pair
       // A still picture of what was just heard, for a room where the sound cannot be heard. It never moves or blinks.
-      ?`<div class="mix-compare" role="img" aria-label="${pair.map(([length,force])=>`${length} 센티미터를 ${strength[force]}`).join(', 그다음 ')} 튕긴 떨림 그림">${pair.map(([length,force])=>`<figure>${wave(force/3,ripples(length))}<figcaption>${length} cm · ${strength[force]}</figcaption></figure>`).join('')}</div>`
-      :`<div class="live-scope challenge-live-wave">${liveWave((c.force||1)/3,ripples(c.length))}</div>`}</div><div class="mixer-controls slider-mixer"><section class="mixer-channel pitch-channel" role="group" aria-label="높낮이 조절"><h3 class="mixer-title">길이 <output data-param-output="length">${c.length||18} cm</output></h3><input id="mix-length" type="range" min="6" max="18" step="6" value="${c.length||18}" data-challenge-param="length" aria-label="떨리는 길이"><div class="range-ticks"><span>짧게</span><span>길게</span></div></section><section class="mixer-channel volume-channel" role="group" aria-label="소리 크기 조절"><h3 class="mixer-title">세기 <output data-param-output="force">${['','약하게','보통','세게'][c.force||1]}</output></h3><input id="mix-force" type="range" min="1" max="3" value="${c.force||1}" data-challenge-param="force" aria-label="튕기는 세기"><div class="range-ticks"><span>약하게</span><span>세게</span></div></section></div><div class="mix-compare-actions" role="group" aria-label="같은 자로 한 가지만 바꿔 다시 듣기">${control(`${icon('play')} 길이만 바꿔 듣기`,'compare',`data-value="pitch" aria-pressed="${c.compare==='pitch'}" aria-label="세기는 그대로, 길이만 바꿔 듣기"`,'btn quiet')}${control(`${icon('play')} 세기만 바꿔 듣기`,'compare',`data-value="force" aria-pressed="${c.compare==='force'}" aria-label="길이는 그대로, 세기만 바꿔 듣기"`,'btn quiet')}</div>${control(`${icon('play')} 연주하기`,'check','','btn primary')}`;
+      ?`<div class="mix-compare" role="img" aria-label="${pair.map(([length,force])=>`${length} 센티미터를 ${strength[force]}`).join(', 그다음 ')} 튕긴 떨림 그림">${pair.map(([length,force])=>`<figure>${wave(force/3,ripples(length))}<figcaption>${length} cm · ${strength[force]}<b>${c.compare==='pitch'?vibeWord('speed',(24-length)/6):vibeWord('size',force)}</b></figcaption></figure>`).join('')}</div>`
+      :`<div class="live-scope challenge-live-wave">${liveWave(now.force/3,ripples(now.length))}</div>`}</div><div class="mixer-controls slider-mixer"><section class="mixer-channel pitch-channel" role="group" aria-label="높낮이 조절"><h3 class="mixer-title">길이 <output data-param-output="length">${now.length} cm</output></h3><input id="mix-length" type="range" min="6" max="18" step="6" value="${now.length}" data-challenge-param="length" aria-label="떨리는 길이"><div class="range-ticks"><span>짧게</span><span>길게</span></div>${vibeChip('speed',(24-now.length)/6)}</section><section class="mixer-channel volume-channel" role="group" aria-label="소리 크기 조절"><h3 class="mixer-title">세기 <output data-param-output="force">${['','약하게','보통','세게'][now.force]}</output></h3><input id="mix-force" type="range" min="1" max="3" value="${now.force}" data-challenge-param="force" aria-label="튕기는 세기"><div class="range-ticks"><span>약하게</span><span>세게</span></div>${vibeChip('size',now.force)}</section></div><div class="mix-compare-actions" role="group" aria-label="같은 자로 한 가지만 바꿔 다시 듣기">${control(`${icon('play')} 길이만 바꿔 듣기`,'compare',`data-value="pitch" aria-pressed="${c.compare==='pitch'}" aria-label="세기는 그대로, 길이만 바꿔 듣기"`,'btn quiet')}${control(`${icon('play')} 세기만 바꿔 듣기`,'compare',`data-value="force" aria-pressed="${c.compare==='force'}" aria-label="길이는 그대로, 세기만 바꿔 듣기"`,'btn quiet')}</div>${control(`${icon('play')} 연주하기`,'check','','btn primary')}`;
   }else if(id==='sensor'){
     const m=sensorScenes[k];body=`<div class="scene-question"><figure class="scene-figure">${art(m.art,m.text,'scene-art')}</figure><div class="scene-copy"><h2>${m.title}</h2><p>${m.text}</p><button class="sensor-grip" data-drag-kind="sensor" aria-label="감지기 잡아 옮기기">${prop('receiver','옮길 감지기')}</button></div></div><div class="sensor-zones medium-drop">${media.map(x=>control(`${icon(x.id)}<b>${x.label}</b><span class="sensor-indicator">${c.zone===x.id?prop('receiver','놓은 감지기'):'<span class="sr-only">놓을 곳</span>'}</span>`,'zone',`data-value="${x.id}" data-drop-kind="sensor" aria-pressed="${c.zone===x.id}" ${out(x.id)}`,`sensor-zone ${x.id} ${c.zone===x.id?'selected':''} ${dim(x.id)}`)).join('')}</div>`;
   }else if(id==='classify'){
@@ -345,13 +347,13 @@ export function runChallenge(id,w,action,data={},sound) {
     }
     delete c.compare;
     // 2026-12-11: a slider move is heard at once, so the two sliders can be told apart by ear before the judged play.
-    if(action==='length'){if([6,12,18].includes(n)){c.length=n;tone(n,c.force||1);}return;}
-    if(action==='force'){if([1,2,3].includes(n)){c.force=n;tone(c.length||18,n);}return;}
+    if(action==='length'){if([6,12,18].includes(n)){c.length=n;tone(n,mixNow(c).force);}return;}
+    if(action==='force'){if([1,2,3].includes(n)){c.force=n;tone(mixNow(c).length,n);}return;}
     if(action!=='check')return;
-    tone(c.length||18,c.force||1);
-    const pitchOff=(c.length||18)!==mixes[k].length,forceOff=(c.force||1)!==mixes[k].force;
+    const now=mixNow(c);tone(now.length,now.force);
+    const pitchOff=now.length!==mixes[k].length,forceOff=now.force!==mixes[k].force;
     if(!pitchOff&&!forceOff)return finish(`주문대로 났어! ${mixes[k].length} cm는 ${pitchName(mixes[k].length)==='높음'?'높은':pitchName(mixes[k].length)==='낮음'?'낮은':'중간'} 소리, ${strength[mixes[k].force]} 튕기면 ${['','작은','중간','큰'][mixes[k].force]} 소리.`);
-    return wrong('주문 카드와 방금 낸 소리를 비교해 봐. 높낮이와 크기 가운데 무엇이 달랐어?',
+    return wrong(mixCompareCue,
      '‘길이만 바꿔 듣기’와 ‘세기만 바꿔 듣기’를 눌러 봐. 어느 쪽이 높낮이를 바꾸는지 들어 봐.',
      `${pitchOff&&forceOff?'높낮이와 크기가 모두 주문과 달라.':pitchOff?'크기는 맞았어. 높낮이가 주문과 달라.':'높낮이는 맞았어. 크기가 주문과 달라.'} 그 소리를 바꾸는 손잡이를 찾아 움직여 봐.`);
   }

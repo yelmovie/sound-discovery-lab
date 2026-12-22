@@ -23,7 +23,13 @@ const cheerStands = ['','가까운 응원석','가운데 응원석','먼 응원�
 // The gauge's three strengths by the marker's place on it (0 left … 1 right): 살살 | 보통 | 세게.
 export const gaugeForce = pos => pos < .38 ? 1 : pos < .7 ? 2 : 3;
 const melodies = [[6,12,18],[12,6,18,12]];
-const mixes = [{length:6,force:1},{length:18,force:3},{length:6,force:3}];
+// 2026-12-22: one thing changes per request: the length (pitch), then the strength (loudness), then the length again.
+// The sliders start a round where the solved one left them, so no round asks for a new pitch and a new loudness at once.
+// The older order (6·약하게 → 18·세게 → 6·세게) changed both in its second request.
+const mixes = [{length:6,force:1},{length:6,force:3},{length:18,force:3}];
+/** Where the two mix sliders stand when a round opens: the sound just solved (18 cm · 약하게 before the first). */
+export const mixStart = c => mixes[Math.min(c?.proof?.length||0,mixes.length)-1] || {length:18,force:1};
+export const mixCompareCue = '주문 카드와 방금 낸 소리를 비교해 봐. 높낮이와 크기 가운데 무엇이 달랐어?';
 // `sound` is the recording of what the picture shows (samples.js); scenes without one keep the drum, fork or wood.
 // 2026-12-01: `no` says why a tool does not fit that scene. A wrong tool is never played as a fake 'after' sound.
 // Sensor scenes are new places, not a replay of the observation activity's three set-ups.
@@ -76,8 +82,8 @@ export function alignProof(id,c){
   if(n!==c.proof.length)c.proof=c.proof.slice(0,n);
   return c;
 }
-// Round lists that were shortened (2026-12-22). A save that solved every round of the old list stays solved.
-const legacyProof = {classify:['air','water','solid','solid']};
+// Round lists that were shortened or reordered (2026-12-22). A save that solved every round of the old list stays solved.
+const legacyProof = {classify:['air','water','solid','solid'],mix:['6,1','18,3','6,3']};
 export function checkChallenge(id,c={}) {
   const solved=proof=>Boolean(proof && proof.every((value,i)=>c.proof?.[i]===value));
   return solved(expectedProof[id])||solved(legacyProof[id]);
@@ -92,6 +98,11 @@ export function adjustmentCue(id, c = {}) {
     return { text: '요청에 맞는 크기로 북을 쓸어 쳐 봐.', target: '.swipe-pad' };
   }
   if (id === 'mix') {
+    // From the second request on one thing differs from the sound just made: both sliders glow until one is moved.
+    if (c.proof?.length && c.proof.length < mixes.length) {
+      return c.length === undefined && c.force === undefined ? { text: mixCompareCue, target: '#mix-length, #mix-force' }
+        : { text: '연주하기를 눌러 주문한 소리와 비교해 봐.', target: '[data-action="challenge-check"]' };
+    }
     if (c.length === undefined) {
       return { text: '길이 손잡이를 움직여 높낮이를 비교해 봐.', target: '#mix-length' };
     }
