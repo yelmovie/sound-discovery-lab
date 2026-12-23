@@ -61,7 +61,7 @@ function paintDrumMark(g, { signal, move, played, current }) {
   if (signal) {
     const line = () => {
       g.beginPath(); g.moveTo(80, 62);
-      if (signal === '울림') [[104, 62], [124, 40], [148, 84], [172, 40], [196, 84], [220, 40], [240, 62], [262, 62]].forEach(([x, y]) => g.lineTo(x, y));
+      if (signal === '울림') for (let x = 80; x <= 262; x += 4) g.lineTo(x, 62 - 22 * Math.sin((x - 80) / 182 * Math.PI * 6));
       else g.lineTo(262, 62);
     };
     g.globalAlpha = played ? .6 : 1; outline(line, 14); word(signal, 352, 64, 58); g.globalAlpha = 1;

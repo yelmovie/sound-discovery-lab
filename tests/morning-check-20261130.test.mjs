@@ -116,6 +116,13 @@ test('wrong answers left in place never pass on one press of the final button',(
   s.finalAnswers[4]=finalTasks[4].answer;assert.equal(checkFinal(s).ok,true);
 });
 
+test('a core question never gives its answer away in the hint, and explains it only after a right pick',()=>{
+  for(const t of finalTasks){
+    assert.equal(t.options.length,3);assert.ok(t.hint&&t.why&&t.alt);assert.notEqual(t.hint,t.why);
+    assert.ok(!t.hint.includes(t.options[t.answer].replace(/\.$/,'')),t.q);
+  }
+});
+
 test('a wrong lesson answer keeps the next place closed, and a later wrong change removes the continue state',()=>{
   const s=freshState();s.work[0]={predict:0,seen:['rubber','fork'],choice:1};
   for(let press=0;press<3;press++)assert.equal(recordEvidence(s,0).ok,false);

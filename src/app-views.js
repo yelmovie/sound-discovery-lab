@@ -2,7 +2,7 @@
 import { certificateResult } from './certificate.js';
 import { art, badgeArt, rulerIllustration } from './illustrations.js';
 import { stages, achievements, titleLogo, LESSON_COUNT, lessons, stageLessons, props, media, backgrounds, finalTasks } from './data.js';
-import { stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson, predictionEcho } from './model.js';
+import { stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson, checkFinal, predictionEcho } from './model.js';
 import { rewardSlotsHtml } from './map-reward-cards.js';
 import { settingsContent as copy } from './settings-content.js';
 import { concepts, emphasize, conceptTerms } from './concepts.js';
@@ -10,7 +10,7 @@ import { coachFor } from './companion.js';
 import { evidenceMatches } from './progress.js';
 import { lockRules, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
 import { recordChip } from './achievement-view.js';
-import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview } from './app.js';
+import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep } from './app.js';
 import { button, icon, esc, arr, voiceButton } from './app-markup.js';
 
 function portrait(who='bird'){return who==='bird'?'<img class="portrait pio" src="/image/generated/concepts/pio-fly.webp" alt="안경 쓴 파란 울림새 삐오" draggable="false">':`<div class="portrait ${who}" role="img" aria-label="${who==='girl'?'기록 파트너':'장비 파트너'}"></div>`;}
@@ -60,7 +60,7 @@ function wave(level=1,frequency=4,flat=false,duration=0){
  const end=live?240+Math.ceil(period/2)*2:240;
  const points=Array.from({length:end/2+1},(_,i)=>`${i*2},${40+(flat?0:Math.sin(i/120*Math.PI*2*frequency)*level*25)}`).join(' ');
  return `<svg viewBox="0 0 240 80" preserveAspectRatio="none" class="waveform${live?' waveform-live':''}" ${live?`style="--wave-travel:${-100/frequency}%;--wave-duration:${duration}ms"`:''} aria-hidden="true">
-  <path class="wave-reference" d="M0 20H240M0 40H240M0 60H240M60 0V80M120 0V80M180 0V80" fill="none"/>
+  <path class="wave-reference" d="M0 40H240" fill="none"/>
   <g class="wave-envelope"><g class="wave-scroll"><polygon class="wave-area" points="0,40 ${points} ${end},40"/><polyline class="wave-trace" points="${points}"/></g></g>
  </svg>`;
 }
@@ -101,7 +101,7 @@ function toolGraphic(id,beans=false){
 function stagePicture(stage){return art(badgeArt[stage],`${achievements[stage].name} 배지`,'concept-thumb badge-thumb');}
 function lessonCue(i,w,saved){
  const coach=coachFor(state,i,hintLevels[i]||0,saved),l=lessons[i];
- if(saved)return {text:i%4===3?'네 활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
+ if(saved)return {text:i%4===3?'활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
  // Locked after a wrong pick: the glow moves to the observation, the options wait (A8).
  // 2026-12-11 (Q4 ㉡): the glow stays on the observations still to redo, and the line counts them (1/2).
  if(choiceLocks.has(i)){const total=lockRedo[i]?.all?.length||lockRedo[i]?.distinct||1,left=lockLeft(i,lockSeen[i]);
@@ -124,7 +124,7 @@ function lessonCue(i,w,saved){
  if(hintLevels[i])return coach;
  if(l.base===0)return coach.target.includes('predict')?coach:{text:arr(w.seen).length<2?'악기 버튼을 눌러 떨림을 관찰해 봐.':'떨림 그림을 떠올리며 골라 봐.',target:coach.target};
  if(l.base===2)return coach;
- if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'두 북을 번갈아 들어 봐.':'두 북을 들은 그대로 골라 봐.',target:coach.target};
+ if(l.base===3&&!coach.target.includes('data-route'))return {text:!w.heardA||!w.heardB?'유리방이라 소리는 안 들려. 북이 떨리는 모습을 하나씩 봐.':'떨림만 보고, 소리가 더 클 북을 골라 봐.',target:coach.target};
  if(l.base===4)return {text:arr(w.lengths).length<2?'길이 손잡이를 움직여 두 소리를 비교해 봐.':'들은 소리를 떠올리며 골라 봐.',target:coach.target};
  if(l.base===6&&media.every(m=>arr(w.media).includes(m.id)))return {text:'세 실험에서 알게 된 것을 아래에서 골라 봐.',target:coach.target};
  return coach;
@@ -177,32 +177,35 @@ function lessonPage(i){
  </main>`;
 }
 function finalPage(){
- const i=finalStep,t=finalTasks[i],answered=Object.keys(state.finalAnswers).length,review=finalReview;
- const needsReview=review?.wrong.includes(i);
+ const i=finalStep,t=finalTasks[i],chosen=state.finalAnswers[i],wrong=checkFinal(state).wrong,right=chosen===t.answer,missed=chosen!==undefined&&!right;
+ const next=wrong.find(n=>n>i)??wrong[0],lit=stages.length-wrong.length;
  const steps=stages.map((s,n)=>{
-  const wrong=review?.wrong.includes(n),chosen=state.finalAnswers[n]!==undefined;
-  const status=wrong?', 직전 확인에서 다시 볼 원리':chosen?', 선택 완료':'';
-  return button(`${s.short}${wrong?'<span class="final-step-flag" aria-hidden="true"></span>':chosen?icon('check'):''}`,'final-step',
-   `data-step="${n}" aria-label="${s.short}${status}" ${n===i?'aria-current="step"':''}`,`chapter ${n===i?'current':''} ${wrong?'needs-review':''}`);
+  const done=!wrong.includes(n),again=!done&&state.finalAnswers[n]!==undefined;
+  return button(`${icon(done?'check':s.icon)}<span>${s.short}</span>`,'final-step',
+   `data-step="${n}" aria-label="${s.short}${done?', 맞음':again?', 다시 생각할 문제':''}" ${n===i?'aria-current="step"':''}`,`chapter ${n===i?'current':''} ${done?'is-lit':''} ${again?'needs-review':''}`);
  }).join('');
-const choices=(t.order||t.options.map((_,k)=>k)).map(k=>[t.options[k],k]).map(([option,k])=>button(`<span class="final-choice-mark" aria-hidden="true"></span><span>${esc(option)}</span>`,'final-choice',
-  `data-question="${i}" data-choice="${k}" aria-pressed="${state.finalAnswers[i]===k}"`,'choice')).join('');
+ const choices=(t.order||t.options.map((_,k)=>k)).map((k,n)=>button(`<span class="final-choice-mark" aria-hidden="true">${chosen!==k?n+1:right?icon('check'):'?'}</span><span>${esc(t.options[k])}</span>`,'final-choice',
+  `data-question="${i}" data-choice="${k}" aria-pressed="${chosen===k}" ${chosen===undefined?'':'disabled'}`,`choice ${chosen!==k?'':right?'is-right':'is-missed'}`)).join('');
  return `<main class="final-page final-focus">
   <header class="page-title"><h1>소리 코어 복구</h1>${voiceButton('final')}</header>
   <section class="final-task" aria-labelledby="final-question">
    <nav class="final-steps" aria-label="다섯 가지 소리 원리">${steps}</nav>
    ${evidenceCount(state)<LESSON_COUNT?'<p class="preview-notice">교사용 미리보기</p>':''}
-   <h2 id="final-question">${esc(t.q)}</h2>
+   <h2 id="final-question" tabindex="-1">${esc(t.q)}</h2>
    <div class="final-options" role="group" aria-labelledby="final-question">${choices}</div>
-   ${needsReview?`<p class="final-evidence-hint"><b>근거 힌트</b> ${esc(t.hint)}</p>`:''}
+   ${missed?`<div class="final-evidence-hint" role="status"><p><b>다시 생각해 보자</b> ${esc(t.hint)}</p>${button('다시 고르기','final-retry','','btn primary')}</div>`:''}
+   ${right?`<p class="final-right" role="status"><b>맞았어!</b> ${esc(t.why)}</p>`:''}
    ${feedback?.text?`<p class="final-feedback" role="status">${esc(feedback.text)}</p>`:''}
    <footer class="final-navigation">
     ${button(`${icon('book')} 증거 노트`,'notebook',`data-stage="${i}"`,'btn quiet final-notebook')}
-    <p class="final-progress" aria-live="polite"><span${review?' class="sr-only"':''}>선택 ${answered} / 5</span>${review?`<span>맞음 ${5-review.wrong.length} / 5</span>`:''}</p>
-    ${button(review?'다시 확인하기':'소리 코어 복구하기','restore',answered<5?'disabled hidden':'','btn primary')}
+    ${!wrong.length?button('소리 코어 복구하기','restore','','btn primary'):right?button(`다음 문제 ${icon('arrow')}`,'final-step',`data-step="${next}" data-next`,'btn primary'):''}
     ${state.settings.admin?button('결과 미리보기','goto','data-route="result"','btn quiet final-preview'):''}
    </footer>
   </section>
+  <figure class="final-scene ${right?'is-lit':''}">
+   <img src="/image/generated/activity/core-${i+1}.webp" alt="${t.alt}" width="960" height="720">
+   <figcaption class="final-core"><b>소리 코어 <span class="final-progress">${lit} / 5</span></b><span class="core-cells" aria-hidden="true">${stages.map((s,n)=>`<i class="${wrong.includes(n)?'':'is-lit'} ${n===i?'current':''}" style="--cell:${s.color}">${icon(s.icon)}</i>`).join('')}</span></figcaption>
+  </figure>
  </main>`;
 }
 function resultPage(){

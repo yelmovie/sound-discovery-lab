@@ -113,3 +113,17 @@
 - 그림(2026-12-01 밤, 120점 고도화): 성취 메달 3장 `image/generated/record/level-solo·level-helped·level-trying.webp`. GPT 이미지(Codex 내장 이미지 도구, `gpt-imagegen` 스킬), 참고 그림은 이 앱의 `map-nodes/medal-treasure.webp`·`activity/react-ok.webp`, 프롬프트는 `.work/score-120-20261201/gen.sh`. 한 장으로 받아 세 개로 잘라 webp로 넣었다. 글자 없음.
 - 픽사베이 라이선스 재확인(2026-12-01 밤): https://pixabay.com/service/license-summary/ 를 직접 읽음. 무료 사용·출처 표시 불필요·수정 허용, 금지는 「손대지 않은 단독 배포·판매」 등. 소리를 앱 안에 넣어 쓰는 것은 금지 항목이 아니다.
 - 픽사베이 원본 페이지 확인(2026-12-02): 쓰는 소리 8개 페이지(`phone`은 `hey`와 같은 원본)를 어사이드로 사용자 브라우저에서 열어 읽음. 8개 모두 열렸고 제목·업로더가 `sources.json`과 같으며 라이선스 줄은 모두 「Free for use under the Pixabay Content License」. 망치 페이지는 크롬에서도 직접 열어 제목과 「Content License」 링크를 봤다(나머지 7개는 크롬 확장 탭 오류로 직접 대조하지 못함). 결과 원문 `.tmp/activity-finish-20261202/aside-license.json`. 앱 안에 넣어 쓰는 것은 요약 페이지의 금지 항목(손대지 않은 단독 배포·판매)에 해당하지 않아 교체하지 않았다.
+
+## 활동 4·6·8과 소리 코어 그림 · 2026-12-24
+
+| 파일 (`image/generated/activity/`) | 내용 | 원본 PNG(`.tmp/rhythm-art-20261224/`, git 제외)·sha256 | 상태 |
+|---|---|---|---|
+| `signal-ring·signal-rest.webp` | 울리는 소리굽쇠(떨림)와 손으로 잡아 멈춘 소리굽쇠(쉼). 활동 4 | `ring-v1.png` 5667d7b3a5806a15…, `rest-v1.png` 5a452318044a08ad… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `sound-booth.webp` | 북을 넣어 두는 소리 없는 유리방 안쪽. 활동 6 | `booth-v1.png` 8d0d3c176a1b8160… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `puppet-stage.webp` | 막대 인형극 무대. 활동 8 | `stage-v1.png` a4f309f7c46fcc03… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `puppet-mouse·puppet-puppy·puppet-elephant.webp` | 펠트 막대 인형 생쥐·강아지·코끼리. 활동 8 | `mouse-v1.png` e58236ec4cd58ded…, `puppy-v1.png` 63b5f90726fe3f5e…, `elephant-v1.png` e78b8c5059909dea… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `core-1~5.webp (각 960×720)` | 소리 코어 복구 문제 다섯 개의 상황 그림. 참고 그림: 이 앱의 `reward-cards/card-1-0.webp`(주인공·삐오). 정답을 보여 주지 않는 장면만 | `core1-v1.png` 65316a299c40aa80…, `core2-v1.png` 88fd987d5c429d0d…, `core3-v1.png` 23fc47005f114fad…, `core4-v1.png` 94b231f7b5a48999…, `core5-v1.png` 17496300a18e5e3a… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+
+- 프롬프트는 같은 폴더의 `make.sh`·`make-final.sh`, 변환(배경 정리·자르기·webp)은 `clean.py`·`core.py`. 그림 속 글자 없음.
+- 지도 전선 위 신호 그림 `map-nodes/pulse.webp`는 지그재그 선이 꺾은선 그래프처럼 보여 지우고 코드로 그린 둥근 물결로 바꿨다(`src/map-nodes.js`).
+- 음성 23줄: ElevenLabs, 기록은 `docs/VOICE-FILL-20261224.json`.

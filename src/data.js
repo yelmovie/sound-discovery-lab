@@ -14,7 +14,7 @@ export const props = Object.fromEntries(['core','ring','tuning-fork','fork-stand
 export const mapReactionAssets={hero:'image/generated/map-hero-reaction.webp',ally:'image/generated/map-ally-reaction.webp'};
 // Map upgrade (2026-11-30): GPT-made sprites for nodes, stars, cables, gauge, base, timing ring and attack button
 // (docs/MAP-UPGRADE-20261130.md). Words on them are drawn by code.
-export const mapNodeAssets=['medal-0','medal-1','medal-2','medal-3','medal-4','medal-core','medal-villain','medal-treasure','medal-rest','badge-check','badge-lock','star','star-off','bubble-rest','attack-button','ring-target','ring-wave','burst','pulse','connector','sparkle','pip-on','pip-off','dust','gauge-plaque','bar-1','bar-2','bar-3','bar-4','bar-5','bar-x-1','bar-x-2','bar-x-3','bar-x-4','bar-x-5','base-ruins','dome','dome-cracked'].map(name=>`image/generated/map-nodes/${name}.webp`);
+export const mapNodeAssets=['medal-0','medal-1','medal-2','medal-3','medal-4','medal-core','medal-villain','medal-treasure','medal-rest','badge-check','badge-lock','star','star-off','bubble-rest','attack-button','ring-target','ring-wave','burst','connector','sparkle','pip-on','pip-off','dust','gauge-plaque','bar-1','bar-2','bar-3','bar-4','bar-5','bar-x-1','bar-x-2','bar-x-3','bar-x-4','bar-x-5','base-ruins','dome','dome-cracked'].map(name=>`image/generated/map-nodes/${name}.webp`);
 export const villageAssets = ['image/generated/ullim-village.webp','image/generated/map-noise-base.webp',...mapNodeAssets,'image/generated/map-villain-poses-left.webp',...Object.values(mapReactionAssets),...['explorer-walk-lite','bird-walk-lite'].map(name => `image/generated/${name}.webp`)];
 import { conceptAssets } from './concepts.js';
 // 2026-11-17: round/evidence success, pin taps, drag pick-up and slot drops use CC0 Freesound clips (media/audio/sources-20261117.json).
@@ -54,7 +54,7 @@ export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
 // Activity polish (2026-12-01): GPT-made pictures for the activity screens (docs/ACTIVITY-POLISH-20261201.md).
-export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','bean-a','bean-b'].map(name=>`image/generated/activity/${name}.webp`);
+export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','bean-a','bean-b','signal-ring','signal-rest','sound-booth','puppet-stage','puppet-mouse','puppet-puppy','puppet-elephant','core-1','core-2','core-3','core-4','core-5'].map(name=>`image/generated/activity/${name}.webp`);
 // Achievement record (2026-12-01): one medal per level, GPT-made (docs/SCORE-120-20261201.md).
 export const recordAssets=['level-solo','level-helped','level-trying'].map(name=>`image/generated/record/${name}.webp`);
 export const rewardCardAssets=[0,1,2,3,4].flatMap(n=>['card','thumb'].map(kind=>`image/generated/reward-cards/${kind}-${n+1}-${n}.webp`));
@@ -84,7 +84,7 @@ export const legacyLessons = [
   {title:'콩알이 춤추는 북 실험',task:'북 위 콩알을 보면서 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳤더니 콩알이 튀는 높이가 달라졌어.',
    // 2026-12-01: every facility opens with a prediction, like the first one. No right answer, never graded.
    predict:{question:'북 위에 콩알을 올렸어. 북을 더 세게 치면 콩알은 어떻게 될까?',choices:['더 높이 튈 거야.','똑같이 튈 거야.','잘 모르겠어.'],fits:0}},
-  {title:'어느 북의 소리가 더 클까?',task:'삐오가 네 실험 A와 B를 섞어 놓았어. 두 북을 듣고 콩알을 비교해 봐.',goal:'섞어 놓은 두 북을 모두 듣고 비교하기',question:'더 큰 소리가 난 북은?',choices:['실험 A','실험 B'],summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
+  {title:'어느 북의 소리가 더 클까?',task:'소리가 안 들리는 유리방이야. 북이 떨리는 모습만 보고 소리가 더 클 북을 찾아봐.',goal:'두 북의 떨림만 보고 더 큰 소리 맞히기',question:'소리가 더 클 북은?',choices:['실험 A','실험 B'],summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
   {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
    predict:{question:'튕겨 보기 전에 예측해 봐. 자의 떨리는 부분을 짧게 하면 소리는 어떻게 될까?',choices:['더 높아질 거야.','더 낮아질 거야.','잘 모르겠어.'],fits:0}},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
@@ -135,12 +135,13 @@ export const noiseReasons = [
 ];
 // 2026-12-22: a third, common wrong idea per question, shown in a fixed mixed order (`order`) so the right answer
 // is not always in the same place. Saved answers stay option indexes, so earlier saves read the same.
+// 2026-12-24: each answer is checked as it is chosen. `hint` shows after a wrong pick (it never names the answer), `why` after a right one.
 export const finalTasks = [
-  {q:'공연의 북에서 소리가 나려면?',options:['북의 막이 떨려야 해.','북이 크고 무거워야 해.','북 안에 소리가 들어 있어야 해.'],order:[2,0,1],answer:0,hint:'북을 친 뒤 관찰한 부분과, 손으로 잡아 멈췄을 때를 떠올려 봐.'},
-  {q:'같은 북으로 더 큰 시작 신호를 내려면?',options:['더 살살 두드려.','더 세게 두드려.','더 빨리 여러 번 두드려.'],order:[1,2,0],answer:1,hint:'같은 북으로 기록한 A와 B에서 치는 세기와 떨림의 폭을 비교해 봐.'},
-  {q:'같은 자로 더 높은 신호를 내려면?',options:['떨리는 부분을 짧게 해.','떨리는 부분을 길게 해.','자를 더 세게 튕겨.'],order:[2,1,0],answer:0,hint:'같은 힘으로 자를 튕겼을 때, 책상 밖 길이와 높낮이를 비교해 봐.'},
-  {q:'무대 바닥을 두드린 소리가 바닥에 댄 감지기에 도착해. 무엇을 통해 왔을까?',options:['고체인 무대 바닥','공기 (소리는 공기로만 전해져.)','아무것도 없어. 단단한 바닥은 소리를 막아.'],order:[1,0,2],answer:0,hint:'무대 바닥과 감지기가 직접 맞닿은 곳에서 주된 전달 경로를 찾아봐.'},
-  {q:'공연 연습이 옆 교실의 독서를 방해해. 어떻게 할까?',options:['친구들이 참게 해.','세기를 줄이고 연습 시간을 조정해.','소리를 더 크게 해서 책 읽는 소리를 덮어.'],order:[0,2,1],answer:1,hint:'누가, 언제, 어디에서 불편한지와 연습도 함께 할 수 있는 방법을 살펴봐.'}
+  {q:'공연의 북에서 소리가 나려면?',options:['북의 막이 떨려야 해.','북이 크고 무거워야 해.','북 안에 소리가 들어 있어야 해.'],order:[2,0,1],answer:0,why:'북의 막이 떨리면 소리가 나.',alt:'무대 위 큰북 앞에서 북채를 든 아이',hint:'북을 친 뒤 관찰한 부분과, 손으로 잡아 멈췄을 때를 떠올려 봐.'},
+  {q:'같은 북으로 더 큰 시작 신호를 내려면?',options:['더 살살 두드려.','더 세게 두드려.','더 빨리 여러 번 두드려.'],order:[1,2,0],answer:1,why:'세게 치면 북이 더 크게 떨려서 소리도 커져.',alt:'운동장 출발선에서 북 하나를 앞에 두고 생각하는 아이',hint:'같은 북으로 기록한 A와 B에서 치는 세기와 떨림의 폭을 비교해 봐.'},
+  {q:'같은 자로 더 높은 신호를 내려면?',options:['떨리는 부분을 짧게 해.','떨리는 부분을 길게 해.','자를 더 세게 튕겨.'],order:[2,1,0],answer:0,why:'떨리는 부분이 짧으면 더 빨리 떨려서 높은 소리가 나.',alt:'책상 끝에 자를 대고 튕기려는 아이',hint:'같은 힘으로 자를 튕겼을 때, 책상 밖 길이와 높낮이를 비교해 봐.'},
+  {q:'무대 바닥을 두드린 소리가 바닥에 댄 감지기에 도착해. 무엇을 통해 왔을까?',options:['고체인 무대 바닥','공기 (소리는 공기로만 전해져.)','아무것도 없어. 단단한 바닥은 소리를 막아.'],order:[1,0,2],answer:0,why:'소리는 고체를 통해서도 전해져.',alt:'무대 바닥을 두드리는 아이와 멀리 바닥에 놓인 감지기',hint:'무대 바닥과 감지기가 직접 맞닿은 곳에서 주된 전달 경로를 찾아봐.'},
+  {q:'공연 연습이 옆 교실의 독서를 방해해. 어떻게 할까?',options:['친구들이 참게 해.','세기를 줄이고 연습 시간을 조정해.','소리를 더 크게 해서 책 읽는 소리를 덮어.'],order:[0,2,1],answer:1,why:'소리의 세기와 시간을 조정하면 모두가 편해.',alt:'북을 연습하는 교실과 책을 읽는 옆 교실',hint:'누가, 언제, 어디에서 불편한지와 연습도 함께 할 수 있는 방법을 살펴봐.'}
 ];
 
 // Stable source IDs keep the original ten observations readable after the upgrade.
@@ -149,7 +150,7 @@ const newLessons = [
   {challenge:'parts', title:'어디가 먼저 떨리기 시작할까?', task:'처음 보는 악기를 직접 튕기거나 두드려 보고, 먼저 떨리기 시작한 부분을 찾아 줘.', goal:'새 악기 세 개에서 먼저 떨리기 시작한 부분 찾기', summary:'우쿨렐레의 줄, 트라이앵글의 쇠막대, 실로폰의 음판처럼 직접 튕기거나 두드린 부분이 먼저 떨리기 시작해. 몸통은 그 떨림을 받아 함께 울려.'},
   {challenge:'rhythm', title:'울림새의 리듬 의뢰', task:'물체를 울리고 멈추며 울림새의 신호를 만들어 줘.', goal:'소리와 쉼을 섞은 신호 두 개 만들기', summary:'물체를 울리면 소리가 나고, 떨림을 멈추면 소리도 멈춰.'},
   {challenge:'signal', title:'딱 알맞은 신호를 보내 줘', task:'같은 북을 치는 세기를 바꿔 요청한 크기의 신호를 보내 줘.', goal:'다른 크기의 신호 세 개 만들기', summary:'같은 북의 소리 크기를 치는 세기로 조절했어.'},
-  {challenge:'sort', title:'응원 북으로 관중석을 깨워 줘', task:'움직이는 세기 표시를 딱 맞는 순간에 멈춰, 응원석마다 알맞은 크기로 북을 쳐 줘.', goal:'응원 릴레이 두 판 성공하기', summary:'같은 북을 살살 치면 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났어.'},
+  {challenge:'sort', title:'인형극 발소리를 북으로 내 줘', task:'움직이는 세기 표시를 딱 맞는 순간에 멈춰, 나온 동물에게 어울리는 발소리를 북으로 내 줘.', goal:'발소리 연주 두 판 성공하기', summary:'같은 북을 살살 치면 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났어.'},
   {challenge:'melody', title:'멜로디 편지를 배달해 줘', task:'목표를 듣고 길이가 다른 자로 같은 순서의 소리를 만들어 줘.', goal:'길이가 다른 자로 새 멜로디 두 개 연주하기', summary:'떨리는 길이를 바꾸어 낮고 높은 소리를 섞어 연주했어.'},
   {challenge:'mix', title:'크기와 높낮이를 따로 조절해', task:'자의 길이와 튕기는 세기를 각각 조절해 주문한 소리를 만들어 줘.', goal:'크기와 높낮이가 다른 소리 세 개 만들기', summary:'같은 자에서 길이로 높낮이를, 튕기는 세기로 크기를 조절했어.'},
   {challenge:'sensor', title:'소리 감지기를 옮겨 줘', task:'새로운 장소 그림을 보고, 소리가 지나온 물질에 감지기를 놓아 줘.', goal:'운동장·수족관·벽 너머에서 소리 길 찾기', summary:'운동장은 공기, 수족관은 물, 벽 너머는 고체를 통해 소리가 전해졌어.'},

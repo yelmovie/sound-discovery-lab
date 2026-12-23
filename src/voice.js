@@ -1,12 +1,14 @@
-// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json, VOICE-FILL-20261217.json, VOICE-FILL-20261222.json and NPC-DIALOGUE-20261112.json):
+// Character voice lines. Every line is ElevenLabs eleven_v4 (see docs/VOICE-FILL-20261118.json, VOICE-FILL-20261217.json, VOICE-FILL-20261222.json, VOICE-FILL-20261224.json and NPC-DIALOGUE-20261112.json):
 // one voice per character — Pio = Aria, reader = sena, villain speaker = Harry.
 // One line chain plays at a time; a new chain, a screen change, a closed popup or a hidden tab stops it.
 // Text stays on screen, so a blocked or failed play never stops the activity.
 const dir='/media/audio/voices/';
 // Pio's 13 older lines were recorded about 3 LU quieter than the rest, so they play from level-matched copies
 // (el-<id>-20261205.mp3, −16.8 LUFS like the others; earshot 2026-12-05). The original files stay as they are.
+// Lines whose words changed on 2026-12-24 (docs/VOICE-FILL-20261224.json) play from new files too, so no cached recording says the old words.
 // Line volume stays 1: the voice-to-music balance is the shared value of the 16 projects (decided 2026-12-05).
 const matched=new Set(['guide-1','guide-2','guide-3','guide-4','story-1','story-2','story-3','welcome','restored-1','restored-2','restored-3','restored-4','restored-5']);
+const redone=new Set(['stage-done','villain-1-1','villain-1-3','villain-1-5','melody-miss-2','two-drums-1','two-drums-2','two-drums-hint-2','two-drums-hint-3','two-drums-miss-1','two-drums-again','cheer-cue-calm','cheer-hint-2','cheer-good-1','cheer-good-2','cheer-good-3','cheer-round','cheer-far-quiet','cheer-mid-quiet','cheer-near-loud','cheer-mid-loud','cheer-try-3','cheer-try-3-calm']);
 export const voiceLines=Object.fromEntries([
  ['title-bubble','같이 도시를 깨우자!'],
  ['welcome','소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.'],
@@ -30,7 +32,7 @@ export const voiceLines=Object.fromEntries([
  ['restored-5','책 읽는 친구들이 편안해졌어!'],
  ['reader-complaint','“같은 줄을 자꾸 다시 읽게 돼.”'],
  ['lesson-done','활동을 마쳤어! 다음 활동으로 가자.'],
- ['stage-done','네 활동을 모두 마쳤어! 시설 복구를 눌러 봐.'],
+ ['stage-done','활동을 모두 마쳤어! 시설 복구를 눌러 봐.'],
  ['quest-done','주민의 의뢰를 모두 해결했어!'],
  ['retry','관찰한 떨림과 소리를 다시 떠올려 봐. 선택을 바꾸고 다시 확인할 수 있어.'],
  ['final-title','우리의 증거로 축제를 열자!'],
@@ -122,11 +124,11 @@ export const voiceLines=Object.fromEntries([
  ["hint-20-1","주민 요청을 읽고 전체 듣기를 눌러 봐."],
  ["hint-20-2","두 손잡이와 의자 도구를 한 번에 하나씩 바꿔 봐."],
  ["hint-20-3","전체 듣기를 다시 눌러 봐. 소리마다 주민 요청과 맞는지 비교하고, 어긋난 곳을 다시 조절해."],
- ["villain-1-1","떨림을 멈추면 소리도 멈추는 걸 알아냈어? 내 우퍼가 조용해지잖아!"],
+ ["villain-1-1","떨림을 멈추면 소리도 멈추는 걸 알아냈어? 내 스피커가 조용해지잖아!"],
  ["villain-1-2","둥둥! 그래도 내 배는 아직 떨린다!"],
- ["villain-1-3","둥! 우퍼 막이 떨려!"],
+ ["villain-1-3","둥! 스피커 막이 떨려!"],
  ["villain-1-4","쉿! 떨림을 잡으니 조용해지잖아!"],
- ["villain-1-5","쳇, 우퍼 전원은 꺼 줄게!"],
+ ["villain-1-5","쳇, 스피커 전원은 꺼 줄게!"],
  ["villain-2-1","같은 북으로 큰 소리와 작은 소리를 만들었어? 내 볼륨 눈금은 숨겼는데!"],
  ["villain-2-2","쿵! 내 발소리는 무조건 최고 볼륨이다!"],
  ["villain-2-3","앗, 볼륨 손잡이가 돌아가!"],
@@ -160,14 +162,14 @@ export const voiceLines=Object.fromEntries([
  ["beans-same","A와 같은 세기야. 다른 세기로 쳐서 B와 비교해 봐."],
  ["beans-equal","A와 B가 같아졌어. 다른 세기로 다시 쳐 봐."],
  ["beans-b","B에 새 소리를 담았어! 콩알이 튄 높이를 비교해 봐."],
- ["two-drums-1","두 북을 번갈아 들어 봐."],
- ["two-drums-2","두 북을 들은 그대로 골라 봐."],
- ["two-drums-hint-2","두 북의 콩알 높이와 소리 그림도 나란히 봐."],
- ["two-drums-hint-3","북 1과 북 2를 번갈아 눌러 봐. 들은 차이를 아래 보기와 비교해."],
- ["two-drums-miss-1","두 북을 다시 들으며 크기를 비교해 봐."],
+ ["two-drums-1","유리방이라 소리는 안 들려. 북이 떨리는 모습을 하나씩 봐."],
+ ["two-drums-2","떨림만 보고, 소리가 더 클 북을 골라 봐."],
+ ["two-drums-hint-2","콩알이 얼마나 높이 튀는지, 북 가죽이 얼마나 크게 움직이는지 봐."],
+ ["two-drums-hint-3","북 1과 북 2를 번갈아 눌러 봐. 더 크게 떨리는 북은 어느 쪽이야?"],
+ ["two-drums-miss-1","두 북이 떨리는 모습을 다시 보고 비교해 봐."],
  ["two-drums-miss-2","콩알이 튄 높이를 비교해 봐. 더 높이 튄 북은 어느 쪽이야?"],
  ["two-drums-miss-3","지금 고른 북이 정말 더 컸다면 콩알도 더 높이 튀었어야 해. 두 높이 표시를 견주어 봐."],
- ["two-drums-again","두 북을 모두 다시 듣고 골라 봐."],
+ ["two-drums-again","두 북이 떨리는 모습을 모두 다시 보고 골라 봐."],
  ["signal-ask-1","바로 옆 친구가 놀라지 않게 보내 줘"],
  ["signal-ask-2","멀리 있는 친구도 듣게 보내 줘"],
  ["signal-ask-3","가운데 친구에게 딱 맞게 보내 줘"],
@@ -181,20 +183,20 @@ export const voiceLines=Object.fromEntries([
  ["signal-try-2","북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐."],
  ["signal-try-3","쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?"],
  ["cheer-cue","세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘."],
- ["cheer-cue-calm","빛나는 응원석에 알맞은 세기를 골라 북을 쳐 줘."],
- ["cheer-hint-2","빛나는 응원석이 가까운지 먼지 먼저 봐. 멀수록 큰 소리가 필요해."],
- ["cheer-good-1","좋아! 가까운 응원석이 일어났어. 다음 응원석은 어디일까?"],
- ["cheer-good-2","좋아! 가운데 응원석이 일어났어. 다음 응원석은 어디일까?"],
- ["cheer-good-3","좋아! 먼 응원석이 일어났어. 다음 응원석은 어디일까?"],
- ["cheer-round","응원 릴레이 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지."],
- ["cheer-far-quiet","먼 응원석까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐."],
- ["cheer-mid-quiet","가운데 응원석까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐."],
- ["cheer-near-loud","가까운 응원석 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐."],
- ["cheer-mid-loud","가운데 응원석 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐."],
+ ["cheer-cue-calm","무대에 나온 동물에게 어울리는 세기를 골라 북을 쳐 줘."],
+ ["cheer-hint-2","무대에 나온 동물의 몸집을 먼저 봐. 몸집이 크면 큰 발소리가 어울려."],
+ ["cheer-good-1","좋아! 생쥐가 살금살금 지나갔어. 다음은 누구 발소리일까?"],
+ ["cheer-good-2","좋아! 강아지가 타박타박 지나갔어. 다음은 누구 발소리일까?"],
+ ["cheer-good-3","좋아! 코끼리가 쿵쿵 지나갔어. 다음은 누구 발소리일까?"],
+ ["cheer-round","발소리 연주 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지."],
+ ["cheer-far-quiet","코끼리 발소리가 너무 작아. 북이 너무 작게 떨렸나 봐."],
+ ["cheer-mid-quiet","강아지 발소리가 너무 작아. 북이 너무 작게 떨렸나 봐."],
+ ["cheer-near-loud","생쥐 발소리가 너무 커. 북이 너무 크게 떨렸나 봐."],
+ ["cheer-mid-loud","강아지 발소리가 너무 커. 북이 너무 크게 떨렸나 봐."],
  ["cheer-try-2","표시가 다른 세기 칸에 들어왔을 때 쳐 봐."],
- ["cheer-try-3","가까울수록 살살, 멀수록 세게 쳐야 해. 표시가 그 칸에 들어오는 순간을 기다려 봐."],
+ ["cheer-try-3","몸집이 작으면 살살, 몸집이 크면 세게 쳐야 어울려. 표시가 그 칸에 들어오는 순간을 기다려 봐."],
  ["cheer-try-2-calm","다른 세기로 쳐 봐."],
- ["cheer-try-3-calm","가까울수록 살살, 멀수록 세게 쳐야 해. 그 세기를 골라 다시 쳐 봐."],
+ ["cheer-try-3-calm","몸집이 작으면 살살, 몸집이 크면 세게 쳐야 어울려. 그 세기를 골라 다시 쳐 봐."],
  ["guess-higher","내 예측: 더 높이 튈 거야."],
  ["guess-same","내 예측: 똑같이 튈 거야."],
  ["guess-unsure","내 예측: 잘 모르겠어."],
@@ -272,7 +274,7 @@ export const voiceLines=Object.fromEntries([
  ["melody-cue","목표 듣기를 눌러 음 높이를 들어 봐."],
  ["melody-first","목표 멜로디를 먼저 듣고 만들어 줘."],
  ["melody-miss-1","목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐."],
- ["melody-miss-2","목표 그림에서 점이 높을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐."],
+ ["melody-miss-2","목표 그림에서 삐오가 높이 앉을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐."],
  ["melody-miss-3","목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐."],
  ["melody-good","멜로디 편지가 도착했어! 짧은 자는 높은 소리, 긴 자는 낮은 소리를 냈지."],
  ["mix-order-1","높낮이 높음 크기 작게"],
@@ -391,7 +393,7 @@ export const voiceLines=Object.fromEntries([
  ["run-solutions-how","소리를 줄일 도구 발판으로 점프해 봐!"],
  ["care-cheer-good","해결! 교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지."],
  ["record-first-scene","관찰 활동에서 기록 만들기를 눌러. 현장 소리를 듣고 상황을 살펴봐."]
-].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':''}.mp3`}]));
+].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':redone.has(id)?'-20261224':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));
 const byText=new Map(Object.entries(voiceLines).map(([id,line])=>[line.text,id]));
 /** The voice line whose words match this on-screen text exactly, if there is one. */

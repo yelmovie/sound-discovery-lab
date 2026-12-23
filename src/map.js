@@ -82,7 +82,11 @@ export function mountMap(canvas,state,onArrive,options={}){
   const newLights=previous?completion.flatMap((yes,i)=>yes&&!previous[i]?[i]:[]):[];
   seenDone.set(state,completion);
   const nextStage=done.findIndex(yes=>!yes),targetStage=nextStage<0?5:nextStage;
-  let position={...(visits.get(state)||world.spawn)},bird={x:position.x-38,y:position.y+12};
+  // 2026-12-24: coming out of a facility the explorer stands at its door, however the learner got in (start and resume skip
+  // the map); after a reload, at the villain still waiting. From the old start point in the south the villain was off screen.
+  if(options.stand!=null)visits.set(state,returnPosition(options.stand,world));
+  const waiting=done.findIndex((yes,i)=>yes&&(state.mapHits?.[i]||0)<3);
+  let position={...(visits.get(state)||(waiting<0?world.spawn:returnPosition(waiting,world)))},bird={x:position.x-38,y:position.y+12};
   let path=[],destination=null,goal=null,reach=null,chatting=null,stepCount=0,frame=0,lastTime=0,active=true,ready=false,paused=false,manualPause=false,leaving=false;
   let facing='down',birdFacing='down',walkClock=0,moving=false,trail=[{...position}],travel=0;
   let engaged=false,scene,beforeScene,explorerSprite,birdSprite,residentSprites=[],loadedAt=0,loadVersion=0,arrivalBlocked=false;

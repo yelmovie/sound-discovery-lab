@@ -57,7 +57,8 @@ body:has(.single-screen) #app{height:100dvh;padding:0;overflow:hidden}
 .observation-window>span{font-size:var(--read-small);line-height:1.35}
 .observation-window .waveform{height:clamp(28px,7cqh,64px)}
 .waveform{display:block;width:100%;border-radius:8px;background:rgb(var(--white-rgb) / .314)}
-.wave-reference{stroke:currentColor;opacity:.14;stroke-width:1}
+/* 2026-12-24: only the resting line stays behind a wave; the old squared grid made it read as a line graph. */
+.wave-reference{stroke:currentColor;opacity:.3;stroke-width:1;stroke-dasharray:4 3}
 .wave-trace{stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .wave-area{fill:currentColor;opacity:.07}
 .experiment-content .waveform{height:clamp(32px,12cqh,120px)}

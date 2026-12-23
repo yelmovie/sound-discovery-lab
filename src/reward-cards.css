@@ -46,6 +46,7 @@
 .rc-layer {
   position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center;
   font-family: inherit; color: var(--white); pointer-events: auto; overflow: hidden;
+  overflow: clip; /* the rays are wider than the screen: hidden alone could still be scrolled by focus or a screen reader, cutting the card */
 }
 .rc-scrim { position: absolute; inset: 0; background: rgb(var(--ink-5-rgb) / .28); opacity: 0; transition: opacity .3s ease; }
 .rc-layer.is-open .rc-scrim { opacity: 1; }

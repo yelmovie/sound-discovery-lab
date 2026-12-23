@@ -10,16 +10,18 @@ const parts = [
   {tool:'xylophone',art:'part-xylophone',sound:'xylophone',ring:1.4,name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
 ];
 const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','쉼','울림']];
+// The line of one beat (72×30): a round wave for 울림, a flat line for 쉼. The old zigzag read as a resistor sign (2026-12-24).
+export const signalLine = label => label === '쉼' ? 'M4 15H68' : 'M4 15q8-22 16 0t16 0 16 0 16 0';
 // spot: that friend in image/generated/activity/signal-friends.webp, in % of the picture — spotlight centre x, y and
 // radius (of the width), then where the reaction bubble sits (x, y).
 // ask (2026-12-17): the request names the situation, not the size, so the learner works out how loud it has to be.
 const signals = [{name:'가까운 친구',ask:'바로 옆 친구가 놀라지 않게 보내 줘',target:1,spot:[23,52,27,43,22]},{name:'멀리 있는 친구',ask:'멀리 있는 친구도 듣게 보내 줘',target:3,spot:[81.5,46,11,81.5,21]},{name:'가운데 친구',ask:'가운데 친구에게 딱 맞게 보내 줘',target:2,spot:[58,54,17,58,13]}];
-// 2026-12-15: the 'sort' request is the cheer-drum timing game now (sorting three parcels by ear read as too easy and
-// pointless right after the comparison step). The id and its saved proof ('1,2,3': all three stands cheered) are kept,
-// so a save that finished the old request is still finished. order: the stand to wake on each beat (1 near, 2 middle,
-// 3 far), which is also the strength it needs; sweep: seconds the strength marker takes to cross the gauge once.
+// 2026-12-24 (user request): the 'sort' request is the puppet show's footsteps, played on a drum. A cheer is always loud, so
+// "softly for the near stand" made no sense; a mouse, a puppy and an elephant do need three sizes of sound. The id, its
+// saved proof ('1,2,3') and the cheer* names are kept, so a finished save stays finished. order: the puppet on each beat
+// (1 mouse, 2 puppy, 3 elephant), which is also the strength it needs; sweep: seconds the marker takes to cross once.
 const cheerRounds = [{order:[1,3,2],sweep:1.5},{order:[3,1,2,3,1],sweep:1.05}];
-const cheerStands = ['','가까운 응원석','가운데 응원석','먼 응원석'];
+const puppets = [null,{name:'생쥐',art:'puppet-mouse',walk:'살금살금'},{name:'강아지',art:'puppet-puppy',walk:'타박타박'},{name:'코끼리',art:'puppet-elephant',walk:'쿵쿵'}];
 // The gauge's three strengths by the marker's place on it (0 left … 1 right): 살살 | 보통 | 세게.
 export const gaugeForce = pos => pos < .38 ? 1 : pos < .7 ? 2 : 3;
 const melodies = [[6,12,18],[12,6,18,12]];
@@ -112,10 +114,10 @@ export function adjustmentCue(id, c = {}) {
     return { text: '연주하기를 눌러 주문한 소리와 비교해 봐.', target: '[data-action="challenge-check"]' };
   }
   if (id === 'sort') {
-    return cheerSteps() ? { text: '빛나는 응원석에 알맞은 세기를 골라 북을 쳐 줘.', target: '.cheer-steps .swipe-step' }
+    return cheerSteps() ? { text: '무대에 나온 동물에게 어울리는 세기를 골라 북을 쳐 줘.', target: '.cheer-steps .swipe-step' }
       : { text: '세기 표시가 알맞은 칸에 들어온 순간 ‘둥! 지금 치기’를 눌러 줘.', target: '.cheer-hit' };
   }
   return null;
 }
 
-export {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof};
+export {sensorScenes,parts,rhythms,signals,cheerRounds,puppets,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof};

@@ -8,6 +8,8 @@ const arr=x=>Array.isArray(x)?x:[];
 const beanGauge=n=>`<span class="bean-gauge" data-level="${n}" role="img" aria-label="콩알이 ${['','낮게','중간 높이로','높이'][n]} 튀었어"><img src="/image/generated/activity/bean-a.webp" alt="" draggable="false"></span>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+// The drum skin seen from the side: it swings as far as the drum was hit hard, and lies flat when the drum is still.
+const skinWindow=force=>`<div class="skin-window"><small>옆에서 본 북 가죽</small><svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="skin-rest" d="M0 30H200"/><path class="skin-line" d="M0 30Q100 ${30-[0,14,32,54][force]} 200 30"/></svg></div>`;
 // order (compare activity only): the choice indexes as they sit on screen, named 북 1 · 북 2 instead of their record letters.
 function answerChoices(i,w,button,order=null,saved=false){
  const lesson=lessons[i];
@@ -75,16 +77,18 @@ export function activity(index,w,{state,playingUntil,lastObject,button,icon,prop
   if(i===3){
    const pair=state.evidence[legacyIndex(2)]?.observation;
    if(!pair)return missing(2,'비교할 내 실험이 아직 없어.');
-   // 2026-12-17: a blind comparison. The two records come shuffled as 북 1 · 북 2 with the strength on a face-down card;
-   // the evidence is the sound, the beans' height and the wave. The cards turn over once the answer is saved.
+   // 2026-12-17: a blind comparison. The two records come shuffled as 북 1 · 북 2 with the strength on a face-down card.
+   // 2026-12-24 (user request): no sound either. The drums stand in glass rooms, so the evidence is the trembling while it
+   // lasts (beans, drum skin). The height marks come as help after a wrong pick; the waves, the strengths and the sound
+   // come with the saved answer.
    const heardPair=w.pairKey===`${pair.a},${pair.b}`,order=blindOrder(pair),solved=Boolean(state.evidence[index]);
-   return `<div class="experiment-label"><span>같은 북 · 세기는 비밀</span> <span class="vibe-key">${vibeIcon('size',3)}물결 높이는 떨림 크기</span></div><div class="sample-pair large blind-pair">
+   return `<div class="experiment-label"><span>같은 북 · ${solved?'유리방이 열렸어':'소리 없는 유리방'}</span>${solved?` <span class="vibe-key">${vibeIcon('size',3)}물결 높이는 떨림 크기</span>`:''}</div><div class="sample-pair large blind-pair">
     ${order.map((key,n)=>{
-     const heard=heardPair&&w[key==='a'?'heardA':'heardB'],playing=live&&lastObject===`sample-${key}`;
-     return `<section class="${heard?'is-heard':''}">
-      <div class="sample-drum ${playing?'pulse':''} ${heard?'has-peak':''}" data-force="${heard?pair[key]:0}" data-tap="[data-action='sample-play'][data-slot='${key}']"><span class="sample-letter">${n+1}</span>${toolGraphic('drum',true)}<span class="secret-card ${solved?'is-open':''}" ${solved?'':'role="img" aria-label="친 세기는 비밀"'}>${solved?`<small>실험 ${key.toUpperCase()}</small><b>${['','약하게','보통','세게'][pair[key]]} 쳤어</b>`:'<b aria-hidden="true">?</b>'}</span></div>
-      ${heard?wave(pair[key]/3,5):'<span class="wave-placeholder" aria-label="아직 듣지 않은 기록"></span>'}
-      ${button(`${icon(heard?'check':'play')} 북 ${n+1} 듣기`,'sample-play',`data-slot="${key}"`,'btn secondary')}
+     const seen=heardPair&&w[key==='a'?'heardA':'heardB'],both=lastObject==='sample-both',playing=live&&(both||lastObject===`sample-${key}`);
+     return `<section class="drum-booth ${seen?'is-heard':''} ${solved?'is-open':''}" style="--late:${both&&n?620:0}ms">
+      <div class="sample-drum ${playing?'pulse':''} ${seen&&(solved||Number.isInteger(w.choice))?'has-peak':''}" data-force="${seen?pair[key]:0}" data-tap="[data-action='sample-play'][data-slot='${key}']"><span class="sample-letter">${n+1}</span>${toolGraphic('drum',true)}<span class="secret-card ${solved?'is-open':''}" ${solved?'':'role="img" aria-label="유리방이라 소리가 안 들려. 친 세기도 비밀"'}>${solved?`<small>실험 ${key.toUpperCase()}</small><b>${['','약하게','보통','세게'][pair[key]]} 쳤어</b>`:icon('mute')}</span></div>
+      ${solved?wave(pair[key]/3,5):skinWindow(playing?pair[key]:0)}
+      ${button(`${icon(solved?'volume':seen?'check':'play')} 북 ${n+1} ${solved?'소리 듣기':'떨림 보기'}`,'sample-play',`data-slot="${key}"`,'btn secondary')}
      </section>`;
     }).join('')}
    </div>${heardPair&&w.heardA&&w.heardB?choiceGroup(index,w,order.map(key=>key==='a'?0:1)):''}`;

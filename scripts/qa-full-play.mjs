@@ -58,7 +58,7 @@ function genericAudit(){
  if(document.documentElement.scrollWidth>innerWidth+3)out.push({type:'horizontal-overflow'});
  if(modal){const r=modal.getBoundingClientRect();if(r.top<-2||r.bottom>innerHeight+2||r.left<-2||r.right>innerWidth+2)out.push({type:'modal-outside',rect:{x:r.x,y:r.y,w:r.width,h:r.height}});}
  for(const e of scope.querySelectorAll('button,input,select,summary')){if(!visible(e))continue;const r=e.getBoundingClientRect();let clipped=false;for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const c=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(c.overflowY)&&(r.top+r.height/2<b.top||r.top+r.height/2>b.bottom))clipped=true;}
-  if(!clipped&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight){const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(hit&&!e.contains(hit)&&!hit.contains(e))out.push({type:'covered-control',label:name(e),by:hit.tagName+'.'+hit.className});}
+  if(!clipped&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight){const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);/* The map can be dragged: a place under a fixed button is moved out from under it. */if(hit&&!e.contains(hit)&&!hit.contains(e)&&!(e.matches('.map-node')&&hit.closest('.map-encounter-attack,summary')))out.push({type:'covered-control',label:name(e),by:hit.tagName+'.'+hit.className});}
  }
  for(const e of scope.querySelectorAll('img'))if(visible(e)&&e.complete&&!e.naturalWidth)out.push({type:'broken-image',src:e.src});
  return {issues:out,modal:modal?.getAttribute('aria-label'),title:document.querySelector('main h1')?.textContent,viewport:[innerWidth,innerHeight]};
@@ -74,6 +74,8 @@ async function record(label,{shot=false,allowIssues=false}={}){
  const row={label,route,mode:boundaryOnly?'separate-teacher-boundary':'normal-student',evidence:Object.keys(state?.evidence||{}).length,proof:proof(state),...data};audits.push(row);
  if(shot||data.issues.length){const file=`${String(++serial).padStart(3,'0')}-${label.replace(/[^a-zA-Z0-9_-]/g,'-')}.png`;await page.screenshot({path:path.join(out,file)});row.screenshot=file;}
  await flush();
+ // QA_COLLECT=1 lists every screen problem in one run and still ends with exit code 1.
+ if(data.issues.length&&!allowIssues&&process.env.QA_COLLECT==='1'){issues.push({label,route,screenshot:row.screenshot,found:data.issues});process.exitCode=1;console.log(`ISSUE ${label}: ${JSON.stringify(data.issues).slice(0,400)}`);return row;}
  if(data.issues.length&&!allowIssues)throw Error(`UI audit failed: ${JSON.stringify(row)}`);
  return row;
 }
@@ -169,6 +171,14 @@ async function playLesson(i){
  }
  await evidence(i);
 }
+// 2026-12-24: every facility ends on the map. Its villain is beaten there and the learner goes on from the map button.
+async function mapAfter(stage){
+ const attack=page.locator('.map-encounter-attack');await attack.waitFor({state:'visible'});await record(`facility-${stage}-map-villain`,{shot:true});
+ for(let n=1;n<=3;n++){await press(attack);await page.waitForFunction(([s,n])=>(JSON.parse(localStorage.getItem('ullim-city-v1')).mapHits?.[s]||0)>=n,[stage,n]);await page.waitForTimeout(650);}
+ await click('.rc-take',`facility-${stage}-card`);if(stage===4){await page.locator('.rc-complete').waitFor();await page.locator('.rc-take.is-ready').click({force:true});}await page.waitForFunction(()=>!document.querySelector('.rc-layer')&&!document.querySelector('#app[inert]'));
+ await click('.map-next',`facility-${stage}-walk-on`);const next=stage===4?'final':`lesson/${(stage+1)*4}`;
+ await page.waitForFunction(r=>JSON.parse(localStorage.getItem('ullim-city-v1')).lastRoute===r,next,{timeout:40000});await page.waitForTimeout(380);checks.push(`facility ${stage}: back on the map, villain beaten, walked on to ${next}`);
+}
 async function reward(i){
  await page.locator('dialog.modal-concept').waitFor();await record(`facility-${Math.floor(i/4)}-reward-open`,{shot:true});
  const video=page.locator('dialog video');await video.waitFor();await page.waitForFunction(()=>{const v=document.querySelector('dialog video');return v&&v.readyState>=1;},{},{timeout:15000});
@@ -177,7 +187,7 @@ async function reward(i){
  await page.waitForFunction(()=>{const v=document.querySelector('dialog video');return v&&!v.paused&&v.currentTime>.1;},{},{timeout:7000});
  await page.waitForFunction(()=>document.querySelector('dialog video')?.ended,{},{timeout:25000});checks.push(`facility ${stage}: real concept video played to end`);await record(`facility-${stage}-video-ended`,{shot:true});
  await click('dialog .modal-footer .primary','reward-next');await page.waitForTimeout(380);
- const expected=i===19?'final':`lesson/${i+1}`;assert.equal(await domRoute(),expected);assert.equal(await page.locator('dialog[open]').count(),0);await record(`facility-${stage}-next`);
+ assert.equal(await domRoute(),'map','a finished facility leads back to the map');assert.equal(await page.locator('dialog[open]').count(),0);await record(`facility-${stage}-next`);await mapAfter(stage);
 }
 async function advance(i){
  const route=await domRoute();if(route===(i===19?'final':`lesson/${i+1}`))return;
@@ -186,19 +196,18 @@ async function advance(i){
 }
 async function finalQuestions(){
  assert.equal(await domRoute(),'final');await record('final-entered',{shot:true});
- for(let i=0;i<5;i++){if(!(await page.locator(`[data-question="${i}"]`).count()))await action('final-step',`[data-step="${i}"]`);await action('final-choice',`[data-question="${i}"][data-choice="${i===2?1:finalTasks[i].answer}"]`);await record(`final-question-${i}`);if(i<4)await page.waitForTimeout(650);}
- assert.equal(await page.locator('[data-action="restore"]').isEnabled(),true);
- const previous=(await saved()).finalAnswers;await action('restore');
- assert.match(await page.locator('.final-progress').textContent(),/선택 5 \/ 5.*맞음 4 \/ 5/);
- assert.deepEqual((await saved()).finalAnswers,previous);assert.equal((await saved()).restored,false);
+ for(const i of [0,1,3,4]){await action('final-step',`.chapter[data-step="${i}"]`);await action('final-choice',`[data-question="${i}"][data-choice="${finalTasks[i].answer}"]`);await record(`final-question-${i}`);}
+ await page.locator('[data-next]').click();await action('final-choice','[data-question="2"][data-choice="1"]');
+ const previous=(await saved()).finalAnswers;assert.equal(previous[2],1);assert.equal(await page.locator('[data-action="restore"]').count(),0);
+ assert.equal(await page.locator('.final-progress').textContent(),'4 / 5');assert.equal((await saved()).restored,false);
  assert.equal(await page.locator('.final-steps .needs-review').count(),1);assert.match(await page.locator('.final-evidence-hint').textContent(),/같은 힘.*길이/);
  await record('final-wrong-choice-retained',{shot:true});
- await page.reload({waitUntil:'domcontentloaded'});assert.deepEqual((await saved()).finalAnswers,previous);await action('restore');
- await action('final-choice','[data-question="2"][data-choice="0"]');
- assert.match(await page.locator('.final-progress').textContent(),/맞음 4 \/ 5/);assert.equal((await saved()).restored,false);
+ await page.reload({waitUntil:'domcontentloaded'});assert.deepEqual((await saved()).finalAnswers,previous);await page.locator('.final-evidence-hint').waitFor();
+ await action('final-retry');await action('final-choice','[data-question="2"][data-choice="0"]');
+ assert.equal(await page.locator('.final-progress').textContent(),'5 / 5');assert.equal((await saved()).restored,false);
  await action('restore');await page.locator('.cert-paper:not(.preview)').waitFor();
  if(await page.locator('dialog #finale-video').count())await click('dialog .film-skip','show-certificate');
- checks.push('one wrong final: selection 5/5 versus correct 4/5, evidence hint, choices survive reload, correction needs explicit recheck');const s=await saved();assert.equal(s.restored,true);assert.equal(Object.keys(s.evidence).length,20);assert.equal(Object.keys(s.finalAnswers).length,5);assert.ok(Date.parse(s.completedAt));assert.equal(await page.locator('[data-action="print"]').count(),1);await record('genuine-certificate',{shot:true});checks.push('fresh student completed 20 lessons, all rounds, five reward videos, final and genuine certificate');await writeFile(path.join(out,'earned-state-before-regressions.json'),JSON.stringify(s,null,2));
+ checks.push('one wrong final: checked at once, hint without the answer, survives reload, restore only after 5 / 5');const s=await saved();assert.equal(s.restored,true);assert.equal(Object.keys(s.evidence).length,20);assert.equal(Object.keys(s.finalAnswers).length,5);assert.ok(Date.parse(s.completedAt));assert.equal(await page.locator('[data-action="print"]').count(),1);await record('genuine-certificate',{shot:true});checks.push('fresh student completed 20 lessons, all rounds, five reward videos, final and genuine certificate');await writeFile(path.join(out,'earned-state-before-regressions.json'),JSON.stringify(s,null,2));
  await page.reload({waitUntil:'domcontentloaded'});await page.locator('.result-page .cert-paper:not(.preview)').waitFor();const restored=await saved();assert.equal(restored.restored,true);assert.equal(Object.keys(restored.evidence).length,20);assert.equal(restored.completedAt,s.completedAt);assert.deepEqual(restored.finalAnswers,s.finalAnswers);await record('genuine-certificate-after-reload',{shot:true});checks.push('genuine certificate, completion date, final answers and twenty earned records survive real reload');
 }
 async function revisit(i){
@@ -269,7 +278,8 @@ try{
  else if(process.argv.includes('--trace-existing'))await tracePointer();
  else if(boundaryOnly)await boundaryChecks();
  else{
- if(await domRoute()==='home'){await record('fresh-home',{shot:true});if(process.env.QA_SILENT==='1'){await action('mute');checks.push('master mute enabled through the home sound button before student play');}await action('start');if(await page.locator('dialog #intro-video').count())await click('dialog .film-skip','skip-intro');await page.locator('.map-next').waitFor();await page.locator('.map-load-state').first().waitFor({state:'hidden',timeout:30000});await page.waitForTimeout(800);await record('fresh-map',{shot:true});await click('.map-next','recommended-first-facility');await page.locator('.lesson-page[data-lesson="0"]').waitFor({timeout:20000});}
+ if(process.argv.includes('--resume')&&['home','map'].includes(await domRoute())){if(await domRoute()==='home'){await action('resume');await page.waitForTimeout(900);}if(await domRoute()==='map'){await page.locator('.map-load-state').first().waitFor({state:'hidden',timeout:30000});await click('.map-next','resume-next-place');await page.waitForFunction(()=>!document.querySelector('.map-page'),undefined,{timeout:40000});await page.waitForTimeout(380);}}
+ else if(await domRoute()==='home'){await record('fresh-home',{shot:true});if(process.env.QA_SILENT==='1'){await action('mute');checks.push('master mute enabled through the home sound button before student play');}await action('start');if(await page.locator('dialog #intro-video').count())await click('dialog .film-skip','skip-intro');await page.locator('.map-next').waitFor();await page.locator('.map-load-state').first().waitFor({state:'hidden',timeout:30000});await page.waitForTimeout(800);await record('fresh-map',{shot:true});await click('.map-next','recommended-first-facility');await page.locator('.lesson-page[data-lesson="0"]').waitFor({timeout:20000});}
  for(let i=Number((await domRoute()).split('/')[1])||0;i<20;i++){if(await domRoute()==='final'||await domRoute()==='result')break;await repairable(`lesson-${i}`,()=>playLesson(i));await repairable(`next-${i}`,()=>advance(i));console.log(`PASS lesson ${i}: ${lessons[i].title}`);await flush();}
  if(await domRoute()==='final')await repairable('final',finalQuestions);
  assert.equal(await domRoute(),'result');

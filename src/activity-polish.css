@@ -28,10 +28,17 @@
 /* A box of fixed height; whatever is inside is shown whole, never cropped and never pushing the box taller. */
 .recap-pic{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:clamp(64px,17vh,132px);min-width:0;min-height:0}
 .challenge-recap .recap-pic>:is(img,svg){width:auto;height:auto;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
-.challenge-recap .recap-pic>.pitch-contour{width:100%;height:70%}
+.challenge-recap .recap-pic>.pitch-posts{width:100%;height:90%}
 .challenge-recap .recap-pic>.illustrated-ruler{width:100%;max-width:220px;height:100%}
 .recap-pic>.recap-signal{display:flex;gap:4px;align-items:center;justify-content:center;width:100%}
-.recap-pic>.recap-signal .signal-tile{flex:1 1 0;max-width:64px;min-width:0}
+.recap-pic>.recap-signal .signal-tile{display:grid;justify-items:center;flex:1 1 0;gap:3px;max-width:118px;min-width:0;padding:6px 4px;border:1px solid var(--sage-82);border-radius:12px;background:var(--paper);color:var(--teal-41)}
+.recap-pic>.recap-signal .signal-tile.is-rest{color:var(--yellow-44);background:var(--cream-96)}
+.recap-signal .signal-art{width:auto;max-width:100%;height:clamp(40px,11vh,92px);object-fit:contain}
+.recap-signal .signal-trace{max-width:84px;height:clamp(12px,2.6vh,20px)}
+.recap-signal b{font-size:var(--read-small);line-height:1.2;color:var(--ink-28)}
+/* Two signals of three and five beats: the wider one takes more of the row, and both boxes grow with their pictures. */
+.recap-list:has(.recap-signal){grid-auto-flow:row;grid-template-columns:3fr 5fr}
+.recap-list:has(.recap-signal) .recap-pic{height:auto}
 .recap-label{font-weight:800;font-size:var(--read-small);line-height:1.3;color:var(--ink-28);word-break:keep-all}
 /* Phone landscape: the sentence and the pictures stay, the heading and Pio step aside, so nothing is shrunk or cut. */
 @media(max-height:520px){.challenge-recap{padding:6px 10px;gap:4px}.recap-head h2,.recap-pio{display:none}.challenge-recap .challenge-summary{margin:0}.recap-list{gap:6px}.recap-list li{padding:4px 6px;gap:2px}.recap-pic{height:46px}}
@@ -182,7 +189,7 @@
 .tap-cue.soon{animation-delay:.5s}
 .tap-cue>img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px rgb(var(--ink-18-rgb) / .3))}
 .tap-cue.from-above>img{rotate:180deg}
-body:has(dialog[open]) .tap-cue{display:none}
+body:has(dialog[open],.rc-layer) .tap-cue{display:none}
 @keyframes tap-cue-in{0%,62%,100%{opacity:0}6%,54%{opacity:1}}
 @media (prefers-reduced-motion:no-preference){
  .coach-bubble.is-fresh{animation:coach-pop .45s cubic-bezier(.3,1.4,.5,1)}
@@ -221,7 +228,7 @@ body:has(dialog[open]) .tap-cue{display:none}
 .bean-peak path{stroke:none}
 .has-peak .bean-peak{opacity:1}
 @media(prefers-reduced-motion:no-preference){
- .pulse .drum-bean{animation:bean-hop 900ms calc(90ms + var(--n)*26ms) both}
+ .pulse .drum-bean{animation:bean-hop 900ms calc(90ms + var(--n)*26ms + var(--late,0ms)) both}
  .pulse.has-peak .bean-peak{animation:bean-peak-in .25s .5s both}
  .drum-display.pulse .bean-peak{animation:bean-peak-flash 1s both}
 }
@@ -238,17 +245,44 @@ body:has(dialog[open]) .tap-cue{display:none}
 .bean-gauge{position:relative;display:inline-block;vertical-align:middle;width:34px;height:48px;margin-right:8px;border-bottom:3px solid var(--ink);background:repeating-linear-gradient(to top,transparent 0 14px,rgb(var(--ink-22-rgb) / .18) 14px 15px)}
 .bean-gauge img{position:absolute;left:50%;bottom:calc(var(--level)*14px - 12px);width:18px;height:auto;translate:-50% 0}
 .bean-gauge[data-level="1"]{--level:1}.bean-gauge[data-level="2"]{--level:2}.bean-gauge[data-level="3"]{--level:3}
-/* The blind comparison: the drum scene takes the plain drum picture's size; the strength waits on a face-down card. */
-.blind-pair .sample-drum .drum-assembly{flex:none;width:auto;max-width:58%;height:clamp(70px,36vh,300px);aspect-ratio:820/650}
-@media(max-height:520px){.blind-pair .sample-drum .drum-assembly{height:clamp(70px,17vh,140px)}.blind-pair .secret-card{aspect-ratio:auto;height:clamp(70px,17vh,140px);padding:4px}}
-@media(min-height:521px){.experiment-content.activity-base-3:has(>.basis-group) .blind-pair .sample-drum .drum-assembly{height:clamp(70px,29vh,300px)}}
-.secret-card{flex:none;display:grid;place-items:center;align-content:center;gap:2px;box-sizing:border-box;width:clamp(58px,9vw,108px);aspect-ratio:3/4;padding:6px;border:3px solid var(--cream-99);border-radius:14px;background:var(--teal);color:var(--cream-99);box-shadow:0 4px 0 rgb(var(--ink-22-rgb) / .25);text-align:center;word-break:keep-all}
-.sample-pair.large .sample-drum .secret-card>b{color:inherit;font-size:clamp(30px,5vw,54px);line-height:1}
-.secret-card.is-open{border-color:var(--teal);background:var(--cream-99);color:var(--ink)}
+/* The blind comparison (2026-12-24, user request): each drum stands in a soundproof glass room, so only its trembling tells
+   how loud it would be. The right answer opens the rooms (.is-open): lights up, strengths and waves shown, sound on. */
+.experiment-content .sample-pair>.drum-booth{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:8px;border:3px solid #dff3f1;background:#0d3038;overflow:hidden;color:var(--ink)}
+.drum-booth::before,.drum-booth::after{content:"";position:absolute;inset:0 0 62px;pointer-events:none}
+.drum-booth::before{z-index:-1;background:url("/image/generated/activity/sound-booth.webp") 50% 100%/cover;transition:filter .6s}
+.drum-booth::after{background:linear-gradient(115deg,transparent 8%,rgb(255 255 255/.2) 9% 15%,transparent 16% 19%,rgb(255 255 255/.12) 20% 22%,transparent 23%);transition:opacity .5s,transform .7s}
+.sample-pair .drum-booth>.btn{background:var(--cream-99);color:var(--ink)}
+.drum-booth.is-open::before{filter:brightness(1.5) saturate(.9)}
+.drum-booth.is-open::after{opacity:0;transform:translateX(-40%)}
+.drum-booth>:is(.skin-window,.waveform){grid-row:1}.drum-booth>.sample-drum{grid-row:2}
+.sample-pair.large .drum-booth>.sample-drum{position:static;align-items:flex-end;padding:0 0 clamp(14px,4vh,40px)}
+.drum-booth .pulse::after{content:none}
+.blind-pair .sample-drum .drum-assembly{flex:none;width:auto;max-width:78%;height:clamp(90px,27vh,300px);aspect-ratio:820/650;filter:drop-shadow(0 8px 8px rgb(0 0 0/.4))}
+.drum-booth .bean-peak{fill:#ffd257;stroke:#ffd257;stroke-width:7}
+.sample-pair.large .drum-booth .sample-letter{position:absolute;z-index:1;top:8px;left:8px}
+.secret-card{position:absolute;z-index:1;top:8px;right:8px;display:grid;place-items:center;align-content:center;box-sizing:border-box;min-width:40px;min-height:40px;padding:5px 8px;border-radius:12px;background:rgb(6 40 47/.88);color:#dff3f1}
+.secret-card .icon{width:24px;height:24px}
+.secret-card.is-open{top:auto;right:10px;bottom:76px;background:var(--cream-99);color:var(--ink)}
 .sample-pair.large .sample-drum .secret-card.is-open>b{font-size:var(--read-small);line-height:1.25}
 .secret-card small{font-size:var(--read-small);font-weight:800;color:var(--teal)}
-@media(prefers-reduced-motion:no-preference){.secret-card.is-open{animation:secret-open .5s ease-out both}}
+/* The skin seen from the side: flat at rest, swinging as far as it was hit. */
+.skin-window{display:grid;box-sizing:border-box;width:calc(100% - 100px);max-width:420px;margin:0 auto;padding:4px 12px;border-radius:14px;background:rgb(6 40 47/.88);color:#dff3f1;font-size:var(--read-small);line-height:1.2}
+.skin-window small{font-size:inherit;font-weight:700}
+.skin-window svg{display:block;width:100%;height:clamp(34px,9vh,80px)}
+.skin-window path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.skin-rest{stroke:#dff3f1;stroke-width:2;stroke-dasharray:3 6;opacity:.55}
+.skin-line{stroke:#ffd257;stroke-width:6;transform-origin:50% 50%;transform-box:view-box}
+.experiment-content .blind-pair .drum-booth.is-open .waveform{width:calc(100% - 100px);height:clamp(40px,10vh,100px);margin:0 auto;border-radius:12px;background:rgb(255 255 255/.94)}
+.activity-base-3 .answer-group:not(.basis-group) .choice{justify-content:center;text-align:center;font-size:var(--read);font-weight:800}
+@media(max-height:520px){.blind-pair .sample-drum .drum-assembly{height:clamp(64px,19vh,140px)}.skin-window small{display:none}.skin-window svg{height:26px}.sample-pair.large .drum-booth>.sample-drum{padding-bottom:4px}}
+@media(min-height:521px){.experiment-content.activity-base-3:has(>.basis-group) .blind-pair .sample-drum .drum-assembly{height:clamp(70px,24vh,300px)}}
+@media(prefers-reduced-motion:no-preference){
+ .secret-card.is-open{animation:secret-open .5s ease-out both}
+ .pulse+.skin-window .skin-line{animation:skin-swing .12s ease-in-out infinite alternate,skin-fade .95s ease-in both}
+}
 @keyframes secret-open{from{transform:rotateY(90deg)}}
+@keyframes skin-swing{from{scale:1 1}to{scale:1 -1}}
+@keyframes skin-fade{from,60%{transform:scaleY(1)}to{transform:scaleY(.12)}}
 
 /* 2026-12-21: the prediction, set next to the result once the activity is done (model.js predictionEcho). */
 .experiment-content .saved-discovery .prediction-echo{display:block;margin-top:2px;font-size:var(--read-small);font-weight:700;color:var(--orange-40);line-height:1.35}

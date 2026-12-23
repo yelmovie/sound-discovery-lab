@@ -4,7 +4,7 @@ import { transferSound } from './samples.js';
 import { lengths, media, mediumMiss } from './data.js';
 import { liveWave, rulerKey, vibeChip, vibeWord } from './manipulations.js';
 
-import {sensorScenes,parts,rhythms,signals,cheerRounds,cheerStands,cheerSteps,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
+import {sensorScenes,parts,rhythms,signals,cheerRounds,puppets,signalLine,cheerSteps,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
 import {alignProof,mixStart,mixCompareCue} from './challenge-rules.js';
 
@@ -60,14 +60,15 @@ function resetRound(c){transient.delete(c);const proof=c.proof||[];for(const k o
 function award(id,c,proof,message){c.proof=[...(c.proof||[]),proof];resetRound(c);c.message=message;c.kind='success';return true;}
 
 const strengthArt=n=>`<img class="strength-art" src="/image/generated/activity/strength-${n}.webp" alt="" draggable="false">`;
+const puppetArt=n=>`<img class="puppet-art" src="/image/generated/activity/${puppets[n].art}.webp" alt="" draggable="false">`;
 // What the learner did in each round, shown again when the request is finished (pictures already in the app).
 function recap(id,{beat,prop}){
   const medium=m=>media.find(x=>x.id===m).label,pic=name=>art(name,'','recap-art');
   return ({
     parts:()=>parts.map(p=>[pic(p.art),`${p.name} · ${p.answers[p.answer]}`]),
-    rhythm:()=>rhythms.map(r=>[`<span class="recap-signal">${r.map((label,n)=>beat(label,n,true)).join('')}</span>`,r.join(' · ')]),
+    rhythm:()=>rhythms.map(r=>[`<span class="recap-signal">${r.map((label,n)=>beat(label,n,true,label)).join('')}</span>`,'']),
     signal:()=>signals.map(t=>[strengthArt(t.target),`${t.name} · ${['','살살','보통','세게'][t.target]}`]),
-    sort:()=>[1,2,3].map(n=>[strengthArt(n),`${cheerStands[n]} · ${['','살살','보통','세게'][n]}`]),
+    sort:()=>[1,2,3].map(n=>[puppetArt(n),`${puppets[n].name} · ${['','살살','보통','세게'][n]}`]),
     melody:()=>melodies.map(m=>[pitchScore(m,true),m.map(length=>`${length} cm`).join(' → ')]),
     mix:()=>mixes.map(t=>[rulerKey(t.length),`${t.length} cm · ${strength[t.force]}`]),
     sensor:()=>sensorScenes.map(m=>[pic(m.art),`${m.title} · ${medium(m.id)}`]),
@@ -87,14 +88,20 @@ export function readGauge(button){
   return {pos,force:gaugeForce(pos)};
 }
 
+// 2026-12-24 (user request): dots joined over three dashed lines read as a wrongly drawn music staff. Each note is now 삐오
+// on a post: the higher it sits, the higher the sound. Until the target is heard every post is a short one with a "?".
 export function pitchScore(sequence, heard) {
-  const points=sequence.map((length,index)=>[24+index*48,length===6?10:length===12?24:38]);
   const notes=sequence.map((length,index)=>`${index+1}번째 ${pitchName(length)}`).join(', ');
-  return `<svg class="pitch-contour" viewBox="0 0 ${sequence.length*48} 48"
+  const post=(length,index)=>{
+    const blocks=heard?(length===6?3:length===12?2:1):1,x=52+index*46,top=84-blocks*16;
+    return Array.from({length:blocks},(_,n)=>`<rect class="pitch-block" x="${x}" y="${69-n*16}" width="36" height="14" rx="4"/>`).join('')
+      +(heard?`<image href="/image/generated/concepts/pio-fly.webp" x="${x+1}" y="${top-31}" width="34" height="32"/>`:`<text class="pitch-ask" x="${x+18}" y="${top-7}">?</text>`)
+      +`<text class="pitch-no" x="${x+18}" y="99">${index+1}</text>`;
+  };
+  return `<svg class="pitch-posts" viewBox="0 0 ${54+sequence.length*46} 102"
     role="img" aria-label="${heard?`목표 소리의 상대 높이: ${notes}`:'목표를 들으면 소리의 높이를 그림으로 볼 수 있어'}">
-    <path class="pitch-grid" d="M6 10H${sequence.length*48-6}M6 24H${sequence.length*48-6}M6 38H${sequence.length*48-6}"/>
-    ${heard?`<polyline class="pitch-line" points="${points.map(p=>p.join(',')).join(' ')}"/>`+
-      points.map(([x,y])=>`<circle class="pitch-point" cx="${x}" cy="${y}" r="4"/>`).join(''):''}
+    <text class="pitch-end" x="24" y="16">높은</text><path class="pitch-arrow" d="M24 66V26m-6 7 6-7 6 7"/><text class="pitch-end" x="24" y="85">낮은</text>
+    ${sequence.map(post).join('')}
   </svg>`;
 }
 
@@ -113,11 +120,13 @@ export function challengeView(id,w,h) {
   const check=alt=>`<img class="right-mark" src="/image/generated/map-nodes/badge-check.webp" alt="${alt}" draggable="false">`;
   const scene=missionScene(id,c,challengeRoundCount(id));
   const object=tool=>`<span class="challenge-object-art">${toolGraphic(tool)}</span>`;
-  const beat=(label,n,played)=>`<span class="signal-tile ${played?'filled':''} ${label==='쉼'?'is-rest':''}" role="img" aria-label="${n+1}번째 ${label}${played?', 연주했어':''}"><svg class="signal-trace" viewBox="0 0 72 30" aria-hidden="true"><path d="${label==='쉼'?'M4 15H68':'M4 15H12L18 5L26 25L34 5L42 25L50 5L58 15H68'}"/></svg></span>`;
+  // 2026-12-24 (user request): each beat is a picture first (the struck fork trembles · a hand holds it still); the line stays
+  // under it because 삐오 calls the beats 물결 · 평평한 선.
+  const beat=(label,n,played,word='')=>`<span class="signal-tile ${played?'filled':''} ${label==='쉼'?'is-rest':''}" role="img" aria-label="${n+1}번째 ${label}${played?', 연주했어':''}"><img class="signal-art" src="/image/generated/activity/signal-${label==='쉼'?'rest':'ring'}.webp" alt="" draggable="false"><svg class="signal-trace" viewBox="0 0 72 30" aria-hidden="true"><path d="${signalLine(label)}"/></svg>${word?`<b>${word}</b>`:''}</span>`;
   if(done)return `<div class="challenge-shell challenge-complete round-success" data-challenge="${id}" data-round="${round}">${scene}
    <section class="challenge-recap" aria-label="해결한 의뢰 돌아보기">
     <header class="recap-head"><img class="recap-pio" src="/image/generated/concepts/pio-cheer.webp" alt="" draggable="false"><div><h2>주민의 의뢰를 모두 해결했어!</h2>${h.summary?`<p class="challenge-summary">${h.summary}</p>`:''}</div></header>
-    <ul class="recap-list recap-${id}">${recap(id,{beat,prop}).map(([picture,label])=>`<li><span class="recap-pic">${picture}</span><span class="recap-label">${label}</span></li>`).join('')}</ul>
+    <ul class="recap-list recap-${id}">${recap(id,{beat,prop}).map(([picture,label])=>`<li><span class="recap-pic">${picture}</span>${label?`<span class="recap-label">${label}</span>`:''}</li>`).join('')}</ul>
    </section>
    <div class="challenge-complete-actions">${h.record||''}${control('다시 도전','replay','','btn quiet')}</div></div>`;
   let body='';
@@ -157,24 +166,21 @@ export function challengeView(id,w,h) {
      <div class="swipe-meter" role="group" aria-label="치는 세기 고르기">${[1,2,3].map(n=>control(`${strengthArt(n)}<b>${['','살살','보통','세게'][n]}</b><small>${['','짧게','중간','길게'][n]} 쓸기</small>`,'strike',`data-value="${n}" aria-pressed="${c.force===n}" ${out(n)}`,`swipe-step ${c.force===n?'selected':''} ${dim(n)}`)).join('')}</div>
      <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,900):liveWave((c.force||1)/3,5)}${vibeChip('size',live?force:c.force||1)}</div></div>`;
   }else if(id==='sort'){
-    // Cheer-drum timing game (2026-12-15). The marker sweeps the gauge by the clock (--phase), so a re-render never
+    // Footstep-drum timing game (2026-12-15, the puppet show since 2026-12-24). The marker sweeps the gauge by the clock (--phase), so a re-render never
     // restarts it; after a hit it rests where it was stopped for as long as the drum sounds.
     const r=cheerRounds[k],seq=c.sequence||[],target=r.order[seq.length],live=h.playingUntil>Date.now();
     const force=(live&&h.visualForce)||c.force||1,period=Math.round(r.sweep*2000),names=['','살살','보통','세게'];
-    // 2026-12-22: the stand cards say the distance once (가까운 · 가운데 · 먼); the second line 「바로 앞 · 조금 멀리 · 아주 멀리」 said it again.
-    const stand=n=>{
-      const now=n===target,awake=seq.includes(n)&&!now,react=now&&x.reaction;
-      const face=react?`<img class="stand-face is-new" src="/image/generated/activity/react-${x.reaction}.webp" alt="${x.reaction==='quiet'?'소리를 잘 못 들었어':'소리가 너무 커서 놀랐어'}" draggable="false">`
-        :awake?`<img class="stand-face ${live&&seq.at(-1)===n?'is-new':''}" src="/image/generated/activity/react-ok.webp" alt="신나게 응원하고 있어" draggable="false">`
-        :`<span class="stand-face stand-wait" aria-hidden="true">${now?'여기!':'Zz'}</span>`;
-      return `<div class="cheer-stand stand-${n} ${now?'is-target':''} ${awake?'is-awake':''}">${face}<span class="stand-crowd" aria-hidden="true">${'<i></i>'.repeat(5)}</span><b>${cheerStands[n]}</b></div>`;
+    // The puppet under the light waits for its footstep; the one just played walks while the drum sounds. The bubble by a
+    // puppet is the audience: it says what they heard, never which strength to use.
+    const puppet=n=>{
+      const now=n===target,react=now&&x.reaction;
+      return `<div class="puppet puppet-${n} ${now?'is-target':''} ${live&&seq.at(-1)===n&&!react?'is-walking':''}">${react?`<img class="puppet-react" src="/image/generated/activity/react-${react}.webp" alt="${react==='quiet'?'발소리가 작아서 관객이 잘 못 들었어':'발소리가 너무 커서 관객이 놀랐어'}" draggable="false">`:''}${puppetArt(n)}<b>${puppets[n].name}</b></div>`;
     };
-    // 2026-12-22: the card names the stand only; 삐오's bubble already says what to do (「…알맞은 세기를 골라 북을 쳐 줘」).
-    body=`<div class="request-card"><h2>${cheerStands[target]}에 딱 맞게!</h2></div>
+    body=`<div class="request-card"><h2>${puppets[target].name}가 ${puppets[target].walk}!</h2></div>
     <div class="cheer-game ${live?'is-struck':''}" style="--sweep:${period}ms;--phase:-${Date.now()%period}ms">
-     <div class="cheer-stands" role="group" aria-label="응원석 세 곳">${[1,2,3].map(stand).join('')}</div>
+     <div class="puppet-stage" role="group" aria-label="인형극 무대">${[1,2,3].map(puppet).join('')}</div>
      <div class="cheer-side">
-      <ol class="cheer-relay" aria-label="응원 차례">${r.order.map((n,j)=>`<li class="${j<seq.length?'done':j===seq.length?'now':''}">${['','가까이','가운데','멀리'][n]}</li>`).join('')}</ol>
+      <ol class="cheer-relay" aria-label="나오는 차례">${r.order.map((n,j)=>`<li class="${j<seq.length?'done':j===seq.length?'now':''}">${puppetArt(n)}${puppets[n].name}</li>`).join('')}</ol>
       <div class="cheer-drum ${live?'pulse':''}" data-force="${force}">${object('drum')}</div>
       <div class="live-scope challenge-live-wave">${live?wave(force/3,5,false,700):liveWave((c.force||1)/3,5)}${vibeChip('size',live?force:c.force||1)}</div>
       ${(x.combo||0)>=2?`<b class="cheer-combo" role="status">${x.combo}번 연속 성공!</b>`:''}
@@ -299,7 +305,7 @@ export function runChallenge(id,w,action,data={},sound) {
     return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?`);
   }
   if(id==='sort'){
-    // One beat of the cheer relay: the strength comes from where the marker was stopped (data.pos), or straight from
+    // One footstep of the show: the strength comes from where the marker was stopped (data.pos), or straight from
     // a strength button when motion is reduced.
     if(action!=='beat'||![1,2,3].includes(n))return;
     const r=cheerRounds[k],seq=c.sequence||[],target=r.order[seq.length],pos=Number(data.pos);
@@ -307,14 +313,14 @@ export function runChallenge(id,w,action,data={},sound) {
     sound.play({kind:'drum',frequency:150,level:n/3,duration:.7});
     if(n===target){
       x.combo=(x.combo||0)+1;c.sequence=[...seq,n];
-      if(c.sequence.length<r.order.length){c.message=`좋아! ${cheerStands[n]}이 일어났어. 다음 응원석은 어디일까?`;return;}
-      return finish('응원 릴레이 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지.');
+      if(c.sequence.length<r.order.length){c.message=`좋아! ${puppets[n].name}가 ${puppets[n].walk} 지나갔어. 다음은 누구 발소리일까?`;return;}
+      return finish('발소리 연주 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지.');
     }
-    // The stand's reaction tells what happened; it does not name the strength to use.
+    // The audience's reaction tells what happened; it does not name the strength to use.
     x.combo=0;x.reaction=n<target?'quiet':'loud';tried(n);
-    const seen=x.reaction==='quiet'?`${cheerStands[target]}까지 소리가 닿지 않았어. 북이 너무 작게 떨렸나 봐.`:`${cheerStands[target]} 친구들이 깜짝 놀랐어. 북이 너무 크게 떨렸나 봐.`;
+    const seen=x.reaction==='quiet'?`${puppets[target].name} 발소리가 너무 작아. 북이 너무 작게 떨렸나 봐.`:`${puppets[target].name} 발소리가 너무 커. 북이 너무 크게 떨렸나 봐.`;
     const [other,far]=cheerSteps()?['다른 세기로 쳐 봐.','그 세기를 골라 다시 쳐 봐.']:['표시가 다른 세기 칸에 들어왔을 때 쳐 봐.','표시가 그 칸에 들어오는 순간을 기다려 봐.'];
-    return wrong(seen,`${seen} ${other}`,`${seen} 가까울수록 살살, 멀수록 세게 쳐야 해. ${far}`);
+    return wrong(seen,`${seen} ${other}`,`${seen} 몸집이 작으면 살살, 몸집이 크면 세게 쳐야 어울려. ${far}`);
   }
   if(id==='melody'){
     if(action==='listen'){c.heard=true;sound.sequence(melodies[k].map(length=>({frequency:lengths.find(l=>l.value===length).frequency,level:.5})));return;}
@@ -333,7 +339,7 @@ export function runChallenge(id,w,action,data={},sound) {
     if(!full(c.sequence))return;
     if(c.sequence.join(',')===melodies[k].join(','))return finish('멜로디 편지가 도착했어! 짧은 자는 높은 소리, 긴 자는 낮은 소리를 냈지.');
     wrong('목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐.',
-     '목표 그림에서 점이 높을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐.',
+     '목표 그림에서 삐오가 높이 앉을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐.',
      '목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐.');
     // Third miss: the slots that already match stay, the rest are emptied.
     if(x.miss>=3)c.sequence=c.sequence.map((length,index)=>length===melodies[k][index]?length:0);

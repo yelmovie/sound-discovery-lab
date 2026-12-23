@@ -2,7 +2,8 @@
 // geometry: every screen fresh and finished → controls off-screen, clipped, covered, under 44px, or with a cut label.
 // input: rapid taps, the system Back key, taps instead of drags (slider tracks, the drum), the volume note before the first loud
 // sound, the sound-off note, and re-entering experiments in teacher mode from an empty record.
-// Usage: node scripts/qa-android-tablet.mjs <run-name> [geometry] [input] [--views=land-1280,port-800] [--only=6,12] [--shots]
+// map: a finished facility leads back to the map, its villain can be beaten there, and the learner walks on to the next one.
+// Usage: node scripts/qa-android-tablet.mjs <run-name> [geometry] [input] [map] [--views=land-1280,port-800] [--only=6,12] [--shots]
 // --only: activity numbers (1-based) for the geometry part; home, map, settings and the final screen are then skipped.
 import {chromium} from '/Volumes/T7 Shield/DevCaches/playwright-runner/node_modules/playwright/index.mjs';
 import {mkdir,rm,writeFile} from 'node:fs/promises';
@@ -11,8 +12,8 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const args=process.argv.slice(2),run=args.find(a=>/^[a-z0-9-]+$/.test(a)&&!['geometry','input'].includes(a))||'audit';
-const parts=['geometry','input'].filter(p=>args.includes(p)),doing=p=>!parts.length||parts.includes(p);
+const args=process.argv.slice(2),run=args.find(a=>/^[a-z0-9-]+$/.test(a)&&!['geometry','input','map'].includes(a))||'audit';
+const parts=['geometry','input','map'].filter(p=>args.includes(p)),doing=p=>!parts.length||parts.includes(p);
 const out=path.join(root,'.tmp/android-tablet-20261222',run),temp=path.join(out,'tmp');
 await rm(out,{recursive:true,force:true});await mkdir(path.join(out,'shots'),{recursive:true});await mkdir(temp,{recursive:true});
 for(const name of ['TMPDIR','TMP','TEMP'])process.env[name]=temp;
@@ -92,7 +93,7 @@ function auditControls(){
     else if(offY&&!pageScrollsY&&cut!=='scroll')add('offscreen',e,'화면 위아래 밖(스크롤 없음)');
     else if(offY||cut==='scroll')add('needs-scroll',e,'스크롤해야 보임');
     if(e.type!=='range'&&(r.width<43.5||r.height<43.5))add('small',e,`${r.width.toFixed(0)}×${r.height.toFixed(0)}`);
-    if(!cut&&!offX&&!offY){const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(hit&&!e.contains(hit)&&!hit.contains(e))add('covered',e,`${hit.tagName}.${String(hit.className).slice(0,40)}`);}
+    if(!cut&&!offX&&!offY){const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(hit&&!e.contains(hit)&&!hit.contains(e))add(e.matches('.map-node')&&hit.closest('.map-encounter-attack,summary')?'map-pan':'covered',e,`${hit.tagName}.${String(hit.className).slice(0,40)}`);}
     if(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).overflowX!=='visible')add('label-cut',e,`${e.scrollWidth}>${e.clientWidth}`);
   }
   // Rows squeezed into a full board overlap instead of overflowing, so a picture or a button ends up under its neighbour.
@@ -296,9 +297,64 @@ async function input(view){
   await context.close();
 }
 
+/** One facility: walk in from the map, press on past its last activity, beat the villain, move, and walk to the next place. */
+// 2026-12-24: every core question is checked as it is answered: a wrong pick shows a hint and closes the options, names no answer.
+async function finalCore(page,step,view){
+  const {finalTasks}=await import('../src/data.js'),pick=(q,k)=>page.locator(`[data-action="final-choice"][data-question="${q}"][data-choice="${k}"]`).tap(),shot=n=>page.screenshot({path:path.join(out,'shots',`${view}-final-${n}.png`)});
+  step('소리 코어에 손가락이 없다',!await page.locator('.tap-cue').count());await shot('start');
+  for(const [q,t] of finalTasks.entries()){
+    const card=page.locator('.final-task');await page.locator(`[data-question="${q}"]`).first().waitFor();
+    await pick(q,(t.answer+1)%3);const text=await card.innerText();
+    step(`문제 ${q+1}: 틀리면 힌트만 주고 정답은 안 알려 준다`,text.includes(t.hint)&&!text.includes(t.why)&&!await page.locator('.is-right').count()&&await page.locator('[data-action="final-choice"]:enabled').count()===0);
+    if(q===0||q===3)await shot(`${q+1}-wrong`);
+    await page.locator('[data-action="final-retry"]').tap();await pick(q,t.answer);
+    step(`문제 ${q+1}: 맞으면 코어가 켜진다`,(await page.locator('.final-progress').innerText())===`${q+1} / 5`&&(await card.innerText()).includes(t.why));
+    if(q===0||q===4)await shot(`${q+1}-right`);
+    if(q<4)await page.locator('[data-next]').tap();
+  }
+  await page.locator('[data-action="restore"]').tap();await page.locator('.cert-paper:not(.preview)').waitFor();
+  if(await page.locator('dialog #finale-video').count())await page.locator('dialog .film-skip').tap();
+  step('인증서에 손가락이 없다',!await page.locator('.tap-cue').count());await page.waitForTimeout(2500);await shot('certificate');
+}
+async function mapReturn(view,stage){
+  const {context,page}=await open(view,'no-preference'),label=`${view} 시설 ${stage+1}`,step=(name,ok,detail='')=>checks.push({view,name:`${label}: ${name}`,ok:Boolean(ok),detail});
+  const route=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).lastRoute,KEY),hits=()=>page.evaluate(([k,n])=>JSON.parse(localStorage.getItem(k)).mapHits?.[n]||0,[KEY,stage]);
+  const at=want=>page.waitForFunction(([k,w])=>JSON.parse(localStorage.getItem(k)).lastRoute===w,[KEY,want],{timeout:40000});
+  try{
+    // Odd facilities are entered from the map, even ones without it (start and resume): the villain must be in reach both ways.
+    const fromMap=stage%2===1;
+    await seed(page,(stage+1)*4,fromMap?'map':`lesson/${stage*4}`,`s.mapHits={${Array.from({length:stage},(_,n)=>`${n}:3`).join(',')}}`);
+    if(fromMap){await page.waitForFunction(()=>document.querySelector('.map-load-state')?.hidden);await page.locator(`.map-node[data-stage="${stage}"]`).dispatchEvent('click');}
+    await at(`lesson/${stage*4}`);if(!await page.locator('.lesson-page').count()){await page.locator('[data-action="resume"],[data-action="start"]').first().tap();await page.locator('.lesson-page').waitFor();}
+    for(let n=1;n<4;n++){await page.waitForTimeout(450);await page.locator('[data-action="continue"]').tap();await at(`lesson/${stage*4+n}`);}
+    await page.waitForTimeout(450);await page.locator('[data-action="continue"]').tap();
+    await page.locator('dialog.modal-concept .modal-footer .primary').tap();await page.waitForTimeout(500);
+    step('끝나면 지도로 돌아온다',await route()==='map',await route());
+    step('지난 활동의 손가락이 남지 않는다',!await page.locator('.tap-cue').count());
+    const attack=page.locator('.map-encounter-attack');await attack.waitFor({state:'visible'});
+    await page.screenshot({path:path.join(out,'shots',`${view}-map-${stage+1}-villain.png`)});
+    for(let n=1;n<=3;n++){await attack.tap();await page.waitForFunction(([k,s,n])=>(JSON.parse(localStorage.getItem(k)).mapHits?.[s]||0)>=n,[KEY,stage,n]);await page.waitForTimeout(650);}
+    step('세 번 치면 악당이 물러난다',await hits()===3);
+    await page.locator('.rc-take.is-ready').tap({force:true}); // it bobs, so it never counts as still
+    if(stage===4){await page.locator('.rc-complete').waitFor();await page.waitForTimeout(800);await page.locator('.rc-take.is-ready').tap({force:true});}
+    await page.waitForFunction(()=>!document.querySelector('.rc-layer')&&!document.querySelector('#app[inert]'));
+    step('새 카드를 넣으면 지도가 다시 열린다',await route()==='map');
+    // Walking: the camera follows the explorer, so a held arrow key moves the painted world or the explorer on it.
+    const picture=()=>page.evaluate(()=>{const c=document.querySelector('#world');return c.getContext('2d').getImageData(0,0,c.width,c.height).data.reduce((h,v,i)=>i%97?h:(h*31+v)|0,7)+getComputedStyle(document.querySelector('.map-world')).transform;});
+    const before=await picture();for(const key of ['ArrowDown','ArrowLeft']){await page.keyboard.down(key);await page.waitForTimeout(350);await page.keyboard.up(key);}
+    step('방향키로 움직인다',await picture()!==before&&await route()==='map',await route());
+    await page.screenshot({path:path.join(out,'shots',`${view}-map-${stage+1}-free.png`)});
+    const next=stage===4?'final':`lesson/${(stage+1)*4}`;
+    await page.locator('.map-next').tap();await at(next);step('걸어서 다음 곳에 들어간다',true,next);
+    if(stage===4)await finalCore(page,step,view);
+  }catch(error){step('흐름',false,`${await route().catch(()=>'')} ${String(error).slice(0,220)}`);await page.screenshot({path:path.join(out,'shots',`${view}-map-${stage+1}-fail.png`)}).catch(()=>{});}
+  await context.close();
+}
+
 try{
   if(doing('geometry'))for(const view of chosen)await geometry(view);
   if(doing('input'))for(const view of chosen)await input(view);
+  if(doing('map'))for(const view of chosen)await Promise.all([0,1,2,3,4].map(stage=>mapReturn(view,stage)));
 }finally{
   await browser.close();server?.kill();
   const hard=findings.filter(f=>HARD.has(f.type));

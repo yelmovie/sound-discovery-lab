@@ -5,14 +5,15 @@ import { transferSound } from './samples.js';
 import { lookKey } from './choice-lock.js';
 import { readGauge } from './challenges.js';
 import { swingRuler } from './ruler-swing.js';
-import { lessons, media, LESSON_COUNT, lengths, instruments, legacyIndex, legacyPitchTarget, transferCases, mediumMiss, diagnosisFields, solutions } from './data.js';
-import { canLesson, canRoute, freshState, evidenceCount, checkFinal, checkLesson, wrongStep, reasonFits, stageDone, recordEvidence } from './model.js';
+import { lessons, media, LESSON_COUNT, lengths, instruments, legacyIndex, legacyPitchTarget, transferCases, mediumMiss, diagnosisFields, solutions, finalTasks } from './data.js';
+import { canLesson, canRoute, freshState, evidenceCount, checkFinal, checkLesson, wrongStep, reasonFits, stageDone, recordEvidence, blindOrder } from './model.js';
 import { voiceCue, voiceLines } from './voice.js';
 import { settingsContent as copy } from './settings-content.js';
 import { evidenceMatches } from './progress.js';
 import { noteHelp } from './achievement.js';
 import { recordView, recordPrintDocument } from './achievement-view.js';
-import { set, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, cancelAdvance, finalStep, configureSound, save, studentState, finalReview, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
+import { set, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, finalStep, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
+const focusFinal=selector=>app.querySelector('.final-task')?.querySelector(selector)?.focus({preventScroll:true});
 import { button, esc, icon, voiceButton, arr } from './app-markup.js';
 import { adminDock, hasSave, syncMuteButton } from './app-views.js';
 import { introSeen, openIntro, showSettings, showConcept, openFinale, pioPortrait, completion } from './app-dialogs.js';
@@ -58,19 +59,19 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   }
   if(a==='concept')return showConcept(Number(b.dataset.stage));
   if(a==='replay-concept'){const video=modalRoot.querySelector('video');if(video){video.currentTime=0;void video.play().catch(()=>{});}return;}
-  if(a==='final-step'){cancelAdvance();set.finalStep(Math.min(4,Math.max(0,Number(b.dataset.step))));set.feedback(null);updateView();return;}
+  if(a==='final-step'){set.finalStep(Math.min(4,Math.max(0,Number(b.dataset.step))));set.feedback(null);updateView();focusFinal('h2');return;}
   if(a==='mute'){const allOff=!state.settings.bgm&&!state.settings.sfx&&!state.settings.experiments&&!state.settings.voice;if(allOff){state.settings.bgm=true;state.settings.sfx=true;state.settings.experiments=true;state.settings.voice=true;state.settings.muted=false;}else state.settings.muted=!state.settings.muted;configureSound();set.playingUntil(0);clearTimeout(liveTimer);save();updateView();return;}
   if(a==='admin'){
    if(!studentState){save();set.studentState(state);set.state(structuredClone(state));state.settings.admin=true;}
    else{set.state(studentState);set.studentState(null);set.route(state.lastRoute);}
-   set.trail([]);set.feedback(null);set.finalReview(null);if(!canRoute(state,route))set.route('map');
+   set.trail([]);set.feedback(null);if(!canRoute(state,route))set.route('map');
    sound.stop();set.playingUntil(0);clearTimeout(liveTimer);configureSound();render();showSettings();return;
   }
   if(a==='reset-confirm'){openModal(`<p>${studentState?'시연 기록만 새로 시작할까? 학생 기록은 그대로야.':'현재 기록을 브라우저에 백업한 뒤 처음부터 시작할까?'}</p><p>${copy.reset}</p>`,'탐험 기록을 초기화할까요?',`${button('취소','close','','btn secondary')}${button('기록 지우기','reset','','btn danger')}`);modalRoot.querySelector('.modal-footer [data-action="close"]')?.focus();return;}
   if(a==='reset'||a==='new-start'){
    if(!studentState&&!persistence.backup()){closeModal();set.warning('원본 기록을 안전하게 보관하지 못해 초기화하지 않았어.');render();return;}
    const settings={...state.settings};set.state(freshState());for(const key of ['allowAutoplay','muted','bgm','sfx','experiments','voice','bgmVolume','sfxVolume'])state.settings[key]=settings[key];state.settings.admin=Boolean(studentState);
-   set.warning(loaded.blocked?loaded.warning:'');set.trail([]);set.finalReview(null);configureSound();navigate('home');set.trail([]);render();if(a==='new-start')openIntro('map');return;
+   set.warning(loaded.blocked?loaded.warning:'');set.trail([]);configureSound();navigate('home');set.trail([]);render();if(a==='new-start')openIntro('map');return;
   }
   if(a==='reload-screen')return location.reload();
   if(a==='retry-map'&&route==='map'&&mapFailed){if(mapModuleFailed)return location.reload();return render();}
@@ -103,16 +104,17 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
     saveCertificatePng(paper,'소리-탐험가-인증서.png').catch(()=>{if(message)message.textContent='PNG를 저장하지 못했어. 다시 눌러 줘.';}).finally(()=>{b.disabled=false;});
     return;
   }
-  if(a==='final-choice')void sound.effect('tap');
+  // 2026-12-24: every question is checked the moment it is answered. A wrong pick shows the hint and closes the options
+  // until the learner asks to choose again; nothing says which option is right.
   if(a==='final-choice'){
-   cancelAdvance();const question=Number(b.dataset.question);
-   state.finalAnswers[question]=Number(b.dataset.choice);set.feedback(finalReview?{kind:'hint',text:'다시 확인하기를 눌러 줘.'}:null);save();updateView();
-   if(finalReview)return;
-   if(question<4)set.advanceTimer(setTimeout(()=>{if(route==='final'&&finalStep===question){set.finalStep(question+1);updateView();app.querySelector('.final-task h2')?.setAttribute('tabindex','-1');app.querySelector('.final-task h2')?.focus({preventScroll:true});}},600));
-   else app.querySelector('[data-action="restore"]')?.focus({preventScroll:true});
-   return;
+   const question=Number(b.dataset.question),task=finalTasks[question],before=state.finalAnswers[question];
+   if(before!==undefined)return;
+   const pick=Number(b.dataset.choice),right=pick===task.answer;
+   state.finalAnswers[question]=pick;set.feedback(null);save();void sound.effect(right?'success':'retry');updateView();
+   focusFinal(right?'[data-action="restore"],[data-next]':'[data-action="final-retry"]');return;
   }
-  if(a==='restore'){const result=checkFinal(state);set.finalReview(result);if(!result.ok){cancelAdvance();set.finalStep(result.wrong[0]);return showFeedback('표시된 원리를 다시 살펴봐.','error');}if(!result.eligible)return showFeedback('미리보기의 선택은 모두 맞았어! 정식 복구와 인증서를 받으려면 학습 증거 20개를 모아 줘.','hint');state.restored=true;state.completedAt=new Date().toISOString();save();navigate('result');openFinale();void sound.effect('badge');return;}
+  if(a==='final-retry'){delete state.finalAnswers[finalStep];set.feedback({kind:'hint',text:finalTasks[finalStep].hint});save();updateView();focusFinal('.choice');return;}
+  if(a==='restore'){const result=checkFinal(state);if(!result.ok){set.finalStep(result.wrong[0]);set.feedback(null);updateView();return;}if(!result.eligible)return showFeedback('미리보기의 선택은 모두 맞았어! 정식 복구와 인증서를 받으려면 학습 증거 20개를 모아 줘.','hint');state.restored=true;state.completedAt=new Date().toISOString();save();navigate('result');openFinale();void sound.effect('badge');return;}
   if(i<0)return;
   if(a==='audio-retry'){void sound.replay();return;}
   if(a==='audio-dismiss'){if(/꺼짐/.test(soundProblem))set.muteNoted(true);set.soundProblem('');syncAudioNotice();return;}
@@ -136,7 +138,9 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    if(e.detail>0&&(w.challenge?.proof?.length||0)>solved)document.activeElement?.blur();
    finishInteraction(i);return;
   }
-  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}}
+  if(a==='choice'){w.choice=Number(b.dataset.choice);const result=checkLesson(state,i);if(!result.ok){misses[i]=(misses[i]||0)+1;missed(i,misses[i],a);set.feedback({kind:'hint',text:wrongStep(i,misses[i])||result.message});}
+   // 2026-12-24: the drums are judged by their trembling alone; a right answer opens the glass rooms and both are heard in turn.
+   else if(lessons[i].base===3){const pair=state.evidence[legacyIndex(2)].observation;set.lastObject('sample-both');playVisualFor(1800);sound.sequence(blindOrder(pair).map(key=>({kind:'drum',frequency:150,level:pair[key]/3})));}}
   if(a==='predict'&&!arr(w.seen).length&&lessons[i].predict?.choices[Number(b.dataset.choice)]){w.predict=Number(b.dataset.choice);if(lessons[i].base)set.feedback({kind:'hint',text:`내 예측: ${lessons[i].predict.choices[w.predict]} 이제 직접 해 보고 확인하자.`});}
   if(a==='reason'){w.reason=b.dataset.reason;if(!reasonFits(w))missed(i,1,a);if(!reasonFits(w))set.feedback({kind:'hint',text:checkLesson(state,i).message});}
   if(a==='instrument'){const t=instruments.find(t=>t.id===b.dataset.tool);w.seen=[...new Set([...arr(w.seen),t.id])];set.lastObject(t.id);const ring=t.id==='rubber'?2.5:1.7;playVisualFor(ring*1000);sound.play({frequency:t.frequency,kind:t.id,duration:ring});}
@@ -144,7 +148,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='fork-stop'){if(playingUntil<=Date.now())return;w.stopped=true;set.playingUntil(0);clearTimeout(liveTimer);sound.stop();}
   if(a==='hit')strikeAndCapture(w,w.force||1);
   if(a==='capture'){const force=w.force||1;w[b.dataset.slot]=force;playVisualFor(1000,force);sound.play({kind:'drum',frequency:150,level:force/3,duration:1});}
-  if(a==='sample-play'){const pair=state.evidence[legacyIndex(2)]?.observation;if(!pair)return;const pairKey=`${pair.a},${pair.b}`;if(w.pairKey!==pairKey){w.heardA=false;w.heardB=false;}w.pairKey=pairKey;w[b.dataset.slot==='a'?'heardA':'heardB']=true;set.lastObject(`sample-${b.dataset.slot}`);playVisualFor(1000,pair[b.dataset.slot]);sound.play({kind:'drum',frequency:150,level:pair[b.dataset.slot]/3,duration:1});}
+  if(a==='sample-play'){const pair=state.evidence[legacyIndex(2)]?.observation;if(!pair)return;const pairKey=`${pair.a},${pair.b}`;if(w.pairKey!==pairKey){w.heardA=false;w.heardB=false;}w.pairKey=pairKey;w[b.dataset.slot==='a'?'heardA':'heardB']=true;set.lastObject(`sample-${b.dataset.slot}`);playVisualFor(1000,pair[b.dataset.slot]);if(state.evidence[i])sound.play({kind:'drum',frequency:150,level:pair[b.dataset.slot]/3,duration:1});else sound.stop();}
   if(a==='length'){const length=Number(b.dataset.length);w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a==='target'){w.targetHeard=true;sound.sequence(legacyPitchTarget.map(value=>({frequency:lengths.find(l=>l.value===value).frequency,level:.5})));}
   if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});swingRuler(`.length-card[data-length="${length}"] .illustrated-ruler`,.8);if(!w.targetHeard)set.feedback({kind:'hint',text:'먼저 목표 신호를 들어 봐.'});else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){noteHelp(state,i,1);set.feedback({kind:'hint',text:result.message});}}}

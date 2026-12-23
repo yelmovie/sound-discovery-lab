@@ -1,7 +1,7 @@
 import {mountCertificateWax} from './certificate-wax.js';
 let disposeNpc;
 import { stages, lessons, lengths, LESSON_COUNT, stageLessons } from './data.js';
-import { readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute } from './model.js';
+import { readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute, checkFinal } from './model.js';
 import { SoundEngine } from './audio.js';
 import { connectRewardCards, awardRewardCards, rewardCardHold } from './map-reward-cards.js';
 import { createVoice, voiceFor, voicesFor, voiceCue } from './voice.js';
@@ -26,10 +26,10 @@ let studentState=null;
 // Older builds persisted teacher unlock. Always return to student mode on load.
 state.settings.admin=false;if(!canRoute(state,route))route='map';
 let map=null,feedback=null,liveTimer=null,playingUntil=0,visualForce=0,returnFocus=null,trail=[],soundText='',soundProblem='',muteNoted=false,lastObject='';
-let finalStep=0,finalReview=null,notebookStage=0,mapView='follow',mapNoteTimer=null;
-let advanceTimer=null,inputLockedUntil=0;
+let finalStep=0,notebookStage=0,mapView='follow',mapNoteTimer=null;
+let inputLockedUntil=0;
 // app-actions.js assigns these through here: an imported binding can be read live but not assigned.
-const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,finalReview:v=>finalReview=v,advanceTimer:v=>advanceTimer=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
+const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
 const hintLevels={};
 // Wrong choices in a row on this screen (2026-12-01): picks the step of the wrong-answer guidance. Never saved.
 const misses={},caseTries={};
@@ -194,7 +194,6 @@ function strikeAndCapture(w,force){
  playVisualFor(1000,force);
  sound.play({kind:'drum',frequency:150,level:force/3,duration:1});
 }
-function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;}
 // Only show lock guidance after the learner requests a closed destination.
 function lockedNote(n){const text=document.querySelector('#map-status');if(!text)return;void sound.effect('hint');text.textContent=n===5?'증거 20개를 모으면 소리 코어가 열려.':`${stages[n].name}${topic(stages[n].name)} 앞 시설을 복구하면 열려.`;clearTimeout(mapNoteTimer);mapNoteTimer=setTimeout(()=>{text.textContent='';},3500);}
 function syncMapView(view){mapView=view;for(const tool of document.querySelectorAll('.map-tool')){const mode=tool.dataset.view;tool.setAttribute('aria-pressed',String(view===mode));tool.setAttribute('aria-label',mapViewLabel(view,mode));tool.title=mapViewLabel(view,mode);}}
@@ -263,6 +262,8 @@ function syncLessonCue(tell=voice.say){
   group?.classList.add('next-choice-group');look=group||look;
   // A hand resting on a set of options would read as pointing at one of them, so it only rests on things to observe.
   pointed=targets.every(e=>lookActions.has(e.dataset.action))?group:null;
+  // The middle of a pair is the empty gap between its two cards: rest on the first card instead.
+  if(pointed?.matches('.sample-pair'))pointed=[...pointed.children].find(e=>e.contains(targets[0]))||pointed;
  }
  else targets[0]?.classList.add('next-target');
  aimPio(pio,look);
@@ -294,6 +295,7 @@ async function performExperimentStep(step,meta){
 }
 
 function render(){
+ placeTapCue(null); // the hand of the screen being left must not stay on the next one
  const revision=++renderRevision;mapRevision++;fitObserver?.disconnect();
  disposeNpc?.();disposeNpc=null;map?.destroy();map=null;mapFailed=false;mapModuleFailed=false;pendingMapTravel=null;
  const requested=route,n=route.startsWith('lesson/')?Number(route.split('/')[1]):-1;
@@ -308,7 +310,7 @@ function render(){
    app.querySelector('main h1')?.focus({preventScroll:true});
   });return;
  }
- const entering=voiceSeen.route!==route;sound.setScene(route.startsWith('lesson/')?'lesson':route);app.innerHTML=header()+(route==='home'?home():route==='map'?mapPage():route==='final'?finalPage():route==='result'?resultPage():lessonPage(Number(route.split('/')[1])))+adminDock()+(route==='home'?'':`<footer class="statusbar"><span id="audio-status" role="status">${esc(soundText||'소리 준비됨')}</span><span id="save-status" role="status">${esc(studentState?'교사용 시연 · 학생 기록에 저장하지 않음':warning||'이 브라우저에 자동 저장 중')}</span></footer>`)+`${warning?`<div class="save-warning" role="alert">${esc(warning)}</div>`:''}`;if(route.startsWith('lesson/')){syncLessonCue();const n=Number(route.split('/')[1]);if(entering&&lessons[n].base===8&&!state.evidence[n])whenActive(wait=>voice.say(['reader-complaint',...voiceSeen.asked],wait||700));fitExperiment();fitObserver??=new ResizeObserver(fitExperiment);fitObserver.disconnect();fitObserver.observe(app.querySelector('.experiment-board'));}if(route==='map')openMap();
+ const entering=voiceSeen.route!==route;if(entering&&route==='final')finalStep=checkFinal(state).wrong[0]??4;sound.setScene(route.startsWith('lesson/')?'lesson':route);app.innerHTML=header()+(route==='home'?home():route==='map'?mapPage():route==='final'?finalPage():route==='result'?resultPage():lessonPage(Number(route.split('/')[1])))+adminDock()+(route==='home'?'':`<footer class="statusbar"><span id="audio-status" role="status">${esc(soundText||'소리 준비됨')}</span><span id="save-status" role="status">${esc(studentState?'교사용 시연 · 학생 기록에 저장하지 않음':warning||'이 브라우저에 자동 저장 중')}</span></footer>`)+`${warning?`<div class="save-warning" role="alert">${esc(warning)}</div>`:''}`;if(route.startsWith('lesson/')){syncLessonCue();const n=Number(route.split('/')[1]);if(entering&&lessons[n].base===8&&!state.evidence[n])whenActive(wait=>voice.say(['reader-complaint',...voiceSeen.asked],wait||700));fitExperiment();fitObserver??=new ResizeObserver(fitExperiment);fitObserver.disconnect();fitObserver.observe(app.querySelector('.experiment-board'));}if(route==='map')openMap(entering&&voiceSeen.route.startsWith('lesson/')?lessons[Number(voiceSeen.route.split('/')[1])].stage:null);
  if(route==='result')mountCertificateWax(app.querySelector('.cert-paper'),{label:'울림도시\n탐험 인증',onImpact:()=>void sound.effect('hit2')});
  if(entering&&!route.startsWith('lesson/')){voiceSeen={route,text:''};if(route==='home')sayTitle();if(route==='final')whenActive(wait=>voice.say(voiceChains.final,wait||500));if(route==='result'&&state.restored&&evidenceCount(state)===LESSON_COUNT)whenActive(wait=>voice.say(voiceChains.ending,wait||1600));}
  syncRunStage();
@@ -328,7 +330,7 @@ function enterMapStage(n){
  if(n===5?!canRoute(state,'final'):!canLesson(state,n*4))return lockedNote(n);
  navigate(n===5?'final':`lesson/${stageLessons(n).find(i=>!state.evidence[i])??n*4}`);
 }
-function openMap(){
+function openMap(stand){
  const page=app.querySelector('.map-page'),canvas=page.querySelector('#world'),revision=++mapRevision;
  const current=()=>route==='map'&&revision===mapRevision&&page.isConnected;
  const status=document.createElement('div');status.className='map-load-state map-recovery';page.querySelector('.map-viewport').append(status);
@@ -346,7 +348,7 @@ function openMap(){
   status.hidden=true;
   try{
    const clearStage=dialogueStage;dialogueStage=null;
-   map=world.mountMap(canvas,state,enterMapStage,{clearStage,onMapHit:patch=>{const before=state.mapHits;state.mapHits={...before,...patch};save();awardRewardCards(before,state.mapHits);},encounterHold:rewardCardHold,encounterTone:(kind,hits)=>void(kind==='perfect'?sound.layer('perfect'):sound.effect(kind==='hit'?`hit${hits}`:kind==='contact'?'bump':kind==='victory'?'exit':kind)),mapEffect:name=>void sound.layer(name),onView:syncMapView,onTravel:syncMapTravel,onLoad:()=>{if(current()){mapFailed=false;status.hidden=true;}},onError:()=>fail(),onStep:()=>void sound.step(),residentLine:n=>stages[n].restored,onResidentNear:n=>voice.say(`restored-${n+1}`,300),villainVoice:text=>{const id=voiceFor(text);if(id)voice.say(id);},residentLabel:n=>stages[n].name+' 주민과 대화하기',onTalk:residentDialogue});
+   map=world.mountMap(canvas,state,enterMapStage,{stand,clearStage,onMapHit:patch=>{const before=state.mapHits;state.mapHits={...before,...patch};save();awardRewardCards(before,state.mapHits);},encounterHold:rewardCardHold,encounterTone:(kind,hits)=>void(kind==='perfect'?sound.layer('perfect'):sound.effect(kind==='hit'?`hit${hits}`:kind==='contact'?'bump':kind==='victory'?'exit':kind)),mapEffect:name=>void sound.layer(name),onView:syncMapView,onTravel:syncMapTravel,onLoad:()=>{if(current()){mapFailed=false;status.hidden=true;}},onError:()=>fail(),onStep:()=>void sound.step(),residentLine:n=>stages[n].restored,onResidentNear:n=>voice.say(`restored-${n+1}`,300),villainVoice:text=>{const id=voiceFor(text);if(id)voice.say(id);},residentLabel:n=>stages[n].name+' 주민과 대화하기',onTalk:residentDialogue});
    map.setView(mapView);
    if(modalRoot.querySelector('dialog')){pendingMapTravel=null;map.pause();}
    if(pendingMapTravel!==null){const target=pendingMapTravel;pendingMapTravel=null;map.walk(target);}
@@ -384,7 +386,7 @@ function sayTitle(){
  };
  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
 }
-function navigate(next){soundProblem='';sound.lastExperiment=null;voice.stop();stopExperiment();cancelAdvance();inputLockedUntil=Date.now()+300;if(!canRoute(state,next))next='map';if(next!==route)trail.push(route);const lesson=lessonFromRoute(state,next);if(lesson!==null)state.resumeLesson=lesson;else if(next==='map'&&state.evidence[state.resumeLesson])state.resumeLesson=null;route=next;feedback=null;lastObject='';clearTimeout(liveTimer);playingUntil=0;sound.stop();closeModal(false);save();render();void sound.effect('tap');window.scrollTo(0,0);document.querySelector('main h1')?.setAttribute('tabindex','-1');document.querySelector('main h1')?.focus({preventScroll:true});syncHistory();}
+function navigate(next){soundProblem='';sound.lastExperiment=null;voice.stop();stopExperiment();inputLockedUntil=Date.now()+300;if(!canRoute(state,next))next='map';if(next!==route)trail.push(route);const lesson=lessonFromRoute(state,next);if(lesson!==null)state.resumeLesson=lesson;else if(next==='map'&&state.evidence[state.resumeLesson])state.resumeLesson=null;route=next;feedback=null;lastObject='';clearTimeout(liveTimer);playingUntil=0;sound.stop();closeModal(false);save();render();void sound.effect('tap');window.scrollTo(0,0);document.querySelector('main h1')?.setAttribute('tabindex','-1');document.querySelector('main h1')?.focus({preventScroll:true});syncHistory();}
 function syncAudioNotice(){const notice=app.querySelector('.experiment-audio-notice');if(!notice)return;notice.hidden=!soundProblem;notice.querySelector('p').textContent=soundProblem;const retry=notice.querySelector('[data-action="audio-retry"]');retry.disabled=!sound.lastExperiment;retry.hidden=/꺼짐/.test(soundProblem);fitExperiment();}
 sound.onStatus=text=>{soundText=text;const el=document.querySelector('#audio-status');if(el)el.textContent=text;if(/못했어|녹음 대신/.test(text))soundProblem=text+' · 다시 듣거나 그림과 글로 계속해도 돼.';else if(/꺼짐/.test(text)){if(!muteNoted)soundProblem=text;}else if(/^(소리|신호) 재생 중/.test(text))soundProblem='';syncAudioNotice();};
 // 2026-12-22: the sound-off line above was written to an element that never existed. It now shows in the notice bar the first
@@ -401,7 +403,7 @@ sound.onLoud=()=>{
 };
 function updateView(){const focus=document.activeElement,id=focus?.id;const action=focus?.dataset?.action,key=['tool','length','medium','slot','choice','case','solution','field','value','question','step'].map(k=>focus?.dataset?.[k]?`[data-${k}="${focus.dataset[k]}"]`:'').join('');render();if(id||action)app.querySelector(id?`#${CSS.escape(id)}`:`[data-action="${action}"]${key}`)?.focus({preventScroll:true});}
 function showFeedback(text,kind='hint'){feedback={text,kind};if(kind==='error')void sound.effect('retry',{polite:true});updateView();}
-function openModal(content,label,footer=button('닫기','close','','btn primary'),kind='standard'){const hadPreview=Boolean(previewVisual);stopExperiment();if(hadPreview)render();cancelAdvance();if(!modalRoot.querySelector('dialog'))returnFocus=document.activeElement;modalRoot.innerHTML=`<dialog class="modal-${kind}" aria-label="${label}"><div class="modal-heading"><h2>${label}</h2>${kind==='settings'?'':button(icon('close'),'close','aria-label="닫기"','icon-btn')}</div><div class="modal-body">${content}</div><div class="modal-footer${kind==='settings'?' science-settings-footer':''}">${footer}</div></dialog>`;const dialog=modalRoot.querySelector('dialog');dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal();});dialog.addEventListener('click',e=>{if(e.target===dialog&&kind!=='settings'){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});map?.pause(true);if(kind!=='concept'&&kind!=='film')void sound.effect(kind==='discovery'?'success':'open');dialog.showModal();(dialog.querySelector('.modal-heading button')||dialog.querySelector('.modal-footer [data-action="close"]'))?.focus({preventScroll:true});syncHistory();}
+function openModal(content,label,footer=button('닫기','close','','btn primary'),kind='standard'){const hadPreview=Boolean(previewVisual);stopExperiment();if(hadPreview)render();if(!modalRoot.querySelector('dialog'))returnFocus=document.activeElement;modalRoot.innerHTML=`<dialog class="modal-${kind}" aria-label="${label}"><div class="modal-heading"><h2>${label}</h2>${kind==='settings'?'':button(icon('close'),'close','aria-label="닫기"','icon-btn')}</div><div class="modal-body">${content}</div><div class="modal-footer${kind==='settings'?' science-settings-footer':''}">${footer}</div></dialog>`;const dialog=modalRoot.querySelector('dialog');dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal();});dialog.addEventListener('click',e=>{if(e.target===dialog&&kind!=='settings'){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});map?.pause(true);if(kind!=='concept'&&kind!=='film')void sound.effect(kind==='discovery'?'success':'open');dialog.showModal();(dialog.querySelector('.modal-heading button')||dialog.querySelector('.modal-footer [data-action="close"]'))?.focus({preventScroll:true});syncHistory();}
 function closeModal(focus=true){voice.stop();modalRoot.querySelector('video')?.pause();sound.setScene(route.startsWith('lesson/')?'lesson':route);modalRoot.querySelector('dialog')?.close();modalRoot.innerHTML='';map?.pause(false);if(focus&&returnFocus?.isConnected)returnFocus.focus();syncHistory();}
 function notebook(stage=route.startsWith('lesson/')?lessons[Number(route.split('/')[1])].stage:notebookStage){
  notebookStage=stage;
@@ -438,14 +440,14 @@ app.addEventListener('click',handleClick);modalRoot.addEventListener('click',han
 document.addEventListener('keydown',e=>{if(!e.repeat&&navigator.userActivation?.isActive!==false)void sound.unlock();},{capture:true});
 // The 'look again' picture card is not a native button, so Enter and Space press it.
 app.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&e.target instanceof Element&&e.target.matches('[role="button"][data-action]')){e.preventDefault();e.target.click();}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){const hadPreview=Boolean(previewVisual);stopExperiment();cancelAdvance();modalRoot.querySelector('video')?.pause();for(const w of Object.values(state.work))if(w.challenge)w.challenge.sounding=false;sound.stop();playingUntil=0;clearTimeout(liveTimer);if(hadPreview||route.startsWith('lesson/'))render();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){const hadPreview=Boolean(previewVisual);stopExperiment();modalRoot.querySelector('video')?.pause();for(const w of Object.values(state.work))if(w.challenge)w.challenge.sounding=false;sound.stop();playingUntil=0;clearTimeout(liveTimer);if(hadPreview||route.startsWith('lesson/'))render();}});
 document.addEventListener('keydown',e=>{
  if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey||modalRoot.querySelector('dialog')||runStage)return;
  if(e.target instanceof Element&&e.target.closest('input,select,textarea,[contenteditable="true"]'))return;
  const t=state.settings.admin&&adminTargets(),next=t&&(e.key==='ArrowLeft'?t.prev:t.next);
  if(next){e.preventDefault();navigate(next);}
 });
-window.addEventListener('pagehide',()=>{const hadPreview=Boolean(previewVisual);stopExperiment();cancelAdvance();clearTimeout(liveTimer);playingUntil=0;for(const w of Object.values(state.work))if(w.challenge)w.challenge.sounding=false;sound.stop();map?.destroy();if(hadPreview||route.startsWith('lesson/'))render();});
+window.addEventListener('pagehide',()=>{const hadPreview=Boolean(previewVisual);stopExperiment();clearTimeout(liveTimer);playingUntil=0;for(const w of Object.values(state.work))if(w.challenge)w.challenge.sounding=false;sound.stop();map?.destroy();if(hadPreview||route.startsWith('lesson/'))render();});
 render();
 // Browser back stays inside the app (2026-11-21): one app history entry sits above the page's own entry.
 // Back closes an open window first, otherwise goes lesson → map → home; from home the next back leaves as usual.
@@ -483,4 +485,4 @@ window.addEventListener('resize',()=>{syncExperimentPlayer();fitExperiment();});
 window.visualViewport?.addEventListener('resize',fitExperiment);
 document.fonts.ready.then(fitExperiment);
 // Shared with the modules split out of this file (2026-12-05): app-markup, app-views, app-dialogs, app-actions.
-export { set, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, finalReview, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, cancelAdvance, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
+export { set, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };

@@ -63,7 +63,7 @@ test('the signal control prepares silently, mixer sliders are heard but not judg
   mix.act('check');assert.equal(count(mix),1);assert.equal(mix.events.length,3);
 });
 
-test('the cheer relay wakes each stand with its own strength and finishes on the last beat',()=>{
+test('the puppet show plays each footstep with its own strength and finishes on the last beat',()=>{
   const t=trial('sort');
   t.act('beat');t.act('beat',0);t.act('parcel',1);assert.equal(t.w.challenge.sequence,undefined,'a beat needs a strength 1–3');
   for(const n of [1,3])t.act('beat',n);

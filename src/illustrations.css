@@ -37,7 +37,6 @@
 .length-card.key .illustrated-ruler{height:100px}
 .mix-device .illustrated-ruler{height:100%;max-height:100%}
 .live-wave{display:block;border-radius:10px;background:linear-gradient(180deg,var(--gray-98b),var(--sage-96b))}
-.live-wave .scope-grid{fill:none;stroke:var(--green-82);stroke-width:.6;opacity:.6}
 .live-wave .scope-center{fill:none;stroke:var(--green-70);stroke-width:1;stroke-dasharray:4 3}
 .live-wave .scope-trace-underlay{fill:none;stroke:rgb(var(--teal-53b-rgb) / .082);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .live-wave .scope-trace{fill:none;stroke:var(--teal-47b);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}

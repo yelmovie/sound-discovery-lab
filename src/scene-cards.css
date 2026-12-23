@@ -18,11 +18,12 @@
 .experiment-content .ruler-adjustment .live-scope{border:0}
 .experiment-content .target-row{justify-content:center;background:none}
 .experiment-content .case-tabs>.btn[aria-pressed="true"]{background:var(--lab-accent);border-color:var(--lab-accent);color:var(--white)}
-.pitch-contour{width:min(100%,260px);height:clamp(44px,16cqh,116px);border-radius:12px;background:var(--paper)}
-.pitch-grid,.pitch-line{fill:none;stroke-linecap:round}
-.pitch-grid{stroke:var(--slate-80);stroke-dasharray:2 4}
-.pitch-line{stroke:var(--lab-accent);stroke-width:2.5;stroke-linejoin:round}
-.pitch-point{fill:var(--lab-accent);stroke:var(--paper);stroke-width:1}
+/* The target melody (2026-12-24): 삐오 sits on a post as high as the note sounds. */
+.pitch-posts{width:min(100%,300px);height:clamp(84px,20cqh,150px);padding:4px;border-radius:14px;background:var(--paper)}
+.pitch-block{fill:var(--lab-accent);stroke:var(--paper);stroke-width:1}
+.pitch-posts text{text-anchor:middle;font-weight:800;fill:var(--ink)}
+.pitch-end,.pitch-no{font-size:16px}.pitch-ask{font-size:20px}
+.pitch-arrow{fill:none;stroke:var(--lab-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .wave-placeholder{display:block;height:clamp(28px,10cqh,76px);border:1px dashed var(--teal-60);border-radius:8px}
 .sample-pair.large .wave-placeholder{height:clamp(60px,30cqh,260px)}
 .experiment-content .transmission-path{display:flex;justify-content:center;align-items:center;flex-wrap:wrap}
@@ -146,7 +147,7 @@ button.fork-display:focus-visible{outline:3px solid var(--teal-68);outline-offse
  .challenge-shell[data-challenge="melody"] .challenge-workspace{grid-template-columns:minmax(0,1.5fr) minmax(0,.75fr);grid-template-rows:minmax(0,1fr)}
  .challenge-shell .compose-console{grid-template-rows:auto auto;align-content:center;gap:5px}
  .challenge-shell .melody-target>.btn{min-height:44px;padding:4px 12px}
- .challenge-shell .melody-target .pitch-contour{width:min(100%,158px);height:50px}
+ .challenge-shell .melody-target .pitch-posts{width:min(100%,170px);height:72px;padding:0}
  .challenge-shell .melody-slots>.melody-slot{min-height:0;padding:2px 4px;gap:0}
  .challenge-shell .melody-slots>.melody-slot small{display:none}
  .challenge-shell[data-challenge="melody"] .length-options{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:5px}

@@ -14,7 +14,7 @@ export const treasureNodes=['forest','eastMid','westBottom'];
 export const restNode='spawn';
 export const basePlace={x:1530,y:528,width:200};
 // Sprites painted on the map canvas (data.js lists every file of the folder for the build: mapNodeAssets).
-const nodeSprites=['medal-0','medal-1','medal-2','medal-3','medal-4','medal-core','medal-villain','medal-treasure','medal-rest','badge-check','badge-lock','star','star-off','pulse','connector','sparkle'];
+const nodeSprites=['medal-0','medal-1','medal-2','medal-3','medal-4','medal-core','medal-villain','medal-treasure','medal-rest','badge-check','badge-lock','star','star-off','connector','sparkle'];
 
 // Star 1: the place's lessons are done. Star 2: its noise speaker was driven off (also its card). Star 3: its
 // three-note celebration signal on the map was played.
@@ -200,8 +200,7 @@ export function mountMapNodes({frame,page,world,state,done,walkTo,fx=()=>{},redu
   function paintCables(c,t){
     if(!wired)bakeWires();
     c.drawImage(wires,0,0);
-    if(!ok(art.pulse))return;
-    const calm=reduced(),ratio=art.pulse.naturalHeight/art.pulse.naturalWidth;
+    const calm=reduced();
     for(const route of routes){
       const {lit,open}=cableState(route);if(!open||route.points.length<2)continue;
       const count=Math.max(1,Math.round(route.total/(lit?230:420))),speed=lit?150:70,width=lit?46:36;
@@ -210,7 +209,9 @@ export function mountMapNodes({frame,page,world,state,done,walkTo,fx=()=>{},redu
         // Fade in at the facility and out at the core so pulses do not pop.
         const edge=Math.min(1,head/40,(route.total-head)/40);
         c.save();c.translate(at.x,at.y);c.rotate(Math.atan2(at.dy,at.dx));c.globalAlpha=(lit?1:.55)*Math.max(0,edge);
-        c.drawImage(art.pulse,-width/2,-width*ratio/2,width,width*ratio);c.restore();
+        // 2026-12-24: a round ripple, small at both ends (the old picture was a jagged line that read as a graph).
+        c.beginPath();for(let x=-width/2;x<=width/2;x++)c.lineTo(x,Math.sin(x/width*Math.PI*4)*Math.cos(x/width*Math.PI)*6);
+        c.lineJoin=c.lineCap='round';c.strokeStyle='#1f9fc4';c.lineWidth=5.5;c.stroke();c.strokeStyle='#e9fdff';c.lineWidth=2.6;c.stroke();c.restore();
       }
     }
   }

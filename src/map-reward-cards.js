@@ -18,7 +18,7 @@ const cards=()=>set??=createRewardCards({
   particles:['note','circle','spark','star'],
   colors:['#ffbd58','#bceced','#22d3df','#c1a3ff','#086a73','#ffffff'],
   // Card back: the sound wave of the app icon (index.html).
-  emblem:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32h8l5-16 9 33 9-34 6 17h11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  emblem:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32q6-36 12 0t12 0 12 0 12 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   sound:name=>host.sound(name),
   inertRoot:()=>document.querySelector('#app'),
 });

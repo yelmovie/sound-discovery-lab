@@ -32,7 +32,7 @@ export function experimentPlan(index,work={},evidence={}){
   case 3:
    if(!records[legacyIndex(2)]?.observation)return [end('먼저 관찰 활동에서 A와 B를 기록해 줘.',`[data-action="goto"][data-route="lesson/${legacyIndex(2)}"]`)];
    {const slots=blindOrder(records[legacyIndex(2)].observation);
-   return [action('sample-play',{slot:slots[0]},'북 1을 들어 봐. 콩알이 얼마나 튀어?',1600),action('sample-play',{slot:slots[1]},'북 2도 듣고 콩알 높이를 비교해 봐.',1600),end('두 북을 들은 그대로 골라 봐.',choices)];}
+   return [action('sample-play',{slot:slots[0]},'북 1의 떨림을 봐. 콩알이 얼마나 튀어?',1600),action('sample-play',{slot:slots[1]},'북 2도 보고 콩알 높이를 비교해 봐.',1600),end('떨림만 보고, 소리가 더 클 북을 골라 봐.',choices)];}
   case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('들은 소리를 떠올리며 골라 봐.',choices)];
   case 5:return [action('target',{},'목표 신호의 세 음을 들어 봐.',2600),end('길이가 다른 자를 눌러 네가 연주해 봐.','[data-action="note"]')];
   case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('들은 것을 떠올리며 골라 봐.',choices)];
@@ -55,7 +55,7 @@ function challengePlan(id,c){
   case 'parts':return [observe('listen',{},'물체를 울리고 떨리는 곳을 관찰해 봐.',2500),end('먼저 떨리기 시작한 부분을 직접 골라 봐.','[data-action="challenge-select"]')];
   case 'rhythm':{const restart=c.sequence?.at(-1)==='울림';return [preview(id,{kind:'fork',frequency:520,level:.5,duration:1.3},{sounding:true},'.rhythm-art','울릴 때 떨림과 소리를 관찰해 봐.'),preview(id,null,{sounding:false},'.rhythm-art','멈추면 소리도 쉬는지 비교해 봐.',1300),end(restart?'처음부터를 눌러 신호를 다시 연주해 봐.':'이제 목표의 울림과 쉼을 직접 만들어 봐.',restart?'[data-action="challenge-clear"]':rhythmControls)];}
   case 'signal':return [preview(id,{kind:'drum',frequency:150,level:1/3,duration:.9},{force:1},'.signal-lab','같은 북을 약하게 친 소리를 들어 봐.'),preview(id,{kind:'drum',frequency:150,level:1,duration:.9},{force:3},'.signal-lab','세게 친 소리와 크기를 비교해 봐.'),end('요청을 보고 북을 알맞은 길이만큼 쓸어 쳐 봐.','.swipe-pad')];
-  case 'sort':return [preview(id,{kind:'drum',frequency:150,level:1/3,duration:.9},{force:1},'.cheer-drum','살살 치면 북이 작게 떨리고 작은 소리가 나.'),preview(id,{kind:'drum',frequency:150,level:1,duration:.9},{force:3},'.cheer-drum','세게 치면 북이 크게 떨리고 큰 소리가 나.'),end(cheerSteps()?'응원석에 알맞은 세기를 골라 직접 북을 쳐 봐.':'표시가 알맞은 세기 칸에 올 때 직접 북을 쳐 봐.',adjustmentCue(id).target)];
+  case 'sort':return [preview(id,{kind:'drum',frequency:150,level:1/3,duration:.9},{force:1},'.cheer-drum','살살 치면 북이 작게 떨리고 작은 소리가 나.'),preview(id,{kind:'drum',frequency:150,level:1,duration:.9},{force:3},'.cheer-drum','세게 치면 북이 크게 떨리고 큰 소리가 나.'),end(cheerSteps()?'동물에게 어울리는 세기를 골라 직접 북을 쳐 봐.':'표시가 알맞은 세기 칸에 올 때 직접 북을 쳐 봐.',adjustmentCue(id).target)];
   case 'melody':return [observe('listen',{},'목표 멜로디의 높낮이를 들어 봐.',3000),end('목표와 같은 순서가 되게 자를 칸에 끌어다 놓아 봐.','[data-action="challenge-note"]')];
   case 'mix':return [preview(id,{kind:'ruler',frequency:lengths[0].frequency,level:1/3,duration:1},{length:18,force:1},'.mix-preview','먼저 긴 자를 약하게 튕긴 소리야.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1/3,duration:1},{length:6,force:1},'.mix-preview','같은 세기에서 길이만 바꾼 소리를 비교해 봐.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1,duration:1},{length:6,force:3},'.mix-preview','길이를 그대로 두고 세기만 바꿨어.'),end('주문을 보고 길이와 세기를 직접 맞춰 봐.','#mix-length')];
   case 'sensor':return [preview(id,null,{},'.scene-question','그림에서 소리가 난 곳과 듣는 곳을 찾아봐.',1800),end('두 곳 사이의 물질에 감지기를 직접 놓아 봐.','[data-action="challenge-zone"]')];

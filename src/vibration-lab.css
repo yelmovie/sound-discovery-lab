@@ -68,6 +68,9 @@
 .vibration-controls .signal-score{min-height:0}
 .rubber-assembly .rubber-body{min-height:0}
 
+/* 2026-12-24: in a tall narrow column (tablet upright) the fork and its block shrank apart; the pair keeps its own shape. */
+.vibration-art:has(>.fork-assembly,>.object-frame .fork-assembly){container-type:inline-size}
+.vibration-art .fork-assembly{max-height:118cqw;margin-block:auto}
 .fork-assembly>.prop-img{left:5%;bottom:0;width:90%;height:24%}
 .fork-metal,.drum-scene{position:absolute;display:block;pointer-events:none}
 .fork-metal{left:15%;bottom:12%;width:70%;height:88%}
@@ -92,13 +95,13 @@
  .fork-prong-left{clip-path:inset(0 50% 41.5% 0) view-box;--fork-direction:1}
  .fork-prong-right{clip-path:inset(0 0 41.5% 50%) view-box;--fork-direction:-1}
  .fork-motion-traces{fill:none;stroke:var(--teal-46b);stroke-width:5;stroke-linecap:round;transform-box:view-box;transform-origin:50% 0;animation:fork-traces 460ms ease-out infinite}
- .pulse .drum-mallet{transform-box:view-box;transform-origin:578px 200px;animation:drum-strike 650ms ease-out both}
+ .pulse .drum-mallet{transform-box:view-box;transform-origin:578px 200px;animation:drum-strike 650ms var(--late,0ms) ease-out both}
  .pulse .drum-membrane{display:inline;clip-path:ellipse(28.9% 16.15% at 44% 30.6%) view-box}
- .pulse .drum-membrane-texture{animation:drum-rebound 760ms 87ms ease-out both}
- .pulse .drum-impact-shade{animation:drum-shade 540ms 87ms ease-out both}
+ .pulse .drum-membrane-texture{animation:drum-rebound 760ms calc(87ms + var(--late,0ms)) ease-out both}
+ .pulse .drum-impact-shade{animation:drum-shade 540ms calc(87ms + var(--late,0ms)) ease-out both}
  .pulse .drum-ripples{
   transform-box:fill-box;transform-origin:center;fill:none;stroke:var(--orange-53);stroke-width:4;
-  animation:drum-radiate 570ms 92ms ease-out both
+  animation:drum-radiate 570ms calc(92ms + var(--late,0ms)) ease-out both
  }
  .pulse .drum-scene .drum-skin{opacity:0}
  .waveform-live .wave-envelope{

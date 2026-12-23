@@ -69,6 +69,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.run-chip svg.is-post { height: 30px; stroke: var(--teal); stroke-width: 8; stroke-linecap: butt; }
 .run-chip.now { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
 .run-chip.filled { border-color: var(--teal); background: var(--mist-93); color: var(--teal); }
 /* 2026-12-05 (I2): the step to read now, lit while both moves are lit. */

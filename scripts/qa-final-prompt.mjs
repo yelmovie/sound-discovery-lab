@@ -105,14 +105,14 @@ try{
     const fixture=structuredClone(earned);fixture.restored=false;fixture.completedAt=null;fixture.lastRoute='final';fixture.settings.muted=true;
     fixture.finalAnswers=Object.fromEntries(finalTasks.map((t,n)=>[n,n===q?1-t.answer:t.answer]));
     await page.evaluate(s=>localStorage.setItem('ullim-city-v1',JSON.stringify(s)),fixture);await page.reload();
-    await page.locator('[data-action="restore"]').click();assert.match(await page.locator('.final-progress').textContent(),/선택 5 \/ 5.*맞음 4 \/ 5/);
-    assert.equal(await page.locator('.final-steps .needs-review').count(),1);assert.equal(await page.locator('.final-evidence-hint').textContent(),'근거 힌트 '+finalTasks[q].hint);
+    assert.equal(await page.locator('.final-progress').textContent(),'4 / 5');assert.equal(await page.locator('[data-action="restore"]').count(),0);
+    assert.equal(await page.locator('.final-steps .needs-review').count(),1);assert.equal(await page.locator('.final-evidence-hint p').textContent(),'다시 생각해 보자 '+finalTasks[q].hint);
     assert.deepEqual((await saved(page)).finalAnswers,fixture.finalAnswers);assert.equal((await saved(page)).restored,false);
     await layout(page,`final-${size.width}-wrong-${q+1}`);
-    await page.locator(`[data-action="final-choice"][data-question="${q}"][data-choice="${finalTasks[q].answer}"]`).click();
+    await page.locator('[data-action="final-retry"]').click();await page.locator(`[data-action="final-choice"][data-question="${q}"][data-choice="${finalTasks[q].answer}"]`).click();
     assert.equal((await saved(page)).restored,false);
-    assert.match(await page.locator('.final-progress').textContent(),/맞음 4 \/ 5/);
-    assert.equal(await page.locator('.final-steps .needs-review').count(),1);
+    assert.equal(await page.locator('.final-progress').textContent(),'5 / 5');
+    assert.equal(await page.locator('.final-steps .needs-review').count(),0);
    }
    await page.locator('[data-action="restore"]').click();await page.locator('dialog .film-skip').click();
    assert.equal((await saved(page)).restored,true);await page.locator('.cert-paper:not(.preview)').waitFor();await page.evaluate(()=>document.fonts.ready);
@@ -125,7 +125,7 @@ try{
     note('certificate PNG 2400×1697 and one-page A4 landscape PDF generated locally');
    }
    await page.reload();assert.equal((await saved(page)).restored,true);assert.equal(await page.locator('dialog #finale-video').count(),0);
-   note(`${size.width}×${size.height}: all five wrong positions and evidence hints, retained choices, explicit recheck, certificate and reload (earned-record fixtures)`);
+   note(`${size.width}×${size.height}: all five wrong positions and evidence hints, retained choices, choose again, certificate and reload (earned-record fixtures)`);
    await context.close();
   }
  }
