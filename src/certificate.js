@@ -23,9 +23,8 @@ export function certificateResult({genuine, evidence, restored, date, findings, 
       </article>
       ${genuine ? '<p class="cert-note">이름과 학교 정보는 인쇄한 뒤 적어요.</p>' : ''}
       <div class="result-actions">
-        ${genuine ? '<button class="btn primary" data-action="print">인쇄·PDF 저장</button><button class="btn secondary" data-action="cert-png">PNG 저장</button>' : '<button class="btn primary" data-action="goto" data-route="map">증거 모으러 가기</button>'}
+        ${genuine ? '<button class="btn primary" data-action="print">인쇄·PDF 저장</button><button class="btn secondary" data-action="cert-png">PNG 저장</button><button class="btn quiet" data-action="goto" data-route="map">닫기</button>' : '<button class="btn primary" data-action="goto" data-route="map">증거 모으러 가기</button>'}
         <button class="btn quiet" data-action="notebook">증거 노트</button>
-        ${genuine ? '<button class="btn quiet" data-action="goto" data-route="map">지도</button>' : ''}
         ${endingVoice}
       </div>
       <p class="cert-error" role="status" aria-live="polite"></p>
