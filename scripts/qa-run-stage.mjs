@@ -96,6 +96,7 @@ async function playRhythm(name, size, touch) {
   // The Meshy drum bodies and gate arch replace the plain shapes once they load (2026-11-21).
   await page.waitForFunction(() => { const m = document.querySelector('.run-stage')?.runProbe?.()?.models; return m?.arch && m.drums === 10; }, null, { timeout: 20000 });
   note(`${name}: Meshy gate arch and 10 drum bodies loaded`);
+  assert.deepEqual(await page.locator('.run-goal .run-chip').evaluateAll(chips => chips.map(c => [c.textContent.trim(), c.querySelector('img')?.naturalWidth > 0 && c.querySelector('img').src.match(/signal-(\w+)/)[1]])), rhythms[0].map(b => [b, b === '쉼' ? 'rest' : 'ring']), 'the goal shows a shaking or a held fork');
   await page.screenshot({ path: path.join(out, `${name}-start.png`) });
   const practice = stones('rhythm', 'practice');
   await go.jumpTo(practice[0]); await page.waitForTimeout(120); assert.match(await line(page), /떨리면서 소리/);

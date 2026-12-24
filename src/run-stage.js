@@ -44,10 +44,10 @@ function sign(text, { color = '#17394b' } = {}) {
 }
 
 // 2026-12-11: each drum carries its own step on the skin. The skin is tinted by the move it asks for (orange: jump,
-// blue: walk) and shows the goal's wave (울림) or flat line (쉼) with the move under it. The camera sees the skin at
+// blue: walk) and shows the goal's shaking (울림) or held (쉼) fork with the move under it. The camera sees the skin at
 // a low angle, so the drawing is made SQUASH times taller to read upright.
 const SQUASH = 2.6, MOVE = { jump: { text: '점프', skin: '#ff9a3c', ink: '#7a2f06' }, walk: { text: '걷기', skin: '#5aa7e6', ink: '#0d3b66' } };
-function paintDrumMark(g, { signal, move, played, current }) {
+function paintDrumMark(g, { signal, move, played, current }, art) {
   const W = 512, cx = W / 2, look = MOVE[move]; g.clearRect(0, 0, W, W);
   g.lineCap = g.lineJoin = 'round';
   g.globalAlpha = played ? .55 : .93; g.fillStyle = played ? '#9fd3cd' : look.skin;
@@ -57,17 +57,14 @@ function paintDrumMark(g, { signal, move, played, current }) {
   g.save(); g.setTransform(1, 0, 0, SQUASH, 0, 0);
   const ink = played ? '#086a73' : look.ink, outline = (draw, width) => { g.strokeStyle = ink; g.lineWidth = width + 10; draw(); g.stroke(); g.strokeStyle = '#fffdf3'; g.lineWidth = width; draw(); g.stroke(); };
   const word = (text, x, y, size) => { g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = ink; g.strokeText(text, x, y); g.fillStyle = '#fffdf3'; g.fillText(text, x, y); };
-  const moveRow = signal ? 132 : 98, size = signal ? 62 : 76;
+  const moveRow = signal ? 132 : 98, size = signal ? 58 : 76;
   if (signal) {
-    const line = () => {
-      g.beginPath(); g.moveTo(80, 62);
-      if (signal === '울림') for (let x = 80; x <= 262; x += 4) g.lineTo(x, 62 - 22 * Math.sin((x - 80) / 182 * Math.PI * 6));
-      else g.lineTo(262, 62);
-    };
-    g.globalAlpha = played ? .6 : 1; outline(line, 14); word(signal, 352, 64, 58); g.globalAlpha = 1;
+    g.globalAlpha = played ? .6 : 1;
+    if (art) { g.fillStyle = '#fffdf3'; g.beginPath(); g.roundRect(84, 36, 120, 125, 12); g.fill(); g.drawImage(art, 88, 40, 112, 117); }
+    word(signal, 326, 66, 62); g.globalAlpha = 1;
   }
   // The move: an arc for a jump, two footprints for a walk. A done step shows a tick instead.
-  const ix = cx - (signal ? 92 : 108), iy = moveRow;
+  const ix = signal ? 250 : cx - 108, iy = moveRow;
   if (played) outline(() => { g.beginPath(); g.moveTo(ix - 24, iy); g.lineTo(ix - 6, iy + 16); g.lineTo(ix + 26, iy - 18); }, 12);
   else if (move === 'jump') {
     outline(() => { g.beginPath(); g.moveTo(ix - 32, iy + 22); g.quadraticCurveTo(ix - 2, iy - 40, ix + 24, iy + 10); }, 10);
@@ -77,7 +74,7 @@ function paintDrumMark(g, { signal, move, played, current }) {
     g.beginPath(); g.ellipse(ix + dx, iy + dy + 6, 10, 15, 0, 0, Math.PI * 2); g.stroke(); g.fill();
     g.beginPath(); g.arc(ix + dx, iy + dy - 17, 6, 0, Math.PI * 2); g.stroke(); g.fill();
   }
-  word(played ? '완료' : look.text, cx + 40, moveRow + 2, size);
+  word(played ? '완료' : look.text, signal ? 356 : cx + 40, moveRow + 2, size);
   g.restore();
 }
 
@@ -137,7 +134,7 @@ export function openRunStage(host, o) {
   add(tiled(new THREE.PlaneGeometry(120, waterDepth), 120, waterDepth, 7), water, 0, WATER, z(course.length / 2)).rotation.x = -Math.PI / 2;
   const padMaterial = lambert('#ead9a6'), plankMaterial = lambert('#a8733f'), stoneSide = lambert('#c4532f'), skin = lambert('#fbf1d7'), floorMaterial = lambert('#e3d5b7');
   const benchMaterial = lambert('#8a6a4c'), clampMaterial = lambert('#4f5d6b'), keyMaterials = {}, gapShadow = keep(new THREE.MeshBasicMaterial({ color: 0x10242c, transparent: true, opacity: .16, depthWrite: false }));
-  const stones = new Map(), keys = new Map(), tiles = new Map(), sectionOf = p => `${p.section}:${p.index}`;
+  const stones = new Map(), keys = new Map(), tiles = new Map(), forks = {}, sectionOf = p => `${p.section}:${p.index}`;
   const tileSides = Array.from({ length: course.lanes ? laneCount(id) : 3 }, (_, n) => lambert(course.lanes ? LANE_LOOK[id][n] : '#ffffff'));
   for (const p of course.platforms) {
     // Pads, floor and drums stand in the water: their bodies go below the surface, nothing hovers.
@@ -163,7 +160,7 @@ export function openRunStage(host, o) {
       const glow = add(new THREE.RingGeometry(.9, 1.02, 48), keep(new THREE.MeshBasicMaterial({ color: '#ffd257', transparent: true, opacity: 0, depthWrite: false })), 0, 0, .012, top);
       glow.renderOrder = 2;
       let look = '';
-      const mark = state => { const next = JSON.stringify(state); if (next === look) return; look = next; paintDrumMark(canvas.getContext('2d'), state); face.needsUpdate = true; };
+      const mark = state => { const next = JSON.stringify(state); if (next === look) return; look = next; paintDrumMark(canvas.getContext('2d'), state, forks[state.signal]); face.needsUpdate = true; };
       const entry = { p, side, top, rings, glow, mark, ringFrom: 0, ringEnds: 0, tried: false, current: false, redraw: () => { look = ''; } };
       stones.set(sectionOf(p), entry); animated.push(entry);
     } else if (p.kind === 'key') {
@@ -353,7 +350,9 @@ export function openRunStage(host, o) {
   // ---- state → pictures ----
   let stamp = '', spoken = '';
   const told = new Set();
-  document.fonts?.ready.then(() => { if (destroyed) return; for (const entry of stones.values()) entry.redraw(); stamp = ''; });
+  const repaintDrums = () => { if (destroyed) return; for (const entry of stones.values()) entry.redraw(); stamp = ''; };
+  document.fonts?.ready.then(repaintDrums);
+  if (id === 'rhythm') for (const [label, name] of [['울림', 'ring'], ['쉼', 'rest']]) loadImage(`/image/generated/activity/signal-${name}.webp`).then(image => { forks[label] = image; repaintDrums(); }, () => {}); // without the picture the word stays
   function syncState() {
     let c = o.challenge();
     if (id === 'rhythm' && !finished && rhythmNeedsRestart(c) && !checkChallenge(id, c)) {

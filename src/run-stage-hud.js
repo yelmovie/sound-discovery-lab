@@ -4,13 +4,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const arrow = { up: 'M12 19V5m-6 6 6-6 6 6', down: 'M12 5v14m-6-6 6 6 6-6', left: 'M19 12H5m6-6-6 6 6 6', right: 'M5 12h14m-6-6 6 6-6 6' };
 const directionName = { up: '앞으로', down: '뒤로', left: '왼쪽으로', right: '오른쪽으로' };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-// The same sign the 2D request draws: a wave for 울림, a flat line for 쉼, a post of one to three blocks for pitch (the higher
-// the post, the higher the sound; lines at three heights read as a music staff, 2026-12-24).
+// The same signs the 2D requests draw: a shaking or a held fork for 울림 and 쉼 (a wave and a flat line read as electric symbols,
+// 2026-12-24), a post of one to three blocks for pitch (the higher the post, the higher the sound). The other stages show a wave.
 const post = length => Array.from({ length: length === 6 ? 3 : length === 12 ? 2 : 1 }, (_, n) => `M24 ${26 - n * 11}h24`).join('');
 const trace = goal => goal.value ? post(goal.value) : signalLine(goal.label);
+const fork = label => `<img src="/image/generated/activity/signal-${label === '쉼' ? 'rest' : 'ring'}.webp" alt="" decoding="sync">`;
 
 export function createRunHud(host, { id, title, canJump, onClassic }) {
-  const melody = id === 'melody';
+  const melody = id === 'melody', rhythm = id === 'rhythm';
   host.innerHTML = `<canvas class="run-canvas" aria-hidden="true"></canvas>
 <p class="run-loading" role="status">달리기 무대를 준비하고 있어…</p>
 <header class="run-head">
@@ -37,7 +38,7 @@ ${melody ? `<button type="button" class="run-key run-unit" data-run-unit>${svg('
       // The melody is a listening task. Once played, the neutral contour supplies the
       // same pitch evidence as the audio for learners who cannot hear the playback.
       const showContour = !melody || heard || finished;
-      const markup = goal.map((g, n) => `<span class="run-chip ${g.filled ? 'filled' : ''} ${n === now ? 'now' : ''} ${n === now && action === 'choose' ? 'is-look' : ''}"><svg viewBox="0 0 72 30" ${melody && showContour ? 'class="is-post" ' : ''}aria-hidden="true"><path d="${showContour ? trace(g) : 'M29 15h14'}"/></svg><b>${melody ? n + 1 : esc(g.label)}${g.filled ? ' ✓' : ''}</b></span>`).join('');
+      const markup = goal.map((g, n) => `<span class="run-chip ${g.filled ? 'filled' : ''} ${n === now ? 'now' : ''} ${n === now && action === 'choose' ? 'is-look' : ''}">${rhythm ? fork(g.label) : `<svg viewBox="0 0 72 30" ${melody && showContour ? 'class="is-post" ' : ''}aria-hidden="true"><path d="${showContour ? trace(g) : 'M29 15h14'}"/></svg>`}<b>${melody ? n + 1 : esc(g.label)}${g.filled ? ' ✓' : ''}</b></span>`).join('');
       if (markup !== lastGoal) {
         lastGoal = markup; goalRow.innerHTML = markup;
         goalRow.setAttribute('role', 'img');
