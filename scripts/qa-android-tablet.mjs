@@ -325,7 +325,8 @@ async function mapReturn(view,stage){
     const fromMap=stage%2===1;
     await seed(page,(stage+1)*4,fromMap?'map':`lesson/${stage*4}`,`s.mapHits={${Array.from({length:stage},(_,n)=>`${n}:3`).join(',')}}`);
     if(fromMap){await page.waitForFunction(()=>document.querySelector('.map-load-state')?.hidden);await page.locator(`.map-node[data-stage="${stage}"]`).dispatchEvent('click');}
-    await at(`lesson/${stage*4}`);if(!await page.locator('.lesson-page').count()){await page.locator('[data-action="resume"],[data-action="start"]').first().tap();await page.locator('.lesson-page').waitFor();}
+    await at(`lesson/${stage*4}`);await page.locator('.lesson-page:visible,[data-action="resume"]:visible,[data-action="start"]:visible').first().waitFor({timeout:40000}); // a live address paints later than the local server
+    if(!await page.locator('.lesson-page').count()){await page.locator('[data-action="resume"],[data-action="start"]').first().tap();await page.locator('.lesson-page').waitFor();}
     for(let n=1;n<4;n++){await page.waitForTimeout(450);await page.locator('[data-action="continue"]').tap();await at(`lesson/${stage*4+n}`);}
     await page.waitForTimeout(450);await page.locator('[data-action="continue"]').tap();
     await page.locator('dialog.modal-concept .modal-footer .primary').tap();await page.waitForTimeout(500);
