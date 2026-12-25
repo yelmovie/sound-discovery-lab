@@ -10,7 +10,9 @@ const dir='/media/audio/voices/';
 const matched=new Set(['guide-1','guide-2','guide-3','guide-4','story-1','story-2','story-3','welcome','restored-1','restored-2','restored-3','restored-4','restored-5']);
 const redone=new Set(['stage-done','villain-1-1','villain-1-3','villain-1-5','melody-miss-2','two-drums-1','two-drums-2','two-drums-hint-2','two-drums-hint-3','two-drums-miss-1','two-drums-again','cheer-cue-calm','cheer-hint-2','cheer-good-1','cheer-good-2','cheer-good-3','cheer-far-quiet','cheer-mid-quiet','cheer-near-loud','cheer-mid-loud','cheer-try-3','cheer-try-3-calm']);
 // 2026-12-25: request endings tell what happened and leave the reason to the learner, plus the lines of the sentence board.
-const today=new Set(['rhythm-good','signal-good-1','signal-good-2','signal-good-3','cheer-round','melody-good','mix-good-1','sensor-good-1','sensor-good-2','sensor-good-3','care-chair-good','care-music-good','care-drum-good','care-cheer-good','sentence-ask','sentence-look-1','sentence-look-2','sentence-look-3','sentence-look-4','sentence-look-5','hint-16-2','hint-16-3','way-bar-1','way-bar-2','way-phone-1','way-phone-2','way-point','way-ask','way-again','way-bar-good']);
+const today=new Set(['rhythm-good','signal-good-1','signal-good-2','signal-good-3','cheer-round','melody-good','mix-good-1','sensor-good-1','sensor-good-2','sensor-good-3','care-chair-good','care-music-good','care-drum-good','care-cheer-good','sentence-ask','sentence-look-1','sentence-look-3','sentence-look-4','sentence-look-5','hint-16-2','hint-16-3','way-bar-2','way-point','way-ask','way-again','way-bar-good']);
+// Worded again the same day; a new file name, so no browser plays the older recording from its cache.
+const again=new Set(['sentence-ask-2','sentence-look-2','way-bar-1','way-phone-1','way-phone-2']);
 export const voiceLines=Object.fromEntries([
  ['title-bubble','같이 도시를 깨우자!'],
  ['welcome','소리 탐험을 시작해 볼까? 소리가 날 때 물체가 어떻게 떨리는지 관찰하고, 소리의 크기와 높낮이를 직접 비교해 보자.'],
@@ -370,20 +372,21 @@ export const voiceLines=Object.fromEntries([
  ["record-first-scene","관찰 활동에서 기록 만들기를 눌러. 현장 소리를 듣고 상황을 살펴봐."],
  // 2026-12-25 (docs/VOICE-FILL-20261225.json): the learner's own sentence at the end of each facility.
  ["sentence-ask","낱말 카드 두 장을 골라 네가 알아낸 것을 한 문장으로 만들어 봐."],
+ ["sentence-ask-2","둘째 카드를 골라 네가 알아낸 것을 한 문장으로 만들어 봐."],
  ["sentence-look-1","울리던 소리굽쇠를 손으로 잡았을 때를 떠올려 봐."],
- ["sentence-look-2","북 위의 콩알이 언제 더 높이 튀었는지 떠올려 봐."],
+ ["sentence-look-2","살살 칠 때와 세게 칠 때 콩알과 소리가 어떻게 달랐는지 떠올려 봐."],
  ["sentence-look-3","긴 자와 짧은 자를 튕겼을 때의 소리를 떠올려 봐."],
  ["sentence-look-4","소리가 난 곳과 들은 곳 사이에 무엇이 있었는지 떠올려 봐."],
  ["sentence-look-5","도구를 쓰기 전과 쓴 뒤에 무엇이 달라졌는지 떠올려 봐."],
- ["way-bar-1","한 친구가 철봉을 살살 두드려. 다른 친구를 눌러 철봉에 귀를 붙여 봐."],
+ ["way-bar-1","한 친구가 한쪽을 살살 두드려. 반대쪽 친구를 눌러 귀를 붙여 봐."],
  ["way-bar-2","친구에게 소리가 들려! 이번에는 친구를 눌러 귀를 떼어 봐."],
- ["way-phone-1","누가 실을 꽉 잡고 있어. 손을 눌러 실을 놓아 봐."],
- ["way-phone-2","친구에게 소리가 들려! 이번에는 실을 눌러 잡아 봐."],
+ ["way-phone-1","누가 가운데를 꽉 잡고 있어. 손을 눌러 놓아 봐."],
+ ["way-phone-2","친구에게 소리가 들려! 이번에는 가운데를 눌러 다시 잡아 봐."],
  ["way-point","소리가 뚝 끊겼어! 소리가 지나간 곳을 그림에서 눌러 봐."],
  ["way-ask","소리가 지나가던 길이 어디였을까?"],
  ["way-again","골라 본 곳에는 표시를 해 뒀어. 한 번 더 이었다 끊어 보며 살펴봐."],
  ["way-bar-good","소리가 철봉을 지나 친구 귀까지 갔어!"]
-].map(([id,text])=>[id,{text,src:`${dir}el-${id}${matched.has(id)?'-20261205':today.has(id)?'-20261225':redone.has(id)?'-20261224':''}.mp3`}]));
+].map(([id,text])=>[id,{text,src:`${dir}el-${id}${again.has(id)?'-20261225b':matched.has(id)?'-20261205':today.has(id)?'-20261225':redone.has(id)?'-20261224':''}.mp3`}]));
 export const voiceAssets=Object.values(voiceLines).map(line=>line.src.slice(1));
 const byText=new Map(Object.entries(voiceLines).map(([id,line])=>[line.text,id]));
 /** The voice line whose words match this on-screen text exactly, if there is one. */
@@ -391,7 +394,8 @@ export function voiceFor(text){return byText.get(String(text||'').trim())||null;
 /** The lines that read this on-screen text: one, or two when a coach message is a reaction followed by what to do next. */
 export function voicesFor(text){
  const words=String(text||'').trim(),whole=voiceFor(words);if(whole)return [whole];
- for(const [start,id] of byText){const rest=words.startsWith(`${start} `)&&voiceFor(words.slice(start.length+1));if(rest)return [id,rest];}
+ // A request card has no full stop; in a line with two sentences it gets one.
+ for(const [start,id] of byText)for(const gap of [' ','. ']){const rest=words.startsWith(start+gap)&&voiceFor(words.slice(start.length+gap.length));if(rest)return [id,rest];}
  return [];
 }
 /** Reads the visible request-completion heading before its next-step cue. */

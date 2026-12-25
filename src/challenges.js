@@ -78,8 +78,8 @@ function recap(id,{beat,prop}){
     melody:()=>melodies.map(m=>[pitchScore(m,true),m.map(length=>`${length} cm`).join(' → ')]),
     mix:()=>mixes.map(t=>[rulerKey(t.length),`${t.length} cm · ${strength[t.force]}`]),
     sensor:()=>sensorScenes.map(m=>[pic(m.art),`${m.title} · ${medium(m.id)}`]),
-    classify:()=>situations.map(st=>[`<img class="concept-art recap-art" src="/${wayPicture(st.on)}" alt="" draggable="false">`,`${st.label} · ${medium(st.answer)}`]),
-    solutions:()=>cases.map(t=>[pic(t.art),solutionTools.find(tool=>tool.id===t.answer).name]),
+    classify:()=>situations.map(st=>[`<img class="concept-art recap-art" src="/${wayPicture(st.on)}" alt="" draggable="false">`,st.label]), // what carried the sound is the learner's sentence to make
+    solutions:()=>cases.map(t=>[pic(t.solved),solutionTools.find(tool=>tool.id===t.answer).name]),
     festival:()=>[[pic('care-volume'),'음악은 조금 작게'],[prop?.('transmitter','')||'','안내 방송은 잘 들리게'],[pic('care-pad'),'의자에는 패드']]
   }[id]||(()=>[]))();
 }

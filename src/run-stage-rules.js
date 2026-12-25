@@ -93,6 +93,10 @@ export const courseFor = id => id === 'rhythm' ? rhythmCourse() : id === 'melody
 const WAVE_REACH = [0, 4.9, 6.6, 9.3], FRIEND_AWAY = [0, 1.25, 4.2, 8.2];
 export const ISLET = .7;
 export const waveReach = force => WAVE_REACH[force];
+/** The ring grows from .3 m to its reach in this time (ms), at an even speed. */
+export const WAVE_MS = 875;
+/** When the ring gets to a friend this far away, or has stopped short of the friend: the moment the friend answers. */
+export const waveArrival = (force, away) => WAVE_MS * Math.min(1, (away - ISLET - .3) / (waveReach(force) - .3));
 export function friendSpot(round) {
   const last = courseFor('signal').platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 2);
   return { x: last.x + last.halfWidth + FRIEND_AWAY[signals[round].target], s: last.s };

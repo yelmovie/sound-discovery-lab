@@ -44,28 +44,28 @@ const sensorScenes = [
 // 2026-12-22: the air and water stories are gone. Air and water were already found three times each (activities 13~15);
 // what is left are the two surprises: an iron bar and a string carry sound too. Saves that finished all four stay finished.
 // 2026-12-25: the learner joins and cuts the way by hand (join), then presses the place the sound went through (way).
-// The recording is only switched on and off. Places are centres and sizes in % of the picture; `way` is the right one.
+// The steps never say what the way is made of: that is the question. The recording is only switched on and off. Places are centres and sizes in % of the picture; `way` is the right one.
 const situations = [
   {answer:'solid',sound:'metal',on:'way-bar-on',off:'way-bar-off',ratio:'3/2',way:'bar',label:'철봉',
    scene:'한 친구가 철봉 한쪽을 살살 두드리고, 다른 친구가 반대쪽에 서 있어.',
    ear:[87,17],touch:{on:[90,54,18,56],off:[92,52,13,60]},toggle:['귀 붙이기','귀 떼기'],
-   steps:['한 친구가 철봉을 살살 두드려. 다른 친구를 눌러 철봉에 귀를 붙여 봐.','친구에게 소리가 들려! 이번에는 친구를 눌러 귀를 떼어 봐.'],
+   steps:['한 친구가 한쪽을 살살 두드려. 반대쪽 친구를 눌러 귀를 붙여 봐.','친구에게 소리가 들려! 이번에는 친구를 눌러 귀를 떼어 봐.'],
    spots:[['tree','나무',31,13,26,20],['bar','철봉',50,37.5,44,13],['ground','땅',50,67,34,22]],
    done:'소리가 철봉을 지나 친구 귀까지 갔어!'},
   {answer:'solid',sound:'phone',on:'string-telephone',off:'way-phone-cut',ratio:'16/9',way:'string',label:'팽팽한 실',
    scene:'한 친구가 종이컵 전화기에 말하고, 다른 친구가 반대쪽 컵에 귀를 대고 있어.',
-   ear:[85,9],touch:{on:[50.5,41.5,30,16],off:[50.5,63,14,46]},toggle:['실 놓기','실 잡기'],string:[31.2,40.8,69.9,42.3,50],
-   steps:['누가 실을 꽉 잡고 있어. 손을 눌러 실을 놓아 봐.','친구에게 소리가 들려! 이번에는 실을 눌러 잡아 봐.'],
+   ear:[85,9],touch:{on:[50.5,41.5,30,16],off:[50.5,63,14,46]},toggle:['놓기','잡기'],string:[31.2,40.8,69.9,42.3,50],
+   steps:['누가 가운데를 꽉 잡고 있어. 손을 눌러 놓아 봐.','친구에게 소리가 들려! 이번에는 가운데를 눌러 다시 잡아 봐.'],
    spots:[['bench','의자',70,77,20,16],['tree','나무',66,15,24,20],['string','실',50.5,41.5,34,14]],
    done:'소리가 실을 지나 친구 귀까지 갔어!'}
 ];
 /** The question opens once the way was joined and then cut by the learner's own hand. */
 export const wayOpen = (c={}) => c.heard===true&&c.after===true&&!c.sounding;
 const cases = [
-  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',sound:'chair',answer:'pad',order:[1,3,0,2],done:'옆 친구가 편하게 책을 읽어.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
-  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',sound:'music',answer:'volume',order:[1,2,3,0],done:'옆 교실에서 발표가 잘 들려.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'큰 스피커는 무거워서 다른 곳으로 옮기기 어려워.'}},
-  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',order:[3,0,1,2],done:'북 연습도, 독서도 모두 즐겁게 했어.',no:{pad:'패드를 깔면 소리가 조금 줄지만, 조용히 책을 읽기에는 아직 커.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북 연습실과 독서실은 자리가 정해져 있어 옮길 수 없어.'}},
-  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',sound:'cheer',answer:'place',order:[2,3,0,1],done:'교실도 운동장도 모두 신이 났어.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
+  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',solved:'care-done-chair',sound:'chair',answer:'pad',order:[1,3,0,2],done:'옆 친구가 편하게 책을 읽어.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
+  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',solved:'care-done-music',sound:'music',answer:'volume',order:[1,2,3,0],done:'옆 교실에서 발표가 잘 들려.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'큰 스피커는 무거워서 다른 곳으로 옮기기 어려워.'}},
+  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',solved:'care-done-drum',answer:'time',order:[3,0,1,2],done:'북 연습도, 독서도 모두 즐겁게 했어.',no:{pad:'패드를 깔면 소리가 조금 줄지만, 조용히 책을 읽기에는 아직 커.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북 연습실과 독서실은 자리가 정해져 있어 옮길 수 없어.'}},
+  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',solved:'care-done-cheer',sound:'cheer',answer:'place',order:[2,3,0,1],done:'교실도 운동장도 모두 신이 났어.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
 ];
 const solutionTools = [{id:'pad',name:'패드 붙이기'},{id:'volume',name:'음량 줄이기'},{id:'time',name:'시간 바꾸기'},{id:'place',name:'장소 옮기기'}];
 const expectedProof = {

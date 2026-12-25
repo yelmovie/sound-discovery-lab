@@ -10,7 +10,7 @@ import { coachFor } from './companion.js';
 import { evidenceMatches } from './progress.js';
 import { lockRules, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
 import { recordChip } from './achievement-view.js';
-import { mySentence, sentenceBoard, sentenceAsk } from './my-sentence.js';
+import { mySentence, sentenceBoard, sentenceAsk, boardOpen, boardMissed } from './my-sentence.js';
 import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep } from './app.js';
 import { button, icon, esc, arr, voiceButton } from './app-markup.js';
 
@@ -102,7 +102,9 @@ function toolGraphic(id,beans=false){
 function stagePicture(stage){return art(badgeArt[stage],`${achievements[stage].name} 배지`,'concept-thumb badge-thumb');}
 function lessonCue(i,w,saved){
  const coach=coachFor(state,i,hintLevels[i]||0,saved),l=lessons[i];
- if(saved&&i%4===3&&!mySentence(state,l.stage))return {text:sentenceAsk,target:'.sentence-cards .choice'};
+ if(saved&&i%4===3&&!mySentence(state,l.stage))return boardOpen(l.stage)?{text:sentenceAsk(l.stage),target:boardMissed(l.stage)?'[data-action="word-again"]':'.sentence-cards .choice'}
+  // First what happened in the last request, in the words it ended with; the board opens when the learner asks for it.
+  :{text:w.challenge?.message||'주민의 의뢰를 모두 해결했어!',target:'[data-action="sentence-open"]'};
  if(saved)return {text:i%4===3?'활동을 모두 마쳤어! 시설 복구를 눌러 봐.':'활동을 마쳤어! 다음 활동으로 가자.',target:'[data-action="continue"]'};
  // Locked after a wrong pick: the glow moves to the observation, the options wait (A8).
  // 2026-12-11 (Q4 ㉡): the glow stays on the observations still to redo, and the line counts them (1/2).
@@ -136,10 +138,10 @@ function playerControls(ps){
 function lessonPage(i){
  const l=lessons[i],s=stages[l.stage],w=work(i),saved=evidenceMatches(state,i);
  // The last activity of a facility says nothing by itself: what was found out is the sentence the learner puts together.
- const mine=i%4===3?mySentence(state,l.stage):'',making=saved&&i%4===3&&!mine,found=i%4===3?mine:l.discovery;
+ const mine=i%4===3?mySentence(state,l.stage):'',untold=saved&&i%4===3&&!mine,making=untold&&boardOpen(l.stage),found=i%4===3?mine:l.discovery;
  const cue=lessonCue(i,w,saved),ps=experimentPlayer?.status()||idlePlayer;
  const display=previewVisual?{...w,...previewVisual,challenge:{...w.challenge,...previewVisual.challenge}}:w;
- return `<main data-stage="${l.stage}" data-lesson="${i}" class="lesson-page single-screen ${saved&&!making?'lesson-saved':''}" style="--scene:url('/${backgrounds[l.base??l.stage*2+1]}')">
+ return `<main data-stage="${l.stage}" data-lesson="${i}" class="lesson-page single-screen ${saved&&!untold?'lesson-saved':''}" style="--scene:url('/${backgrounds[l.base??l.stage*2+1]}')">
   <header class="lesson-heading">
    <div class="lesson-title">
     <span class="stage-badge">${icon(s.icon)} ${s.name}</span>
@@ -154,7 +156,7 @@ function lessonPage(i){
    <div class="experiment-board" role="region" aria-label="${esc(s.name)} · ${esc(l.phase)} 실험대">
     <div class="experiment-content activity-base-${l.base??'challenge'}">
      ${saved&&found?`<p class="saved-discovery">${icon('check')} <span>${mine?'<small class="my-finding">내가 알아낸 것</small>':''}${emphasize(found,conceptTerms[l.stage])}${predictionEcho(l,w.predict)?`<small class="prediction-echo">${esc(predictionEcho(l,w.predict))}</small>`:''}</span></p>`:''}
-     ${making?sentenceBoard(l.stage,button):activity(i,display,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,saved,record:saved?recordChip(state,i):'',caseTry:k=>caseTry(i,k)})}
+     ${making?sentenceBoard(l.stage,button,wave):activity(i,display,{state,playingUntil,lastObject,button,icon,prop,toolGraphic,wave,voiceButton,challengeView,previewVisual,visualForce,saved,record:saved?recordChip(state,i):'',caseTry:k=>caseTry(i,k)})}
     </div>
    </div>
   </section>
@@ -173,7 +175,7 @@ function lessonPage(i){
    <div class="activity-controls">
     ${state.settings.allowAutoplay?playerControls(ps):''}
     ${runStageIds.includes(l.challenge)&&classicRun&&!runStageFailed&&!challengeDone?.(l.challenge,w.challenge)?button('3D 달리기','run-stage-open','aria-label="3D 달리기로 하기"','btn secondary run-stage-open'):''}
-    ${saved&&!making?button(`${i%4===3?'시설 복구':'다음 활동'} ${icon('arrow')}`,'continue','','btn primary lesson-next ready-action'):''}
+    ${untold?making?'':button(`알아낸 것 만들기 ${icon('arrow')}`,'sentence-open','','btn primary lesson-next ready-action'):saved?button(`${i%4===3?'시설 복구':'다음 활동'} ${icon('arrow')}`,'continue','','btn primary lesson-next ready-action'):''}
    </div>
   </footer>
  </main>`;

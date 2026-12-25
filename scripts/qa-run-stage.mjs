@@ -139,7 +139,7 @@ async function playRhythm(name, size, touch) {
   assert.deepEqual(state.work[i].challenge.proof, rhythms.map(r => r.join(',')));
   assert.deepEqual(state.evidence[i].observation.challenge.proof, state.work[i].challenge.proof, 'evidence recorded in the existing field');
   // 2026-12-25: the last activity of a facility ends with the learner's sentence of two word cards.
-  await page.locator('.sentence-board').waitFor(); assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 0); await page.waitForTimeout(700);
+  await page.locator('[data-action="sentence-open"]').click(); await page.locator('.sentence-board').waitFor(); assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 0); await page.waitForTimeout(700);
   for (const slot of ['first', 'second']) { await page.locator(`[data-action="word-card"][data-slot="${slot}"][data-value="${slot === 'first' ? 0 : sentences[0].fits[0]}"]`).click(); await page.waitForTimeout(250); }
   assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 1);
   assert.equal(await page.locator('main[inert]').count(), 0);

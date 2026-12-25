@@ -128,7 +128,7 @@
 - 지도 전선 위 신호 그림 `map-nodes/pulse.webp`는 지그재그 선이 꺾은선 그래프처럼 보여 지우고 코드로 그린 둥근 물결로 바꿨다(`src/map-nodes.js`).
 - 음성 23줄: ElevenLabs, 기록은 `docs/VOICE-FILL-20261224.json`.
 
-## 2026-12-25 고도화에서 새로 만든 그림 6장·음성 30줄
+## 2026-12-25 고도화에서 새로 만든 그림 10장·음성 31줄
 
 | 파일(`image/generated/activity/`) | 쓰임 | 원본(`.tmp/up-20261225/way/`) SHA-256 앞 16자 | 출처 |
 |---|---|---|---|
@@ -136,6 +136,10 @@
 | `way-bar-on.webp` | 철봉에 귀를 붙인 장면. 활동 16. 참고 그림: 이 앱의 철봉 그림 | `bar-on.png` 8cee491428ca6d07… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
 | `way-bar-off.webp` | 철봉에서 귀를 뗀 장면. 활동 16. 참고 그림: `bar-on.png` | `bar-off.png` 78822c740a4397a4… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
 | `chime-long.webp` · `chime-middle.webp` · `chime-short.webp` | 지도의 세 음 신호 막대. 한 원본의 가운데를 잘라 세 길이로 맞춤. 참고 그림: 이 앱의 `ruler-blade.webp`, `signal-ring.webp` | `../art/chime-bar.png` abde80bf6ce977e6… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `concepts/care-done-chair.webp` | 의자 다리에 패드를 붙인 뒤의 도서관. 활동 19 · 활동 20 문장 카드판. 참고 그림: 이 앱의 `concepts/care-scene-chair.webp` | `../care/done-chair.png` fadb512ebebe5870… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `concepts/care-done-music.webp` | 복도 스피커 소리를 줄인 뒤의 교실. 활동 19 · 활동 20 문장 카드판. 참고 그림: 이 앱의 `concepts/care-scene-music.webp` | `../care/done-music.png` f4cc5abada8598f3… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `concepts/care-done-drum.webp` | 북 연습과 독서 시간을 나눈 뒤. 활동 19. 참고 그림: 이 앱의 `concepts/care-scene-drum.webp` | `../care/done-drum.png` 5b011ac6df29b718… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `concepts/care-done-cheer.webp` | 운동장으로 옮겨 응원하는 장면. 활동 19. 참고 그림: 이 앱의 `concepts/care-scene-cheer.webp` | `../care/done-cheer.png` 8122d21e6065ea9c… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
 
-- 프롬프트는 `.tmp/up-20261225/way-gen.sh`. 그림 속 글자 없음.
-- 음성 30줄: ElevenLabs, 기록은 `docs/VOICE-FILL-20261225.json`.
+- 프롬프트는 `.tmp/up-20261225/way-gen.sh`, 해결 장면 네 장은 `.tmp/up-20261225/care-gen.sh`. 그림 속 글자 없음.
+- 음성 31줄(그중 다섯 줄은 점검 뒤 다시 쓴 말, 파일 이름 끝 `-20261225b`): ElevenLabs, 기록은 `docs/VOICE-FILL-20261225.json`.

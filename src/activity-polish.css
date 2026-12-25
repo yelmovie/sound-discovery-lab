@@ -303,6 +303,14 @@ body:has(dialog[open],.rc-layer) .tap-cue{display:none}
 .sentence-cards .choice{display:grid;justify-items:center;align-content:center;gap:6px;min-height:56px;padding:8px 10px;text-align:center;font-size:var(--read);word-break:keep-all}
 .sentence-art{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(64px,17vh,132px);min-height:0}
 .sentence-art>img{width:100%;height:100%;object-fit:contain}
+/* After a pair that does not fit: the experiment itself, larger than the card pictures, and one button back to the cards. */
+.sentence-seen{display:flex;justify-content:center;gap:16px}
+.sentence-seen figure{flex:1 1 0;max-width:360px;margin:0;display:grid;gap:6px}
+.sentence-seen .sentence-art{height:clamp(96px,28vh,230px);gap:12px;border-radius:14px;overflow:hidden}
+.sentence-seen .bean-gauge{zoom:2;flex:none;margin:0}
+.sentence-seen .waveform{flex:1;min-width:0;height:70%}
+.sentence-seen figcaption{text-align:center;font-size:var(--read);font-weight:800;color:var(--ink);word-break:keep-all}
+.sentence-board>.btn{justify-self:center;min-width:180px}
 .sentence-art>.illustrated-ruler{width:100%;max-width:220px;height:100%}
 .saved-discovery .my-finding{display:block;font-size:var(--read-small);font-weight:700}
-@media(max-height:520px){.sentence-board{padding:6px 10px;gap:6px}.sentence-board h2{display:none}.sentence-gap{padding:5px 12px}.sentence-art{height:46px}.sentence-cards .choice{min-height:44px;padding:4px 8px}}
+@media(max-height:520px){.sentence-seen .sentence-art{height:92px}.sentence-seen .bean-gauge{zoom:1.5}.sentence-board{padding:6px 10px;gap:6px}.sentence-board h2{display:none}.sentence-gap{padding:5px 12px}.sentence-art{height:46px}.sentence-cards .choice{min-height:44px;padding:4px 8px}}

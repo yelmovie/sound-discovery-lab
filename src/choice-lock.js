@@ -65,6 +65,6 @@ export const RUSH_TAPS = 4, RUSH_MS = 1600;
 export const RUSH_SAY = '천천히! 하나씩 살펴보고 골라 봐.';
 /** The signal drum has no lock rule (it builds the answer), but each strike is an answer. */
 const rushPicks = { 6: ['challenge-strike'] };
-export const isPick = (index, action) => Boolean(lockRules[index]?.pick.includes(action) || rushPicks[index]?.includes(action));
+export const isPick = (index, action) => action === 'word-card' || Boolean(lockRules[index]?.pick.includes(action) || rushPicks[index]?.includes(action));
 /** `times`: when the presses before this one were made. True when this is at least the fourth within RUSH_MS. */
 export const rushed = (times, now) => times.filter(t => now - t < RUSH_MS).length >= RUSH_TAPS - 1;

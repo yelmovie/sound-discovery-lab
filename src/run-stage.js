@@ -6,7 +6,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { lengths, media, mediumMiss, runStageAssets, runStageModels } from './data.js';
 import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes, cases } from './challenge-rules.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, waveReach, friendSpot, drumHelp, ISLET, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, waveReach, waveArrival, WAVE_MS, friendSpot, drumHelp, ISLET, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
 import { createRunHud } from './run-stage-hud.js';
@@ -249,27 +249,31 @@ export function openRunStage(host, o) {
       const { x, s } = friendSpot(round), zed = z(s);
       add(new THREE.CylinderGeometry(.62, ISLET, .5, 24), padMaterial, x, WATER + .1, zed);
       const friend = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0 }))); friend.center.set(.5, 0); friend.scale.set(1.05, 1.4, 1); friend.position.set(x, WATER + .35, zed); scene.add(friend);
-      const ear = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthTest: false }))); ear.scale.set(.85, .85, 1); ear.position.set(x, WATER + 3.3, zed); ear.renderOrder = 3; scene.add(ear);
+      const ear = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthTest: false }))); ear.scale.set(.85, .85, 1); ear.position.set(x + .95, WATER + 1.75, zed); // beside the friend's head, so it is clear who heard it
+      ear.renderOrder = 3; scene.add(ear);
       post(label(t.name, x, WATER + 2.05, zed - .4, { color: '#7a2f06' }), -1, 26); // behind the friend: in front it hid the face
-      friends.set(round, { x, friend, ear, until: 0 });
+      friends.set(round, { x, friend, ear, from: 0, until: 0 });
     });
   }
+  // solutions: once its request is solved, the row's picture shows the solved scene (2026-12-25).
+  const solvedArt = new Map();
   const sceneX = -(course.halfWidth + (id === 'solutions' ? 2.33 : 1.73));
   if (id === 'sensor' || id === 'solutions') (id === 'sensor' ? sensorScenes : cases).forEach((m, round) => {
-    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round);
+    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round), title = label(m.title, sceneX, .1, z(row.s) + .4, { color: '#086a73' });
     activityArt(`/image/generated/concepts/${m.art}.webp`).then(texture => {
       if (!texture) return;
       const width = 2.7, sprite = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture })));
       sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(sceneX, 1.35, z(row.s));
       scene.add(sprite); post(sprite, -1.5, 5.5);
+      if (m.solved) activityArt(`/image/generated/concepts/${m.solved}.webp`).then(after => { if (after) solvedArt.set(round, { sprite, after, title }); });
     });
-    post(label(m.title, sceneX, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 5.5);
+    post(title, -1.5, 5.5);
   });
 
   // ---- character, companion ----
   const pos = new THREE.Vector3(0, 0, 0), vel = new THREE.Vector3();
   let runner = null, pio = null, grounded = true, ground = course.pads[0], jumped = false, safe = course.pads[0];
-  let landedUntil = 0, fails = 0, notice = '', noticeKind = 'hint', noticeEnds = 0, cheerEnds = 0, flinchEnds = 0, tween = null, finished = false, doneTimer = 0;
+  let later = null, landedUntil = 0, fails = 0, notice = '', noticeKind = 'hint', noticeEnds = 0, cheerEnds = 0, flinchEnds = 0, tween = null, finished = false, doneTimer = 0;
   const practice = { jumped: false, walked: false, keys: new Set() }, missedDrums = new Set();
   const firstStone = course.platforms.find(p => p.kind === 'stone' && p.section === 'practice');
   const padFor = round => course.pads.find(p => p.name === `round-${round}`) || course.pads[0];
@@ -294,7 +298,7 @@ export function openRunStage(host, o) {
 
   // ---- what a landing does ----
   function arrive(platform, how) {
-    if (platform.kind === 'pad') { safe = platform; return; }
+    if (platform.kind === 'pad') { safe = platform; if (watch?.row < platform.s) watch = null; return; } // walking on ends the look aside
     if (platform.kind === 'plank' || platform.kind === 'floor' || platform.kind === 'bench') return;
     const now = performance.now();
     if (platform.section === 'practice') {
@@ -323,12 +327,14 @@ export function openRunStage(host, o) {
     const after = o.challenge(), result = landingOutcome(id, before, after);
     if (course.lanes) {
       const tile = tiles.get(`${platform.section}:${platform.lane}`); tile.dipFrom = now;
+      const asked = id === 'signal' ? `${signals[round].ask}.` : spoken; let delay = 0; // a friend answers when the ring has got there, not before
       if (id === 'signal') {
         const force = platform.value, target = signals[round].target, friend = friends.get(round);
         sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
-        // The far friends stand outside the picture, so the view swings over until the ring has got there.
-        watch = { x: (platform.x + friends.get(round).x) / 2, until: now + 1500 };
-        if (friend) { friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.until = now + 3200; }
+        // The far friends stand outside the picture, so the view swings over until the friend has answered.
+        watch = { x: (platform.x + friend.x) / 2 + 1, until: now + 2600, row: platform.s };
+        delay = waveArrival(force, friend.x - platform.x);
+        friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.from = now + delay; friend.until = friend.from + 3200;
       } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.5 : 2.7, LANE_LOOK[id][platform.lane]);
       if (result === 'wrong') {
         fails++; bounce(padFor(round));
@@ -336,10 +342,11 @@ export function openRunStage(host, o) {
         if (id !== 'signal') watch = { x: sceneX * .62, until: now + 1500 };
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
         const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? after.message : mediumMiss[platform.value];
-        say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5);
+        later = { at: now + delay, line: asked, run: () => say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5) };
         return;
       }
-      safe = platform; fails = 0; cheerEnds = now + 1300; say(after.message, 4.2, 'success');
+      safe = platform; fails = 0; later = { at: now + delay, line: asked, run: () => { cheerEnds = performance.now() + 1300; say(after.message, 4.2, 'success'); } };
+      if (id === 'solutions') watch = { x: sceneX * .62, until: now + 4200, row: platform.s };
       if (result === 'complete') { finished = true; doneTimer = window.setTimeout(() => { if (!destroyed) o.onDone(); }, 3400); }
       return;
     }
@@ -385,7 +392,7 @@ export function openRunStage(host, o) {
     // 2026-12-25: only through the first signal. After it the fork on the drum is read without help, and a miss brings that drum's help back.
     else if (id === 'rhythm' && !inPractice && !done) action = !drumHelp(at.round, at.step, missedDrums) ? 'choose' : rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
     if (course.lanes) action = done ? undefined : 'choose';
-    const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
+    const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, Boolean(later), fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
     // The key stays marked after landing. The target contour has no matching key colour.
     for (const entry of keys.values()) {
@@ -406,12 +413,13 @@ export function openRunStage(host, o) {
     const prompt = course.lanes ? '' : action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
     const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
-    const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
+    const request = course.lanes && !done ? `${id === 'signal' ? `${signals[at.round].ask}.` : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
     const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
-    const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
+    // While the ring is still on its way to the friend, the row's request stands there; it is not read again.
+    const shown = later ? later.line : fails >= 3 && !done && !notice ? guide.hint : line, kind = later ? '' : done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
     const standing = !kind || shown === guide.hint;
-    if (shown !== spoken && !(standing && told.has(shown))) o.say?.(shown, standing);
+    if (!later && shown !== spoken && !(standing && told.has(shown))) o.say?.(shown, standing);
     spoken = shown; told.add(shown);
     hud.update({
       goal: done ? runGoal(id, { proof: c.proof.slice(0, total - 1) }).map(g => ({ ...g, filled: true })) : runGoal(id, c), now: done ? -1 : course.lanes ? at.round : at.step,
@@ -463,6 +471,7 @@ export function openRunStage(host, o) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (blocked()) { input.clear(); return; }
     if (notice && now > noticeEnds) notice = '';
+    if (later && now >= later.at) { const { run } = later; later = null; run(); }
     syncState();
     for (let n = 0; n < 5; n++) step(dt / 5, now);
     const c = o.challenge(), cheer = now < cheerEnds || finished;
@@ -485,16 +494,17 @@ export function openRunStage(host, o) {
       }
     }
     for (let n = waves.length - 1; n >= 0; n--) {
-      const wave = waves[n], t = (now - wave.from) / 1400;
+      const wave = waves[n], t = (now - wave.from) / (WAVE_MS * 1.6);
       if (t >= 1) { scene.remove(wave.ring); waves.splice(n, 1); continue; }
-      wave.ring.scale.setScalar(.3 + (wave.reach - .3) * Math.min(1, t * 1.6)); wave.ring.material.opacity = .85 * (1 - t);
+      wave.ring.scale.setScalar(.3 + (wave.reach - .3) * Math.min(1, (now - wave.from) / WAVE_MS)); wave.ring.material.opacity = .85 * (1 - t);
     }
     for (const friend of friends.values()) {
-      const show = now < friend.until && ears[friend.reaction];
+      const show = now >= friend.from && now < friend.until && ears[friend.reaction];
       if (show && friend.ear.material.map !== ears[friend.reaction]) { friend.ear.material.map = ears[friend.reaction]; friend.ear.material.needsUpdate = true; }
       friend.ear.material.opacity += ((show ? 1 : 0) - friend.ear.material.opacity) * Math.min(1, dt * 8);
       friend.friend.position.y = WATER + .35 + (show && friend.reaction === 'ok' ? Math.abs(Math.sin(now * .012)) * .25 : 0);
     }
+    for (const [round, { sprite, after, title }] of solvedArt) if (round < (c.proof?.length || 0) && sprite.material.map !== after) { sprite.material.map = after; scene.remove(title); }
     for (const door of doors) door.hinge.rotation.y += ((finished ? -door.side * 1.85 : 0) - door.hinge.rotation.y) * Math.min(1, dt * 2.4);
     if (runner) {
       runner.sprite.position.copy(pos);

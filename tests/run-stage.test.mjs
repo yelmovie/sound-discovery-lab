@@ -6,7 +6,7 @@ import { checkChallenge, cleanChallenge, rhythms, melodies, signals, sensorScene
 import { lessons, media, transferCases, diagnosisFields } from '../src/data.js';
 import { freshState, normalize } from '../src/model.js';
 import { collectReadyEvidence } from '../src/progress.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, friendSpot, ISLET, drumHelp } from '../src/run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, waveArrival, WAVE_MS, friendSpot, ISLET, drumHelp } from '../src/run-stage-rules.js';
 
 const sound = () => { const events = []; return { events, stop() { events.push('stop'); }, play(x) { events.push(x); }, sequence(x) { events.push(x); } }; };
 // One landing, exactly as the stage sends it: rules pick the action, runChallenge judges it.
@@ -173,6 +173,16 @@ test('the drum ring ends short of, at or past the friend, as the request judges 
     const friend = friendSpot(p.section), away = Math.hypot(friend.x - p.x, friend.s - p.s), end = waveReach(p.value), target = signals[p.section].target;
     const at = end < away - ISLET ? 'quiet' : end > away + ISLET ? 'loud' : 'ok';
     assert.equal(at, p.value < target ? 'quiet' : p.value > target ? 'loud' : 'ok', `${signals[p.section].name}, strength ${p.value}: ring ${end}, friend ${away.toFixed(2)}`);
+  }
+});
+
+// 2026-12-25: the friend smiled before the ring had got there.
+test('a friend answers when the ring gets there: later than the hit, and earlier the harder the drum was struck', () => {
+  for (const p of courseFor('signal').platforms.filter(p => p.kind === 'lane')) {
+    const away = friendSpot(p.section).x - p.x, at = waveArrival(p.value, away);
+    assert.ok(at > 0 && at <= WAVE_MS);
+    if (p.value < signals[p.section].target) assert.equal(at, WAVE_MS, 'a ring that stops short is answered when it has stopped');
+    if (p.value > signals[p.section].target) assert.ok(at < waveArrival(p.value - 1, away));
   }
 });
 
