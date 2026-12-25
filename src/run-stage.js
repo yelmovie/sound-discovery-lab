@@ -6,7 +6,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { lengths, media, mediumMiss, runStageAssets, runStageModels } from './data.js';
 import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes, cases } from './challenge-rules.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, waveReach, friendSpot, ISLET, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
 import { createRunHud } from './run-stage-hud.js';
@@ -234,18 +234,18 @@ export function openRunStage(host, o) {
 
   // signal: one friend per row stands on an islet near, in the middle or far from the drums, with an ear above that
   // answers (잘 안 들려 · 딱 좋아 · 너무 커). sensor: the row's place picture stands on the left.
-  const friends = new Map(), REACH = [0, 2.2, 4.8, 9.4], FRIEND_X = [0, 1.25, 4.2, 8.2];
+  const friends = new Map();
   const activityArt = name => new Promise(resolve => new THREE.TextureLoader().load(name, texture => { if (destroyed) { texture.dispose(); return; } texture.colorSpace = THREE.SRGBColorSpace; resolve(keep(texture)); }, undefined, () => resolve(null)));
   const ears = {};
   if (id === 'signal') {
     for (const name of ['quiet', 'ok', 'loud']) activityArt(`/image/generated/activity/react-${name}.webp`).then(texture => { ears[name] = texture; });
     signals.forEach((t, round) => {
-      const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 2), x = row.x + row.halfWidth + FRIEND_X[t.target], zed = z(row.s);
-      add(new THREE.CylinderGeometry(.62, .7, .5, 24), padMaterial, x, WATER + .1, zed);
+      const { x, s } = friendSpot(round), zed = z(s);
+      add(new THREE.CylinderGeometry(.62, ISLET, .5, 24), padMaterial, x, WATER + .1, zed);
       const friend = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0 }))); friend.center.set(.5, 0); friend.scale.set(1.05, 1.4, 1); friend.position.set(x, WATER + .35, zed); scene.add(friend);
-      const ear = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthTest: false }))); ear.scale.set(.85, .85, 1); ear.position.set(x, WATER + 3.05, zed); ear.renderOrder = 3; scene.add(ear);
-      post(label(t.name, x, WATER + 2.05, zed + .5, { color: '#7a2f06' }), -1, 26);
-      friends.set(round, { x, zed, friend, ear, until: 0, reach: Math.hypot(x - row.x, 0) });
+      const ear = new THREE.Sprite(keep(new THREE.SpriteMaterial({ transparent: true, opacity: 0, depthTest: false }))); ear.scale.set(.85, .85, 1); ear.position.set(x, WATER + 3.3, zed); ear.renderOrder = 3; scene.add(ear);
+      post(label(t.name, x, WATER + 2.05, zed - .4, { color: '#7a2f06' }), -1, 26); // behind the friend: in front it hid the face
+      friends.set(round, { x, friend, ear, until: 0 });
     });
   }
   if (id === 'sensor' || id === 'solutions') (id === 'sensor' ? sensorScenes : cases).forEach((m, round) => {
@@ -318,9 +318,11 @@ export function openRunStage(host, o) {
       const tile = tiles.get(`${platform.section}:${platform.lane}`); tile.dipFrom = now;
       if (id === 'signal') {
         const force = platform.value, target = signals[round].target, friend = friends.get(round);
-        sendWave(platform, REACH[force], LANE_LOOK.signal[force - 1]);
+        sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
+        // The far friends stand outside the picture, so the view swings over until the ring has got there.
+        watch = { x: (platform.x + friends.get(round).x) / 2, until: now + 1500 };
         if (friend) { friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.until = now + 3200; }
-      } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.2 : 2.4, LANE_LOOK[id][platform.lane]);
+      } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.5 : 2.7, LANE_LOOK[id][platform.lane]);
       if (result === 'wrong') {
         fails++; bounce(padFor(round));
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
@@ -444,7 +446,7 @@ export function openRunStage(host, o) {
 
   // The companion flies high on the right, clear of the signposts.
   const cameraAt = new THREE.Vector3(), pioSide = 3.1;
-  let flowing = null;
+  let flowing = null, watch = null;
   const drifting = [];
   let last = performance.now(), frameId = 0;
   function frame(now) {
@@ -477,7 +479,7 @@ export function openRunStage(host, o) {
     for (let n = waves.length - 1; n >= 0; n--) {
       const wave = waves[n], t = (now - wave.from) / 1400;
       if (t >= 1) { scene.remove(wave.ring); waves.splice(n, 1); continue; }
-      wave.ring.scale.setScalar(.3 + wave.reach * Math.min(1, t * 1.6)); wave.ring.material.opacity = .85 * (1 - t);
+      wave.ring.scale.setScalar(.3 + (wave.reach - .3) * Math.min(1, t * 1.6)); wave.ring.material.opacity = .85 * (1 - t);
     }
     for (const friend of friends.values()) {
       const show = now < friend.until && ears[friend.reaction];
@@ -504,7 +506,7 @@ export function openRunStage(host, o) {
     if (flowing) flowing.offset.set(Math.sin(now * .0004) * .012, Math.cos(now * .0003) * .012);
     for (const entry of posts) { const ahead = pos.z - entry.z, show = ahead > entry.near && ahead < entry.far; entry.pole.visible = show; for (const s of entry.signs) s.visible = show; }
     for (const drift of drifting) drift.sprite.position.y = drift.y + Math.sin(now * .0006 + drift.phase) * .35;
-    cameraAt.set(pos.x * .45 + OFFSET.x, OFFSET.y, pos.z + OFFSET.z);
+    cameraAt.set((watch && now < watch.until ? watch.x : pos.x * .45) + OFFSET.x, OFFSET.y, pos.z + OFFSET.z);
     camera.position.lerp(cameraAt, Math.min(1, dt * 7));
     try { renderer.render(scene, camera); } catch { o.onFail(); }
   }

@@ -6,7 +6,7 @@ import { checkChallenge, cleanChallenge, rhythms, melodies, signals, sensorScene
 import { lessons } from '../src/data.js';
 import { freshState, normalize } from '../src/model.js';
 import { collectReadyEvidence } from '../src/progress.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer } from '../src/run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, friendSpot, ISLET } from '../src/run-stage-rules.js';
 
 const sound = () => { const events = []; return { events, stop() { events.push('stop'); }, play(x) { events.push(x); }, sequence(x) { events.push(x); } }; };
 // One landing, exactly as the stage sends it: rules pick the action, runChallenge judges it.
@@ -160,5 +160,17 @@ test('lane runs: reachable jumps, one row per request, the open row only', () =>
     assert.equal(land(id, w, s, { section: 1, index: 0, lane: laneAnswer(id, 1) }), 'ignored', 'a later row waits');
     assert.equal(land(id, w, s, { section: 0, index: 0, lane: laneAnswer(id, 0) }), 'round');
     assert.equal(runGoal(id, w.challenge).filter(g => g.filled).length, 1);
+  }
+});
+
+// 2026-12-25: the ring told the opposite of the answer (살살 died before the near friend, 보통 reached them). In all nine cases
+// the ring now ends where the reaction says: short of the islet, on it, or past it.
+test('the drum ring ends short of, at or past the friend, as the request judges it', () => {
+  const tiles = courseFor('signal').platforms.filter(p => p.kind === 'lane');
+  assert.equal(tiles.length, 9);
+  for (const p of tiles) {
+    const friend = friendSpot(p.section), away = Math.hypot(friend.x - p.x, friend.s - p.s), end = waveReach(p.value), target = signals[p.section].target;
+    const at = end < away - ISLET ? 'quiet' : end > away + ISLET ? 'loud' : 'ok';
+    assert.equal(at, p.value < target ? 'quiet' : p.value > target ? 'loud' : 'ok', `${signals[p.section].name}, strength ${p.value}: ring ${end}, friend ${away.toFixed(2)}`);
   }
 });

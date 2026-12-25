@@ -86,6 +86,16 @@ function laneCourse(id) {
 }
 export const courseFor = id => id === 'rhythm' ? rhythmCourse() : id === 'melody' ? melodyCourse() : LANE_RUNS.includes(id) ? laneCourse(id) : null;
 
+// The drum run's ring on the water: how far it spreads for 살살 · 보통 · 세게, and where that round's friend stands (metres).
+// The right strength ends at the friend's islet, a softer one stops short of it and a harder one runs past it (2026-12-25).
+const WAVE_REACH = [0, 4.9, 6.6, 9.3], FRIEND_AWAY = [0, 1.25, 4.2, 8.2];
+export const ISLET = .7;
+export const waveReach = force => WAVE_REACH[force];
+export function friendSpot(round) {
+  const last = courseFor('signal').platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 2);
+  return { x: last.x + last.halfWidth + FRIEND_AWAY[signals[round].target], s: last.s };
+}
+
 /** Which round is open and how many of its steps are already played. */
 export function runProgress(id, c = {}) {
   if (LANE_RUNS.includes(id)) return { round: roundOf(id, c), step: 0, size: 1 };
