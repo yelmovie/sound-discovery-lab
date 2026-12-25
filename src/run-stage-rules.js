@@ -98,6 +98,9 @@ export function friendSpot(round) {
   return { x: last.x + last.halfWidth + FRIEND_AWAY[signals[round].target], s: last.s };
 }
 
+/** Whether a drum also tells its move (점프 · 걷기): all through the first signal, later only after a miss on that drum. */
+export const drumHelp = (round, step, missed) => round === 0 || missed.has(`${round}:${step}`);
+
 /** Which round is open and how many of its steps are already played. */
 export function runProgress(id, c = {}) {
   if (LANE_RUNS.includes(id)) return { round: roundOf(id, c), step: 0, size: 1 };

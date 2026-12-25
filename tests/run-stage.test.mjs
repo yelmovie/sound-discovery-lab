@@ -6,7 +6,7 @@ import { checkChallenge, cleanChallenge, rhythms, melodies, signals, sensorScene
 import { lessons, media, transferCases, diagnosisFields } from '../src/data.js';
 import { freshState, normalize } from '../src/model.js';
 import { collectReadyEvidence } from '../src/progress.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, friendSpot, ISLET } from '../src/run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, friendSpot, ISLET, drumHelp } from '../src/run-stage-rules.js';
 
 const sound = () => { const events = []; return { events, stop() { events.push('stop'); }, play(x) { events.push(x); }, sequence(x) { events.push(x); } }; };
 // One landing, exactly as the stage sends it: rules pick the action, runChallenge judges it.
@@ -192,4 +192,12 @@ test('the answer place changes from row to row, and the 2D list shows the same o
   }
   assert.ok(transferCases.every((t, n) => t.order.indexOf(media.findIndex(m => m.id === t.answer)) !== n));
   assert.equal(new Set(diagnosisFields.map(f => f.options.findIndex(o => o[0] === f.answer))).size, 2);
+});
+
+test('a drum tells its move only through the first signal, then only after a miss on that drum', () => {
+  const missed = new Set();
+  assert.ok(rhythms[0].every((_, step) => drumHelp(0, step, missed)));
+  assert.ok(rhythms[1].every((_, step) => !drumHelp(1, step, missed)));
+  missed.add('1:2');
+  assert.deepEqual(rhythms[1].map((_, step) => drumHelp(1, step, missed)), rhythms[1].map((_, step) => step === 2));
 });

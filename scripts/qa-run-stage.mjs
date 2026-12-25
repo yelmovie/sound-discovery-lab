@@ -110,6 +110,14 @@ async function playRhythm(name, size, touch) {
   note(`${name}: wrong landing returns to the last safe spot with the existing hint`);
   for (const [round, beats] of rhythms.entries()) {
     await go.walkTo(padAt('rhythm', `round-${round}`));
+    if (round) {
+      // 2026-12-25: from the second signal on, no button is pointed out until the drum has been missed once.
+      const lit = () => page.locator('.run-stage .run-key.is-next').count();
+      await page.waitForTimeout(150); assert.equal(await lit(), 2, 'both moves stay open');
+      const fails = (await probe(page)).fails, off = await steer(page, touch).hold('up'); await page.waitForFunction(n => document.querySelector('.run-stage').runProbe().fails > n, fails, { polling: 16 }); await off(); await when(page, 'settled');
+      await page.waitForTimeout(150); assert.equal(await lit(), 1, 'a miss brings the help of that drum back');
+      note(`${name}: the second signal is read from the pictures alone; a miss shows the move again`);
+    }
     for (const [n, beat] of beats.entries()) {
       await (beat === '울림' ? go.jumpTo(stones('rhythm', round)[n]) : go.walkTo(stones('rhythm', round)[n]));
       const c = (await saved(page)).work[i].challenge;

@@ -6,7 +6,7 @@
 import * as THREE from './vendor/three/three.module.min.js';
 import { lengths, media, mediumMiss, runStageAssets, runStageModels } from './data.js';
 import { checkChallenge, challengeRoundCount, rhythms, signals, sensorScenes, cases } from './challenge-rules.js';
-import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, waveReach, friendSpot, ISLET, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
+import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, runGuide, laneAnswer, laneCount, waveReach, friendSpot, drumHelp, ISLET, RUN_MISSIONS, RUN_SPEED, JUMP_SPEED, GRAVITY, STEP_UP } from './run-stage-rules.js';
 import { bindRunInput } from './run-input.js';
 import { createRunner, loadImage } from './run-character.js';
 import { createRunHud } from './run-stage-hud.js';
@@ -47,8 +47,10 @@ function sign(text, { color = '#17394b' } = {}) {
 // blue: walk) and shows the goal's shaking (울림) or held (쉼) fork with the move under it. The camera sees the skin at
 // a low angle, so the drawing is made SQUASH times taller to read upright.
 const SQUASH = 2.6, MOVE = { jump: { text: '점프', skin: '#ff9a3c', ink: '#7a2f06' }, walk: { text: '걷기', skin: '#5aa7e6', ink: '#0d3b66' } };
-function paintDrumMark(g, { signal, move, played, current }, art) {
-  const W = 512, cx = W / 2, look = MOVE[move]; g.clearRect(0, 0, W, W);
+// 2026-12-25: `help` off (from the second signal on) leaves the fork alone on a plain skin: no move, no move colour.
+const PLAIN = { skin: '#f1dfb4', ink: '#5b3a16' };
+function paintDrumMark(g, { signal, move, played, current, help }, art) {
+  const W = 512, cx = W / 2, look = help ? MOVE[move] : PLAIN; g.clearRect(0, 0, W, W);
   g.lineCap = g.lineJoin = 'round';
   g.globalAlpha = played ? .55 : .93; g.fillStyle = played ? '#9fd3cd' : look.skin;
   g.beginPath(); g.arc(cx, cx, 250, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
@@ -57,6 +59,10 @@ function paintDrumMark(g, { signal, move, played, current }, art) {
   g.save(); g.setTransform(1, 0, 0, SQUASH, 0, 0);
   const ink = played ? '#086a73' : look.ink, outline = (draw, width) => { g.strokeStyle = ink; g.lineWidth = width + 10; draw(); g.stroke(); g.strokeStyle = '#fffdf3'; g.lineWidth = width; draw(); g.stroke(); };
   const word = (text, x, y, size) => { g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = ink; g.strokeText(text, x, y); g.fillStyle = '#fffdf3'; g.fillText(text, x, y); };
+  if (!help && !played) {
+    if (art) { g.fillStyle = '#fffdf3'; g.beginPath(); g.roundRect(cx - 78, 20, 156, 158, 14); g.fill(); g.drawImage(art, cx - 72, 25, 144, 150); } else word(signal, cx, 98, 84);
+    g.restore(); return;
+  }
   const moveRow = signal ? 132 : 98, size = signal ? 58 : 76;
   if (signal) {
     g.globalAlpha = played ? .6 : 1;
@@ -264,7 +270,7 @@ export function openRunStage(host, o) {
   const pos = new THREE.Vector3(0, 0, 0), vel = new THREE.Vector3();
   let runner = null, pio = null, grounded = true, ground = course.pads[0], jumped = false, safe = course.pads[0];
   let landedUntil = 0, fails = 0, notice = '', noticeKind = 'hint', noticeEnds = 0, cheerEnds = 0, flinchEnds = 0, tween = null, finished = false, doneTimer = 0;
-  const practice = { jumped: false, walked: false, keys: new Set() };
+  const practice = { jumped: false, walked: false, keys: new Set() }, missedDrums = new Set();
   const firstStone = course.platforms.find(p => p.kind === 'stone' && p.section === 'practice');
   const padFor = round => course.pads.find(p => p.name === `round-${round}`) || course.pads[0];
   const centre = p => ({ x: p.x, y: p.top, z: z(p.kind === 'key' ? p.rowStart + Math.min(.4, p.halfDepth) : p.s) });
@@ -341,7 +347,7 @@ export function openRunStage(host, o) {
     if (id === 'melody') { const entry = keys.get(`${sectionOf(platform)}:${platform.lane}`); entry.shakeFrom = now; entry.shakeEnds = now + 900; }
     if (id === 'rhythm' && move.action === 'ring' && result !== 'wrong') { const entry = stones.get(sectionOf(platform)); entry.finale = result !== 'step'; entry.ringFrom = now; entry.ringEnds = now + (entry.finale ? 1500 : 4000); }
     if (result === 'wrong') {
-      fails++; bounce(id === 'melody' ? padFor(round) : safe);
+      fails++; missedDrums.add(sectionOf(platform)); bounce(id === 'melody' ? padFor(round) : safe);
       // The 2D wording talks about slots and dragging, so the melody stage says the same thing in its own words.
       if (id === 'melody') say(guide.retry, 7);
       return;
@@ -376,7 +382,8 @@ export function openRunStage(host, o) {
     // together, so following the light leads to the target signal without telling which move it asks for.
     else if (inPractice && !notice && firstStone) action = 'forward';
     // 2026-12-11: the drums now show each step, so the move that the next drum asks for lights up on its own.
-    else if (id === 'rhythm' && !inPractice && !done) action = rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
+    // 2026-12-25: only through the first signal. After it the fork on the drum is read without help, and a miss brings that drum's help back.
+    else if (id === 'rhythm' && !inPractice && !done) action = !drumHelp(at.round, at.step, missedDrums) ? 'choose' : rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
     if (course.lanes) action = done ? undefined : 'choose';
     const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
@@ -394,7 +401,7 @@ export function openRunStage(host, o) {
       const signal = trial ? null : rhythms[section][index], move = trial ? (index ? 'walk' : 'jump') : signal === '울림' ? 'jump' : 'walk';
       const played = trial ? entry.tried : done || section < solved || (section === at.round && index < at.step);
       entry.current = !done && (trial ? inPractice && entry === nextPractice : !inPractice && section === at.round && index === at.step);
-      entry.mark({ signal, move, played, current: entry.current });
+      entry.mark({ signal, move, played, current: entry.current, help: trial || drumHelp(section, index, missedDrums) });
     }
     const prompt = course.lanes ? '' : action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
@@ -402,7 +409,7 @@ export function openRunStage(host, o) {
     const runWords = text => id === 'rhythm' && /잡아서 떨림을 멈추면/.test(text || '') ? guide.good : text;
     const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : runWords(c.message);
     const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
-    const line = done ? (runWords(c.message) || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard ? guide.practice[2] : guide.play);
+    const line = done ? (runWords(c.message) || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
     const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
     const standing = !kind || shown === guide.hint;
