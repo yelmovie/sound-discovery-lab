@@ -61,13 +61,9 @@ test('concept films carry a playback volume and the pitch film stays at full vol
   assert.equal(concepts.find(c=>c.id==='pitch').volume,1);
 });
 
-test('signal restoration keys get shorter as the note gets higher', async () => {
-  const css=await readFile(new URL('../src/signal-restoration.css',import.meta.url),'utf8');
-  const height=selector=>Number(new RegExp(`${selector.replace(/[.()]/g,'\\$&')}\\{[^}]*min-height:(\\d+)px`).exec(css)?.[1]);
-  const low=height('.signal-keys button'),mid=height('.signal-keys button:nth-child(2)'),high=height('.signal-keys button:nth-child(3)');
-  assert.ok(low>mid&&mid>high,`도 ${low} > 미 ${mid} > 솔 ${high}`);
-  const compact = css.slice(css.indexOf('@media(max-height:650px)'), css.indexOf('@media(prefers-reduced-motion'));
-  const compactHeight = (selector, fallback) => Number(new RegExp(`${selector.replace(/[.()]/g,'\\$&')}\\{[^}]*min-height:(\\d+)px`).exec(compact)?.[1] || fallback);
-  const compactKeys = [compactHeight('.signal-keys button', low), compactHeight('.signal-keys button:nth-child(2)', mid), compactHeight('.signal-keys button:nth-child(3)', high)];
-  assert.ok(compactKeys[0] > compactKeys[1] && compactKeys[1] > compactKeys[2], `compact pitch order ${compactKeys}`);
+// 2026-12-25: the keys are painted bars now, so the length is the picture's own height.
+test('signal restoration bars get shorter as the note gets higher', async () => {
+  const height=async name=>(await readFile(new URL(`../image/generated/activity/chime-${name}.webp`,import.meta.url))).readUIntLE(27,3)+1;
+  const [low,mid,high]=await Promise.all(['long','middle','short'].map(height));
+  assert.ok(low>mid*1.2&&mid>high*1.2,`도 ${low} > 미 ${mid} > 솔 ${high}`);
 });

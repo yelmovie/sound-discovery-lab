@@ -54,7 +54,7 @@ export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
 // Activity polish (2026-12-01): GPT-made pictures for the activity screens (docs/ACTIVITY-POLISH-20261201.md).
-export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','bean-a','bean-b','signal-ring','signal-rest','sound-booth','puppet-stage','puppet-mouse','puppet-puppy','puppet-elephant','core-1','core-2','core-3','core-4','core-5'].map(name=>`image/generated/activity/${name}.webp`);
+export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','chime-long','chime-middle','chime-short','bean-a','bean-b','signal-ring','signal-rest','sound-booth','puppet-stage','puppet-mouse','puppet-puppy','puppet-elephant','core-1','core-2','core-3','core-4','core-5'].map(name=>`image/generated/activity/${name}.webp`);
 // Achievement record (2026-12-01): one medal per level, GPT-made (docs/SCORE-120-20261201.md).
 export const recordAssets=['level-solo','level-helped','level-trying'].map(name=>`image/generated/record/${name}.webp`);
 export const rewardCardAssets=[0,1,2,3,4].flatMap(n=>['card','thumb'].map(kind=>`image/generated/reward-cards/${kind}-${n+1}-${n}.webp`));
