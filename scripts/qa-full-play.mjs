@@ -180,7 +180,7 @@ async function playLesson(i){
 async function mapAfter(stage){
  const attack=page.locator('.map-encounter-attack');await attack.waitFor({state:'visible'});await record(`facility-${stage}-map-villain`,{shot:true});
  for(let n=1;n<=3;n++){await press(attack);await page.waitForFunction(([s,n])=>(JSON.parse(localStorage.getItem('ullim-city-v1')).mapHits?.[s]||0)>=n,[stage,n]);await page.waitForTimeout(650);}
- await click('.rc-take',`facility-${stage}-card`);if(stage===4){await page.locator('.rc-complete').waitFor();await page.locator('.rc-take.is-ready').click({force:true});}await page.waitForFunction(()=>!document.querySelector('.rc-layer')&&!document.querySelector('#app[inert]'));
+ await click('.rc-take',`facility-${stage}-card`);if(stage===4){await page.locator('.rc-complete').waitFor();await page.waitForTimeout(400);await page.locator('.rc-take.is-ready').click({force:true});}await page.waitForFunction(()=>!document.querySelector('.rc-layer')&&!document.querySelector('#app[inert]'));
  await click('.map-next',`facility-${stage}-walk-on`);const next=stage===4?'final':`lesson/${(stage+1)*4}`;
  await page.waitForFunction(r=>JSON.parse(localStorage.getItem('ullim-city-v1')).lastRoute===r,next,{timeout:40000});await page.waitForTimeout(380);checks.push(`facility ${stage}: back on the map, villain beaten, walked on to ${next}`);
 }

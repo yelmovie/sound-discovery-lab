@@ -202,6 +202,8 @@ dialog .modal-footer{border-top:1px solid rgb(var(--ink-22-rgb) / .08)}
 .way-string .way-lens{stroke:var(--teal-58);stroke-width:2;opacity:.55}
 .way-ear{position:absolute;translate:-50% -50%;padding:6px 14px;border-radius:14px;background:var(--paper);color:var(--ink-23c);font-size:max(18px,var(--read-small));font-weight:800;line-height:1.3;white-space:nowrap;box-shadow:0 2px 8px rgb(var(--black-rgb) / .2);pointer-events:none}
 .way-ear.is-on{background:var(--teal-43);color:var(--white)}
+.way-spots{position:absolute;inset:0;border-radius:18px}
+.lesson-page .way-spots.next-choice-group{outline-offset:-4px}
 .challenge-shell .way-stage button{position:absolute;translate:-50% -50%;min-width:48px;min-height:48px;margin:0;padding:0;border-radius:18px;background:none;box-shadow:none}
 .challenge-shell .way-touch{border:3px solid rgb(var(--white-rgb) / .85);outline-offset:3px}
 .challenge-shell .way-spot{display:grid;place-items:center;border:3px dashed var(--white);background:rgb(var(--white-rgb) / .16)!important}
