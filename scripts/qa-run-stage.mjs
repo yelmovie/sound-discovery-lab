@@ -349,6 +349,7 @@ try {
   await playRhythm('rhythm-touch-1024', { width: 1024, height: 768 }, true);
   await playMelody('melody-keyboard-1280', { width: 1280, height: 800 }, false);
   }
+  if (process.argv.includes('--notes-only')) throw 'lanes-done';
   if (!process.argv.includes('--fallback-only')) {
   await playLane('signal', 'signal-touch-1024', { width: 1024, height: 768 }, true);
   await playLane('sensor', 'sensor-touch-1180', { width: 1180, height: 820 }, true);

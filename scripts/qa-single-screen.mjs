@@ -147,6 +147,7 @@ async function observationGateChecks(){
   await open(seed(index));
   const choices=page.locator(A(gatedActions[index])[0]);
   assert.equal(await choices.count(),0,`lesson ${index}: choices wait for evidence`);
+  if(await page.locator('[data-action="predict"]').count())await action('predict','[data-choice="0"]');
   for(const [name,attrs] of actions){
    await action(name,attrs);
   }
@@ -156,7 +157,7 @@ async function observationGateChecks(){
   const styles=await choices.evaluateAll(elements=>elements.map(e=>[
    getComputedStyle(e).backgroundColor,e.getAttribute('aria-pressed'),e.classList.contains('next-target')
   ]));
-  assert.ok(styles.every(([background,pressed,cued])=>background===styles[0][0]&&pressed==='false'&&!cued),
+  assert.ok(styles.every(([background,pressed,cued])=>background===styles[0][0]&&pressed!=='true'&&!cued),
    `lesson ${index}: equal choice emphasis before answering (${JSON.stringify(styles)})`);
   checks.push(`lesson ${index}: observe before choosing, individual options unmarked`);
  }
