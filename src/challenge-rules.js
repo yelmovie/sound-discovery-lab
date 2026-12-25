@@ -9,7 +9,8 @@ const parts = [
   {tool:'triangle',art:'part-triangle',sound:'fork',name:'트라이앵글',answers:['매단 끈','삼각형 쇠막대','두드리는 채'],pins:[[42,10],[25,64],[76,60]],answer:1},
   {tool:'xylophone',art:'part-xylophone',sound:'xylophone',ring:1.4,name:'실로폰',answers:['두드린 음판','받침 나무틀','채 손잡이'],pins:[[37,40],[14,60],[74,62]],answer:0}
 ];
-const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','쉼','울림']];
+// 2026-12-26: the second signal no longer alternates, so pressing the two buttons in turn does not play it.
+const rhythms = [['울림','쉼','울림'],['울림','쉼','울림','울림']];
 // The line of one beat (72×30): a round wave for 울림, a flat line for 쉼. The old zigzag read as a resistor sign (2026-12-24).
 export const signalLine = label => label === '쉼' ? 'M4 15H68' : 'M4 15q8-22 16 0t16 0 16 0 16 0';
 // spot: that friend in image/generated/activity/signal-friends.webp, in % of the picture — spotlight centre x, y and
@@ -97,10 +98,12 @@ export function alignProof(id,c){
   if(!proof||!c||!Array.isArray(c.proof)||legacyProof[id]?.every((v,i)=>c.proof[i]===v))return c;
   let n=0;while(n<c.proof.length&&n<proof.length&&c.proof[n]===proof[n])n++;
   if(n!==c.proof.length)c.proof=c.proof.slice(0,n);
+  // A half-played older signal (a wrong beat is never kept, so only an old save differs).
+  if(id==='rhythm'&&c.sequence?.some((beat,i)=>beat!==rhythms[roundOf(id,c)][i]))c.sequence=[];
   return c;
 }
-// Round lists that were shortened or reordered (2026-12-22). A save that solved every round of the old list stays solved.
-const legacyProof = {classify:['air','water','solid','solid'],mix:['6,1','18,3','6,3']};
+// Round lists that were shortened or reordered (2026-12-22, rhythm 2026-12-26). A save that solved every round of the old list stays solved.
+const legacyProof = {rhythm:['울림,쉼,울림','울림,쉼,울림,쉼,울림'],classify:['air','water','solid','solid'],mix:['6,1','18,3','6,3']};
 export function checkChallenge(id,c={}) {
   const solved=proof=>Boolean(proof && proof.every((value,i)=>c.proof?.[i]===value));
   return solved(expectedProof[id])||solved(legacyProof[id]);

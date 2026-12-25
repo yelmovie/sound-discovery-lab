@@ -1,6 +1,6 @@
 import {mountCertificateWax} from './certificate-wax.js';
 let disposeNpc;
-import { stages, lessons, lengths, LESSON_COUNT, stageLessons } from './data.js';
+import { stages, lessons, lengths, LESSON_COUNT, stageLessons, finalTasks } from './data.js';
 import { readState, createSaveSession, evidenceCount, stageDone, canLesson, canRoute, lessonFromRoute, checkFinal } from './model.js';
 import { SoundEngine } from './audio.js';
 import { connectRewardCards, awardRewardCards, rewardCardHold } from './map-reward-cards.js';
@@ -27,10 +27,10 @@ let studentState=null;
 // Older builds persisted teacher unlock. Always return to student mode on load.
 state.settings.admin=false;if(!canRoute(state,route))route='map';
 let map=null,feedback=null,liveTimer=null,playingUntil=0,visualForce=0,returnFocus=null,trail=[],soundText='',soundProblem='',muteNoted=false,lastObject='';
-let finalStep=0,notebookStage=0,mapView='follow',mapNoteTimer=null;
+let finalStep=0,finalRetry=null,notebookStage=0,mapView='follow',mapNoteTimer=null;
 let inputLockedUntil=0;
 // app-actions.js assigns these through here: an imported binding can be read live but not assigned.
-const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
+const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,finalRetry:v=>finalRetry=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
 const hintLevels={};
 // Wrong choices in a row on this screen (2026-12-01): picks the step of the wrong-answer guidance. Never saved.
 const misses={},caseTries={};
@@ -109,8 +109,10 @@ function syncRunStage(){
   within(runStageLoad??=import('./run-stage.js')).then(module=>{
    if(entry.closed)return;
    entry.stage=module.openRunStage(host,{id,sound,voice,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
+    // 2026-12-26: a miss waits here too, until the target, the wave or the picture is looked at or heard again (choice-lock.js).
+    waiting:()=>choiceLocks.has(i)?(lookHolds[i]?'looking':'look'):'',look:()=>void heldByLock(i,'look'),
     // Same path as a button of the 2D request: runTrial judges, finishInteraction records the evidence.
-    act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
+    act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();if(heldByLock(i,`challenge-${action}`))return updateView();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
     // A standing prompt (after) waits for the line before it; a reaction cuts in.
     say:(text,after)=>(after?voice.add:voice.say)(voicesFor(text),300),
     onClassic:()=>{voice.stop();classicRun=true;leaveRunStage();app.querySelector('[data-action="run-stage-open"]')?.focus({preventScroll:true});},
@@ -405,7 +407,10 @@ sound.onLoud=()=>{
 function updateView(){const focus=document.activeElement,id=focus?.id;const action=focus?.dataset?.action,key=['tool','length','medium','slot','choice','case','solution','field','value','question','step'].map(k=>focus?.dataset?.[k]?`[data-${k}="${focus.dataset[k]}"]`:'').join('');render();if(id||action)app.querySelector(id?`#${CSS.escape(id)}`:`[data-action="${action}"]${key}`)?.focus({preventScroll:true});}
 function showFeedback(text,kind='hint'){feedback={text,kind};if(kind==='error')void sound.effect('retry',{polite:true});updateView();}
 function openModal(content,label,footer=button('닫기','close','','btn primary'),kind='standard'){const hadPreview=Boolean(previewVisual);stopExperiment();if(hadPreview)render();if(!modalRoot.querySelector('dialog'))returnFocus=document.activeElement;modalRoot.innerHTML=`<dialog class="modal-${kind}" aria-label="${label}"><div class="modal-heading"><h2>${label}</h2>${kind==='settings'?'':button(icon('close'),'close','aria-label="닫기"','icon-btn')}</div><div class="modal-body">${content}</div><div class="modal-footer${kind==='settings'?' science-settings-footer':''}">${footer}</div></dialog>`;const dialog=modalRoot.querySelector('dialog');dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal();});dialog.addEventListener('click',e=>{if(e.target===dialog&&kind!=='settings'){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});map?.pause(true);if(kind!=='concept'&&kind!=='film')void sound.effect(kind==='discovery'?'success':'open');dialog.showModal();(dialog.querySelector('.modal-heading button')||dialog.querySelector('.modal-footer [data-action="close"]'))?.focus({preventScroll:true});syncHistory();}
-function closeModal(focus=true){voice.stop();modalRoot.querySelector('video')?.pause();sound.setScene(route.startsWith('lesson/')?'lesson':route);modalRoot.querySelector('dialog')?.close();modalRoot.innerHTML='';map?.pause(false);if(focus&&returnFocus?.isConnected)returnFocus.focus();syncHistory();}
+function closeModal(focus=true){voice.stop();modalRoot.querySelector('video')?.pause();sound.setScene(route.startsWith('lesson/')?'lesson':route);modalRoot.querySelector('dialog')?.close();modalRoot.innerHTML='';map?.pause(false);if(focus&&returnFocus?.isConnected)returnFocus.focus();
+ // The note was opened by 「증거 노트 보고 다시 고르기」: looking at it once opens the options of that question.
+ if(finalRetry!==null){delete state.finalAnswers[finalRetry];finalRetry=null;save();if(route==='final'){feedback={kind:'hint',text:finalTasks[finalStep].hint};updateView();app.querySelector('.final-task .choice')?.focus({preventScroll:true});}}
+ syncHistory();}
 function notebook(stage=route.startsWith('lesson/')?lessons[Number(route.split('/')[1])].stage:notebookStage){
  notebookStage=stage;
  openModal(`<nav class="notebook-tabs" aria-label="시설별 증거">${stages.map((s,n)=>button(s.short,'notebook-stage',`data-stage="${n}" aria-pressed="${stage===n}"`,`chapter ${stage===n?'current':''}`)).join('')}</nav><div class="notebook-summary"><span>전체 증거 ${evidenceCount(state)} / ${LESSON_COUNT}</span>${button('나의 성취 기록','record','','btn quiet record-open')}${button(`${icon('play')} 16초 개념 영상`,'concept',`data-stage="${stage}"`,'btn quiet')}</div><div class="evidence-list">${stageLessons(stage).map(i=>{const l=lessons[i];return `<article class="${state.evidence[i]?'collected':''}"><span class="evidence-number">${state.evidence[i]?icon('check'):i%4+1}</span><div><h3>${l.phase} · ${l.title}</h3>${state.evidence[i]?`<p>${emphasize(i%4===3&&mySentence(state,l.stage)||state.evidence[i].summary,conceptTerms[l.stage])}</p>`:''}</div>${button(state.evidence[i]?'다시 실험':'실험하기','goto',`data-route="lesson/${i}" ${canLesson(state,i)?'':'disabled'}`,'btn quiet')}</article>`;}).join('')}</div>`,'내 증거 노트',button('닫기','close','','btn primary'),'notebook');

@@ -1,11 +1,19 @@
 // 2026-12-05 (A8·F4): a wrong pick locks that activity's options until the learner observes again with a control the
 // activity already has (ring again, listen again, look at the picture again). Pressing the options in turn no longer
 // passes. Nothing here is saved or counted as a miss, nothing blocks for good, and no line names the answer.
-// Keys are lesson indexes. Activities that build the answer (rhythm, sort, melody, mix, festival, signal swipe) are not here.
+// Keys are lesson indexes. mix and festival build their answer and are not here.
+// 2026-12-26: the two rhythms, the drum strengths, the three notes and the melody build an answer too, but pressing the same few
+// buttons over and over finished them, so a miss waits there as well, on the 2D screens and in the 3D runs. `card`: the picture to press again when it is not .scene-question.
+// `flow`: played to a beat, so quick presses are never held back (rushed below); only a miss waits.
 export const lockRules = {
   0: { pick: ['choice'], look: ['instrument'], say: '물체 두 개를 다시 울려 보고 골라 봐.' },
   2: { pick: ['challenge-select'], look: ['challenge-listen'], say: '다시 울려 보고 골라 봐.' },
+  3: { pick: ['challenge-ring', 'challenge-rest'], look: ['look'], card: '.signal-score', flow: true, say: '그림을 눌러 다시 살펴보고 골라 봐.' },
   5: { pick: ['choice'], look: ['sample-play'], say: '두 북이 떨리는 모습을 모두 다시 보고 골라 봐.' },
+  6: { pick: ['challenge-strike'], look: ['look'], card: '.signal-friends', say: '그림을 눌러 다시 살펴보고 골라 봐.' },
+  7: { pick: ['challenge-beat'], look: ['look'], card: '.puppet.is-target', flow: true, say: '그림을 눌러 다시 살펴보고 골라 봐.' },
+  9: { pick: ['note'], look: ['target'], flow: true, say: '목표 신호 듣기를 다시 눌러. 헷갈린 자리의 소리를 비교하고 연주해 봐.' },
+  10: { pick: ['challenge-note'], look: ['challenge-listen'], flow: true, say: '목표 멜로디를 먼저 듣고 만들어 줘.' },
   13: { pick: ['case-choice'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },
   14: { pick: ['challenge-zone'], look: ['look'], say: '그림을 눌러 다시 살펴보고 골라 봐.' },
   16: { pick: ['diagnostic'], look: ['noise-scene'], say: '현장 소리를 다시 듣고 골라 봐.' },
@@ -16,8 +24,10 @@ export const lockRules = {
 /** Things to observe. The pointing hand may rest on a group of these, never on a group of options to choose among. */
 export const lookActions = new Set([...Object.values(lockRules).flatMap(rule => rule.look), 'fork-start', 'fork-stop', 'pluck', 'ruler-length', 'medium', 'challenge-join']);
 
-/** Where the glow goes while locked. 'look' is the picture card (.scene-question) of a picture-only question. */
-export const lookTarget = rule => rule.look.map(a => a === 'look' ? '.scene-question' : `[data-action="${a}"]`).join(', ');
+/** The picture card a 'look' presses again. */
+export const lookCard = rule => rule.card || '.scene-question';
+/** Where the glow goes while locked. */
+export const lookTarget = rule => rule.look.map(a => a === 'look' ? lookCard(rule) : `[data-action="${a}"]`).join(', ');
 
 /** 'lock' after a wrong pick, 'block' a pick while locked, 'open' on an observation, otherwise 'pass'. */
 export function lockGate(locked, index, action, missed = false) {
@@ -63,8 +73,6 @@ export function redoTarget(index, seen = new Set()) {
 // Observing (ringing, listening, looking) and playing a rhythm or a melody are never held back.
 export const RUSH_TAPS = 4, RUSH_MS = 1600;
 export const RUSH_SAY = '천천히! 하나씩 살펴보고 골라 봐.';
-/** The signal drum has no lock rule (it builds the answer), but each strike is an answer. */
-const rushPicks = { 6: ['challenge-strike'] };
-export const isPick = (index, action) => action === 'word-card' || Boolean(lockRules[index]?.pick.includes(action) || rushPicks[index]?.includes(action));
+export const isPick = (index, action) => action === 'word-card' || Boolean(!lockRules[index]?.flow && lockRules[index]?.pick.includes(action));
 /** `times`: when the presses before this one were made. True when this is at least the fourth within RUSH_MS. */
 export const rushed = (times, now) => times.filter(t => now - t < RUSH_MS).length >= RUSH_TAPS - 1;

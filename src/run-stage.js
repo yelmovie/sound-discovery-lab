@@ -286,7 +286,13 @@ export function openRunStage(host, o) {
     vel.set(0, 0, 0); input.clear(); flinchEnds = performance.now() + 450;
   }
 
-  const input = bindRunInput(host, { blocked, onGesture: () => o.unlock?.(), onUnit: () => { if (id === 'melody' && !checkChallenge(id, o.challenge())) { notice = ''; o.act('listen'); } } });
+  const input = bindRunInput(host, { blocked, onGesture: () => o.unlock?.(), onUnit: () => { if (checkChallenge(id, o.challenge())) return; if (id === 'melody') { notice = ''; o.act('listen'); } else lookAgain(); } });
+  // After a miss the learner looks at the evidence once more: the target signal (it hops in the head-up row), the last drum's
+  // wave with the friend's answer, or the row's picture. The app opens the next try a moment later.
+  function lookAgain() {
+    say(guide.hint, 5.5); o.look();
+    if (id === 'signal') strikeWave(lastTile); else if (course.lanes) watch = { x: sceneX * .62, until: performance.now() + 1500 };
+  }
 
   // ---- floors ----
   const inside = (p, x, zed) => p.radius ? Math.hypot(x - p.x, zed - z(p.s)) <= p.radius : Math.abs(x - p.x) <= p.halfWidth && Math.abs(zed - z(p.s)) <= p.halfDepth;
@@ -294,6 +300,17 @@ export function openRunStage(host, o) {
     let best = null;
     for (const p of course.platforms) if (p.top <= limit && inside(p, x, zed) && (!best || p.top > best.top)) best = p;
     return best;
+  }
+
+  let lastTile = null;
+  /** signal: the struck drum's ring runs over the water and the friend answers when it gets there. Returns that delay. */
+  function strikeWave(platform) {
+    const now = performance.now(), force = platform.value, target = signals[platform.section].target, friend = friends.get(platform.section), delay = waveArrival(force, friend.x - platform.x);
+    lastTile = platform; sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
+    // The far friends stand outside the picture, so the view swings over until the friend has answered.
+    watch = { x: (platform.x + friend.x) / 2 + 1, until: now + 2600, row: platform.s };
+    friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.from = now + delay; friend.until = friend.from + 3200;
+    return delay;
   }
 
   // ---- what a landing does ----
@@ -322,20 +339,16 @@ export function openRunStage(host, o) {
     if (!move) return;
     if (move.skip) { say(guide.skip); bounce(safe); return; }
     const before = structuredClone(c), round = runProgress(id, c).round;
+    // After a miss nothing counts until the evidence is looked at, or the melody heard, once more.
+    if (o.waiting()) { bounce(id === 'rhythm' ? safe : padFor(round)); if (id !== 'melody') say(guide.hint, 5.5); return; }
     notice = '';
     o.act(move.action, move.value);
     const after = o.challenge(), result = landingOutcome(id, before, after);
     if (course.lanes) {
       const tile = tiles.get(`${platform.section}:${platform.lane}`); tile.dipFrom = now;
       const asked = id === 'signal' ? `${signals[round].ask}.` : spoken; let delay = 0; // a friend answers when the ring has got there, not before
-      if (id === 'signal') {
-        const force = platform.value, target = signals[round].target, friend = friends.get(round);
-        sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
-        // The far friends stand outside the picture, so the view swings over until the friend has answered.
-        watch = { x: (platform.x + friend.x) / 2 + 1, until: now + 2600, row: platform.s };
-        delay = waveArrival(force, friend.x - platform.x);
-        friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.from = now + delay; friend.until = friend.from + 3200;
-      } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.5 : 2.7, LANE_LOOK[id][platform.lane]);
+      if (id === 'signal') delay = strikeWave(platform);
+      else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.5 : 2.7, LANE_LOOK[id][platform.lane]);
       if (result === 'wrong') {
         fails++; bounce(padFor(round));
         // Back at the row, the view turns once to the picture that holds the answer (2026-12-25).
@@ -392,6 +405,9 @@ export function openRunStage(host, o) {
     // 2026-12-25: only through the first signal. After it the fork on the drum is read without help, and a miss brings that drum's help back.
     else if (id === 'rhythm' && !inPractice && !done) action = !drumHelp(at.round, at.step, missedDrums) ? 'choose' : rhythms[at.round][at.step] === '울림' ? 'jump' : 'forward';
     if (course.lanes) action = done ? undefined : 'choose';
+    const waiting = done ? '' : o.waiting();
+    // The button comes when the view is back from what the miss showed.
+    if (waiting) action = waiting === 'looking' ? waiting : watch && performance.now() < watch.until ? undefined : id === 'melody' ? 'listen' : 'look';
     const next = JSON.stringify([solved, c.sequence, c.message, c.kind, c.heard, c.sounding, notice, Boolean(later), fails >= 3, practice.jumped, practice.walked, practice.keys.size, inPractice, action]);
     if (next === stamp) return; stamp = next;
     // The key stays marked after landing. The target contour has no matching key colour.

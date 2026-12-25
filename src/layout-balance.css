@@ -65,8 +65,8 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
   font-size: var(--read-small); line-height: 1.45; word-break: keep-all;
 }
 #app .final-focus .preview-notice { padding-block: 4px; }
-#app .final-focus .final-evidence-hint { display: flex; align-items: center; gap: 12px; }
-.final-evidence-hint p { flex: 1; margin: 0; }
+#app .final-focus .final-evidence-hint { display: grid; justify-items: start; gap: 8px; }
+.final-evidence-hint p { margin: 0; }
 :is(.final-evidence-hint, .final-right) b { display: block; }
 #app .final-evidence-hint .btn { flex: none; min-height: 48px; }
 #app .final-focus .final-right { background: var(--green-91); }

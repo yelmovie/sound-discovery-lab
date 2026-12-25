@@ -114,7 +114,8 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
    state.finalAnswers[question]=pick;set.feedback(null);save();void sound.effect(right?'success':'retry');updateView();
    focusFinal(right?'[data-action="restore"],[data-next]':'[data-action="final-retry"]');return;
   }
-  if(a==='final-retry'){delete state.finalAnswers[finalStep];set.feedback({kind:'hint',text:finalTasks[finalStep].hint});save();updateView();focusFinal('.choice');return;}
+  // 2026-12-26: the options open again when the evidence note of that facility is closed (app.js closeModal).
+  if(a==='final-retry'){set.finalRetry(finalStep);return notebook(finalStep);}
   if(a==='restore'){const result=checkFinal(state);if(!result.ok){set.finalStep(result.wrong[0]);set.feedback(null);updateView();return;}if(!result.eligible)return showFeedback('미리보기의 선택은 모두 맞았어! 정식 복구와 인증서를 받으려면 학습 증거 20개를 모아 줘.','hint');state.restored=true;state.completedAt=new Date().toISOString();save();navigate('result');openFinale();void sound.effect('badge');return;}
   if(i<0)return;
   if(a==='audio-retry'){void sound.replay();return;}
@@ -162,7 +163,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='sample-play'){const pair=state.evidence[legacyIndex(2)]?.observation;if(!pair)return;const pairKey=`${pair.a},${pair.b}`;if(w.pairKey!==pairKey){w.heardA=false;w.heardB=false;}w.pairKey=pairKey;w[b.dataset.slot==='a'?'heardA':'heardB']=true;set.lastObject(`sample-${b.dataset.slot}`);playVisualFor(1000,pair[b.dataset.slot]);if(state.evidence[i])sound.play({kind:'drum',frequency:150,level:pair[b.dataset.slot]/3,duration:1});else sound.stop();}
   if(a==='length'){const length=Number(b.dataset.length);w.length=length;w.lengths=[...new Set([...arr(w.lengths),length])];sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5});}
   if(a==='target'){w.targetHeard=true;sound.sequence(legacyPitchTarget.map(value=>({frequency:lengths.find(l=>l.value===value).frequency,level:.5})));}
-  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});swingRuler(`.length-card[data-length="${length}"] .illustrated-ruler`,.8);if(!w.targetHeard)set.feedback({kind:'hint',text:'먼저 목표 신호를 들어 봐.'});else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){noteHelp(state,i,1);set.feedback({kind:'hint',text:result.message});}}}
+  if(a==='note'){const length=Number(b.dataset.length);sound.play({frequency:lengths.find(l=>l.value===length).frequency,level:.5,duration:.45});swingRuler(`.length-card[data-length="${length}"] .illustrated-ruler`,.8);if(!w.targetHeard)set.feedback({kind:'hint',text:'먼저 목표 신호를 들어 봐.'});else{w.pattern=arr(w.pattern).length>=3?[length]:[...arr(w.pattern),length];const result=checkLesson(state,i);if(w.pattern.length===3&&!result.ok){missed(i,1,a);set.feedback({kind:'hint',text:result.message});}}}
   if(a==='pattern-reset'){w.pattern=[];sound.stop();}
   if(a==='medium'){const m=media.find(m=>m.id===b.dataset.medium);w.media=[...new Set([...arr(w.media),m.id])];sound.play({...transferSound(m.id,.5),duration:1.2});}
   if(a==='case'){w.currentCase=Number(b.dataset.case);w.caseChoice=null;sound.stop();}

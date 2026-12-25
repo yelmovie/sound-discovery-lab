@@ -139,7 +139,7 @@ async function evidence(i){await page.waitForFunction(({i,key})=>Boolean(JSON.pa
 const choices=async(i,n)=>{await action('choice',`[data-choice="${n}"]`,`lesson-${i}-choice-${n}`);await record(`lesson-${i}-choice-${n}`);};
 // 2026-12-22: the second "how do you know?" card is gone; the right conclusion earns the evidence.
 const rightChoice=async i=>i===5?((p=>p.a>p.b?0:1)((await saved()).evidence[4].observation)):0;
-const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','rest','ring']],signal:[1,3,2],sort:[[1,3,2],[3,1,2,3,1]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[6,3],[18,3]],sensor:['air','water','solid'],classify:['bar','string'],solutions:['pad','volume','time','place'],festival:['balanced']};
+const plans={parts:[1,1,0],rhythm:[['ring','rest','ring'],['ring','rest','ring','ring']],signal:[1,3,2],sort:[[1,3,2],[3,1,2,3,1]],melody:[[6,12,18],[12,6,18,12]],mix:[[6,1],[6,3],[18,3]],sensor:['air','water','solid'],classify:['bar','string'],solutions:['pad','volume','time','place'],festival:['balanced']};
 let reloadChecked=false,rhythmReloadChecked=false;
 async function playLesson(i){
  assert.equal(await domRoute(),`lesson/${i}`);await page.waitForTimeout(380);await record(`lesson-${i}-entered`,{shot:i%4===0});
@@ -209,7 +209,7 @@ async function finalQuestions(){
  assert.equal(await page.locator('.final-steps .needs-review').count(),1);assert.match(await page.locator('.final-evidence-hint').textContent(),/같은 힘.*길이/);
  await record('final-wrong-choice-retained',{shot:true});
  await page.reload({waitUntil:'domcontentloaded'});assert.deepEqual((await saved()).finalAnswers,previous);await page.locator('.final-evidence-hint').waitFor();
- await action('final-retry');await action('final-choice','[data-question="2"][data-choice="0"]');
+ await page.locator('.final-evidence-hint [data-action="final-retry"]').click();await page.locator('.modal-notebook .modal-heading [data-action="close"]').click();await action('final-choice','[data-question="2"][data-choice="0"]');
  assert.equal(await page.locator('.final-progress').textContent(),'5 / 5');assert.equal((await saved()).restored,false);
  await action('restore');await page.locator('.cert-paper:not(.preview)').waitFor();
  if(await page.locator('dialog #finale-video').count())await click('dialog .film-skip','show-certificate');

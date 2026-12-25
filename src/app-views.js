@@ -8,7 +8,7 @@ import { settingsContent as copy } from './settings-content.js';
 import { concepts, emphasize, conceptTerms } from './concepts.js';
 import { coachFor } from './companion.js';
 import { evidenceMatches } from './progress.js';
-import { lockRules, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
+import { lockRules, lookCard, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
 import { recordChip } from './achievement-view.js';
 import { mySentence, sentenceBoard, sentenceAsk, boardOpen, boardMissed } from './my-sentence.js';
 import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep } from './app.js';
@@ -197,11 +197,11 @@ function finalPage(){
    ${evidenceCount(state)<LESSON_COUNT?'<p class="preview-notice">교사용 미리보기</p>':''}
    <h2 id="final-question" tabindex="-1">${esc(t.q)}</h2>
    <div class="final-options" role="group" aria-labelledby="final-question">${choices}</div>
-   ${missed?`<div class="final-evidence-hint" role="status"><p><b>다시 생각해 보자</b> ${esc(t.hint)}</p>${button('다시 고르기','final-retry','','btn primary')}</div>`:''}
+   ${missed?`<div class="final-evidence-hint" role="status"><p><b>다시 생각해 보자</b> ${esc(t.hint)}</p>${button('증거 노트 보고 다시 고르기','final-retry','','btn primary')}</div>`:''}
    ${right?`<p class="final-right" role="status"><b>맞았어!</b> ${esc(t.why)}</p>`:''}
    ${feedback?.text?`<p class="final-feedback" role="status">${esc(feedback.text)}</p>`:''}
    <footer class="final-navigation">
-    ${button(`${icon('book')} 증거 노트`,'notebook',`data-stage="${i}"`,'btn quiet final-notebook')}
+    ${button(`${icon('book')} 증거 노트`,missed?'final-retry':'notebook',`data-stage="${i}"`,'btn quiet final-notebook')}
     ${!wrong.length?button('소리 코어 복구하기','restore','','btn primary'):right?button(`다음 문제 ${icon('arrow')}`,'final-step',`data-step="${next}" data-next`,'btn primary'):''}
     ${state.settings.admin?button('결과 미리보기','goto','data-route="result"','btn quiet final-preview'):''}
    </footer>
@@ -224,7 +224,7 @@ function markChoiceLock(i){
  app.querySelectorAll('[data-action="look"]').forEach(e=>{for(const k of ['data-action','role','tabindex','aria-label'])e.removeAttribute(k);e.classList.remove('is-looking');});
  const rule=lockRules[i];if(!rule||!choiceLocks.has(i))return;
  for(const a of rule.pick)app.querySelectorAll(`.experiment-board [data-action="${a}"]`).forEach(e=>{e.classList.add('is-locked');e.setAttribute('aria-disabled','true');});
- if(rule.look.includes('look'))app.querySelectorAll('.experiment-board .scene-question').forEach(e=>{e.dataset.action='look';e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label','그림 다시 보기');e.classList.toggle('is-looking',Boolean(lookHolds[i]));});
+ if(rule.look.includes('look'))app.querySelectorAll(`.experiment-board :is(${lookCard(rule)})`).forEach(e=>{e.dataset.action='look';e.setAttribute('role','button');e.tabIndex=0;e.setAttribute('aria-label','그림 다시 보기');e.classList.toggle('is-looking',Boolean(lookHolds[i]));});
 }
 let fitFrame=0;
 function fitExperiment(){

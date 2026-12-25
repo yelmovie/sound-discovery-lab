@@ -307,7 +307,7 @@ async function finalCore(page,step,view){
     await pick(q,(t.answer+1)%3);const text=await card.innerText();
     step(`문제 ${q+1}: 틀리면 힌트만 주고 정답은 안 알려 준다`,text.includes(t.hint)&&!text.includes(t.why)&&!await page.locator('.is-right').count()&&await page.locator('[data-action="final-choice"]:enabled').count()===0);
     if(q===0||q===3)await shot(`${q+1}-wrong`);
-    await page.locator('[data-action="final-retry"]').tap();await pick(q,t.answer);
+    await page.locator('.final-evidence-hint [data-action="final-retry"]').tap();await page.locator('.modal-notebook .modal-heading [data-action="close"]').tap();await pick(q,t.answer);
     step(`문제 ${q+1}: 맞으면 코어가 켜진다`,(await page.locator('.final-progress').innerText())===`${q+1} / 5`&&(await card.innerText()).includes(t.why));
     if(q===0||q===4)await shot(`${q+1}-right`);
     if(q<4)await page.locator('[data-next]').tap();

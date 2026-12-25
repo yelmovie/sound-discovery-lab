@@ -14,7 +14,7 @@ test('a wrong pick locks the options until the activity is observed again',()=>{
   assert.equal(lockGate(true,2,'challenge-listen'),'open','ringing again opens it');
   assert.equal(lockGate(false,2,'challenge-select'),'pass');
   assert.equal(lockGate(false,2,'challenge-select',false),'pass','a right pick never locks');
-  assert.equal(lockGate(true,3,'challenge-ring',true),'pass','activities that build the answer are not locked');
+  assert.equal(lockGate(true,11,'challenge-check',true),'pass','mix builds its answer and is not locked');
 });
 
 test('every locked activity has a pick and an observation it already shows',async()=>{
@@ -24,14 +24,14 @@ test('every locked activity has a pick and an observation it already shows',asyn
     assert.ok(rule.pick.length&&rule.look.length&&rule.say,`lesson ${index}`);
     assert.ok(rule.say.split(/(?<=[.?!])\s+/).length<=2,'two sentences at most');
     for(const a of rule.look){
-      if(a==='look'){assert.match(sources,/class="scene-question/);continue;}
+      if(a==='look'){assert.match(sources,rule.card?new RegExp({'.signal-score':'signal-score"','.puppet.is-target':"now\\?'is-target'",'.signal-friends':'class="signal-friends"'}[rule.card]):/class="scene-question/);continue;}
       if(a==='ruler-length'){assert.match(sources,/id="ruler-length"/);continue;}
       const name=a.replace(/^challenge-/,'');
       assert.ok(sources.includes(`'${a}'`)||sources.includes(`'${name}'`),`lesson ${index}: ${a} is an existing control`);
     }
     assert.ok(lookTarget(rule).length>0);
   }
-  for(const id of ['rhythm','sort','melody','mix','festival','signal'])
+  for(const id of ['mix','festival'])
     assert.ok(!Object.keys(lockRules).some(i=>lessons[i].challenge===id),`${id} builds its answer and is not locked`);
 });
 
@@ -64,8 +64,8 @@ test('app wires the lock into every pick path and keeps the help record as befor
   assert.match(app,/if\(rushedPick\(i,a,e\.auto\)\|\|heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset\)\)\)\{updateView\(\);return;\}/,'taps');
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
   // A held-back press is not a miss: only missed() (one help step per wrong pick, as before) calls noteHelp for picks.
-  // 2026-12-22: five pick paths (the second "how do you know?" card is gone).
-  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,5);
+  // 2026-12-26: six pick paths (the three notes of activity 10 joined).
+  assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,6);
   assert.match(app,/function missed\(i,level,action\)\{noteHelp\(state,i,level\);/);
   assert.match(app,/if\(choiceLocks\.has\(i\)\)\{[^]*?target:redoTarget\(i,lockSeen\[i\]\)\|\|lookTarget\(lockRules\[i\]\)\};\}/,'the glow moves to the observations still to redo');
 });
@@ -115,4 +115,42 @@ test('a pick in a flurry of presses is not taken; an unhurried one is',async()=>
   assert.equal(isPick(0,'instrument'),false,'observing is never held back');
   assert.equal(isPick(0,'predict'),false,'a prediction has no right answer');
   assert.equal(isPick(3,'challenge-ring'),false,'a rhythm is played fast');
+});
+
+// 2026-12-26: pressing the same few buttons over and over no longer finishes the rhythm, the footsteps or the melody.
+function player(i,id,sound={play(){},sequence(){},stop(){}}){
+  const w={},locked=new Set();
+  return {w,done:()=>checkChallenge(id,w.challenge),press(action,value){
+    const gate=lockGate(locked.has(i),i,'challenge-'+action);
+    if(gate==='open')locked.delete(i);
+    if(gate==='block')return false;
+    const misses=challengeMisses(w.challenge);runChallenge(id,w,action,{value},sound);
+    if(challengeMisses(w.challenge)>misses&&lockGate(false,i,'challenge-'+action,true)==='lock')locked.add(i);
+    return true;
+  },look(){locked.delete(i);}};
+}
+test('the played requests do not finish on repeated presses, and finish for a learner who looks again',async()=>{
+  const {rhythms,cheerRounds,melodies}=await import('../src/challenge-rules.js');
+  const alternate=player(3,'rhythm');for(let n=0;n<200;n++)alternate.press(n%2?'rest':'ring');
+  assert.equal(alternate.done(),false,'울리기 · 쉼 in turn');assert.deepEqual(alternate.w.challenge.proof,['울림,쉼,울림']);
+  const mash=player(7,'sort');for(let n=0;n<2000;n++)mash.press('beat',1+n%3);
+  assert.equal(mash.done(),false,'the drum over and over');
+  const tune=player(10,'melody');tune.press('listen');for(let n=0;n<200;n++)tune.press('note',[6,12,18][Math.floor(n/3)%3]);
+  assert.equal(tune.done(),false,'one ruler for the whole melody, then the next');
+  // A right answer never waits, and after a miss one look is enough: nobody is stuck.
+  const good=player(3,'rhythm');for(const beat of rhythms.flat())assert.equal(good.press(beat==='울림'?'ring':'rest'),true);assert.ok(good.done());
+  const slip=player(3,'rhythm');slip.press('ring');slip.press('ring');assert.equal(slip.press('rest'),false);slip.look();for(const beat of rhythms.flat().slice(1))slip.press(beat==='울림'?'ring':'rest');assert.ok(slip.done());
+  const show=player(7,'sort');show.press('beat',3);show.look();for(const n of cheerRounds.flatMap(r=>r.order))show.press('beat',n);assert.ok(show.done());
+  const song=player(10,'melody');for(const m of melodies){song.press('listen');for(const n of [...m].reverse())song.press('note',n);song.press('listen');song.press('clear');for(const n of m)song.press('note',n);}assert.ok(song.done());
+});
+test('old saves of the alternating signal stay finished, and a half-played one starts that signal again',()=>{
+  assert.ok(checkChallenge('rhythm',{proof:['울림,쉼,울림','울림,쉼,울림,쉼,울림']}));
+  const w={challenge:{proof:['울림,쉼,울림'],sequence:['울림','쉼','울림','쉼']}};
+  runChallenge('rhythm',w,'ring',{},{play(){},stop(){}});
+  assert.deepEqual(w.challenge.sequence,['울림']);assert.deepEqual(w.challenge.proof,['울림,쉼,울림']);
+});
+test('the core opens its options again only through the evidence note',async()=>{
+  const read=f=>readFile(new URL('../src/'+f,import.meta.url),'utf8');
+  assert.match(await read('app-actions.js'),/if\(a==='final-retry'\)\{set\.finalRetry\(finalStep\);return notebook\(finalStep\);\}/);
+  assert.match(await read('app.js'),/if\(finalRetry!==null\)\{delete state\.finalAnswers\[finalRetry\];/);
 });

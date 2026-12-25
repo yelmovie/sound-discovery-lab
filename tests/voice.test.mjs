@@ -103,7 +103,7 @@ test('every line 삐오 can say in the other four facilities, the 3D run and the
  const three=step=>[step,step,step];
  play('parts',3,[['select',0],...parts.flatMap(p=>[['listen'],...[0,1,2].filter(n=>n!==p.answer).flatMap(n=>three(['select',n])),['select',p.answer]])]);
  play('rhythm',2,[['rest'],...rhythms.flatMap(round=>round.flatMap(s=>s==='울림'?[['ring']]:[...three(['ring']),['rest']]))]);
- for(const pos of [1,3]){const w={challenge:{proof:[rhythms[0].join(',')]}},beat=s=>runChallenge('rhythm',w,s==='울림'?'ring':'rest',{},sound);rhythms[1].slice(0,pos).forEach(beat);for(let n=0;n<3;n++){beat('울림');add(w.challenge.message);}}
+ for(const pos of [1,3]){const w={challenge:{proof:[rhythms[0].join(',')]}},beat=s=>runChallenge('rhythm',w,s==='울림'?'ring':'rest',{},sound);rhythms[1].slice(0,pos).forEach(beat);for(let n=0;n<3;n++){beat(rhythms[1][pos]==='울림'?'쉼':'울림');add(w.challenge.message);}}
  play('melody',2,[['note',6],...melodies.flatMap(m=>[['listen'],...three(m.map(x=>['note',x===6?12:6])).flat(),['clear'],...m.map(x=>['note',x])])]);
  play('mix',mixes.length,[['compare','pitch'],['compare','force'],...mixes.flatMap(m=>{const l=m.length===6?18:6,f=m.force===1?3:1;return [[l,f],[m.length,f],[l,m.force]].flatMap(([a,b])=>[['length',a],['force',b],...three(['check'])]).concat([['length',m.length],['force',m.force],['check']]);})]);
  play('sensor',sensorScenes.length,sensorScenes.flatMap(s=>[...media.filter(m=>m.id!==s.id).flatMap(m=>three(['zone',m.id])),['zone',s.id]]));

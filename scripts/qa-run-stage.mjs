@@ -88,6 +88,16 @@ const mover = (page, input) => ({
 });
 const note = text => { checks.push(text); console.log('ok ·', text); };
 
+// After a miss one big button asks to look at the evidence once more; a moment after it the next try counts (choice-lock.js).
+const look = page => page.locator('.run-stage .run-unit');
+async function lookAgain(page, touch, shot) {
+  await page.locator('.run-stage .run-unit.is-next').waitFor({ timeout: 5000 }); await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(out, shot) });
+  const box = await look(page).boundingBox(), view = page.viewportSize(); assert.ok(box.x >= 0 && box.x + box.width <= view.width && box.y >= 0 && box.y + box.height <= view.height, 'the button is in view');
+  if (touch) await look(page).click(); else { await look(page).focus(); await page.keyboard.press('Enter'); }
+  await page.waitForTimeout(700); await page.screenshot({ path: path.join(out, shot.replace('.png', 'ing.png')) });
+  await page.waitForTimeout(1000); assert.equal(await look(page).isVisible(), false, 'one look opens the next try');
+}
 async function playRhythm(name, size, touch) {
   const { context, page } = await open(name, size), i = 3, go = mover(page, steer(page, touch));
   await seed(page, i); await when(page, 'ready');
@@ -95,7 +105,7 @@ async function playRhythm(name, size, touch) {
   await page.locator('.run-up.is-next').waitFor();
   assert.deepEqual(await page.locator('.run-stage .run-key.is-next').evaluateAll(keys => keys.map(key => key.dataset.runDirection)), ['up'], 'practice opens on one movement cue');
   // The Meshy drum bodies and gate arch replace the plain shapes once they load (2026-11-21).
-  await page.waitForFunction(() => { const m = document.querySelector('.run-stage')?.runProbe?.()?.models; return m?.arch && m.drums === 10; }, null, { timeout: 20000 });
+  await page.waitForFunction(n => { const m = document.querySelector('.run-stage')?.runProbe?.()?.models; return m?.arch && m.drums === n; }, ['practice', 0, 1].reduce((n, k) => n + stones('rhythm', k).length, 0), { timeout: 20000 });
   note(`${name}: Meshy gate arch and 10 drum bodies loaded`);
   assert.deepEqual(await page.locator('.run-goal .run-chip').evaluateAll(chips => chips.map(c => [c.textContent.trim(), c.querySelector('img')?.naturalWidth > 0 && c.querySelector('img').src.match(/signal-(\w+)/)[1]])), rhythms[0].map(b => [b, b === '쉼' ? 'rest' : 'ring']), 'the goal shows a shaking or a held fork');
   await page.screenshot({ path: path.join(out, `${name}-start.png`) });
@@ -120,6 +130,16 @@ async function playRhythm(name, size, touch) {
       note(`${name}: the second signal is read from the pictures alone; a miss shows the move again`);
     }
     for (const [n, beat] of beats.entries()) {
+      if (round && n === 3) {
+        // 2026-12-26: a miss waits until the target signal is looked at once more; the next move alone does not play the drum.
+        const before = (await saved(page)).work[i].challenge.sequence, target = stones('rhythm', round)[n];
+        assert.equal(await look(page).isVisible(), false, 'nothing to press before a miss');
+        const fails = (await probe(page)).fails, off = await steer(page, touch).hold('up'); await page.waitForFunction(n => document.querySelector('.run-stage').runProbe().fails > n, fails, { polling: 16 }); await off(); await when(page, 'settled');
+        await go.jumpTo(target).catch(() => {}); await when(page, 'settled');
+        assert.deepEqual((await saved(page)).work[i].challenge.sequence, before, 'the next move alone is not taken');
+        await lookAgain(page, touch, `${name}-look-again.png`);
+        note(`${name}: after a miss the drums wait for one more look at the target signal`);
+      }
       await (beat === '울림' ? go.jumpTo(stones('rhythm', round)[n]) : go.walkTo(stones('rhythm', round)[n]));
       const c = (await saved(page)).work[i].challenge;
       if (n < beats.length - 1) assert.deepEqual(c.sequence, beats.slice(0, n + 1), `round ${round} step ${n}`);
@@ -167,6 +187,8 @@ async function playMelody(name, size, touch) {
   assert.ok(await page.locator('.run-unit.is-next').count(), 'target button is pointed out');
   assert.equal(await page.locator('.run-goal [data-pitch]').count(), 0, 'the target does not identify a ruler length');
   assert.equal(await page.locator('.run-goal svg path').evaluateAll(paths => new Set(paths.map(p => p.getAttribute('d'))).size), 1, 'unheard notes have no contour');
+  // 2026-12-26: after a wrong melody the keys wait until the target is heard once more.
+  const relisten = async () => { if (await page.locator('.run-unit.is-next').count()) { await page.locator('.run-unit').click(); await page.waitForTimeout(1600); } };
   const choose = async (round, notes) => { for (const [n, length] of notes.entries()) { await go.sideTo(LANE[length]); await go.walkTo(rows('melody', round)[n] + .35); await page.waitForTimeout(150); } await when(page, 'settled'); };
   await page.locator('.run-unit').click(); assert.equal((await saved(page)).work[i].challenge.heard, true);
   await page.waitForFunction(() => new Set([...document.querySelectorAll('.run-goal svg path')].map(p => p.getAttribute('d'))).size > 1);
@@ -174,11 +196,15 @@ async function playMelody(name, size, touch) {
   await choose(0, [...melodies[0]].reverse());
   assert.match(await line(page), /다른 발판이 있어/); assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0);
   note(`${name}: a wrong melody returns to the section start without proof`);
+  await page.waitForTimeout(150); assert.ok(await page.locator('.run-unit.is-next').count(), 'the target button calls again');
+  await go.walkTo(rows('melody', 0)[0] + .35).catch(() => {}); await when(page, 'settled');
+  assert.ok((await probe(page)).s < rows('melody', 0)[0], 'no key sounds before the target is heard again');
+  note(`${name}: after a wrong melody the keys wait for the target`);
   if (!touch) {
     // 2026-12-01: a third wrong melody keeps only the rows that already match; the run then goes on from the first open
     // row and can still finish the round (the loop below plays it).
     const wrongMelody = [...melodies[0]].reverse();
-    for (let n = 0; n < 2; n++) { await go.walkTo(padAt('melody', 'round-0')); await choose(0, wrongMelody); }
+    for (let n = 0; n < 2; n++) { await go.walkTo(padAt('melody', 'round-0')); await relisten(); await choose(0, wrongMelody); }
     const kept = (await saved(page)).work[i].challenge;
     assert.deepEqual(kept.sequence, melodies[0].map((length, n) => length === wrongMelody[n] ? length : 0), 'only matching rows stay after the third miss');
     assert.equal(kept.proof?.length || 0, 0);
@@ -187,7 +213,7 @@ async function playMelody(name, size, touch) {
   }
   for (const [round, notes] of melodies.entries()) {
     await go.walkTo(padAt('melody', `round-${round}`));
-    if (!(await saved(page)).work[i].challenge.heard) await page.locator('.run-unit').click();
+    await relisten();
     await choose(round, notes);
     assert.equal((await saved(page)).work[i].challenge.proof.length, round + 1);
     if (round === 0) {
@@ -226,6 +252,11 @@ async function playLane(id, name, size, touch) {
       assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0, 'a wrong tile earns nothing');
       assert.ok(Math.abs((await probe(page)).s - pad.s) < pad.halfDepth + .1, 'bounced back to the row pad');
       await page.screenshot({ path: path.join(out, `${name}-wrong.png`) });
+      // 2026-12-26: the next tile is not taken until the wave or the picture is looked at once more.
+      const next = (wrong + 1) % 3 === right ? right : (wrong + 1) % 3;
+      await go.sideTo(tile(id, 0, next).x); await leap(pad.s + pad.halfDepth); await when(page, 'settled');
+      assert.equal((await saved(page)).work[i].challenge.proof?.length || 0, 0, 'the tile beside it is not taken either'); assert.ok(Math.abs((await probe(page)).s - pad.s) < pad.halfDepth + .1);
+      await lookAgain(page, touch, `${name}-look-again.png`);
       note(`${name}: a wrong tile is judged by the 2D rule and bounces back to the row pad (${await line(page)})`);
     }
     await go.sideTo(tile(id, round, right).x); await leap(pad.s + pad.halfDepth);

@@ -6,8 +6,15 @@
 .lesson-page .tried-before{position:relative}
 .lesson-page .tried-before::before{content:"";position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--orange-55);pointer-events:none}
 /* 2026-12-05: options waiting for one more observation after a wrong pick (choice-lock.js); the picture card is the look-again control. */
-.lesson-page .is-locked{opacity:.6;filter:grayscale(.5);cursor:not-allowed}
-.lesson-page .scene-question[data-action="look"]{cursor:pointer}
+.lesson-page .is-locked,.lesson-page .challenge-shell .swipe-lab .swipe-step.is-locked{opacity:.6;filter:grayscale(.5);cursor:not-allowed}
+.lesson-page [data-action="look"]{cursor:pointer}
+/* Looking again (2026-12-26): the beats of the target signal hop from left to right; the puppet under the light walks. */
+@media (prefers-reduced-motion:no-preference){
+ .signal-score.is-looking>.signal-tile{animation:look-hop .4s ease-out both}
+ .signal-score.is-looking>.signal-tile:nth-child(2){animation-delay:.25s}.signal-score.is-looking>.signal-tile:nth-child(3){animation-delay:.5s}.signal-score.is-looking>.signal-tile:nth-child(4){animation-delay:.75s}
+ .puppet.is-looking>.puppet-art{animation:puppet-walk .65s ease-in-out 2}
+}
+@keyframes look-hop{50%{translate:0 -8px}}
 .right-mark{width:30px;height:30px;flex:none;object-fit:contain;vertical-align:middle;margin-left:6px}
 @keyframes polish-pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 

@@ -109,7 +109,7 @@ try{
     assert.equal(await page.locator('.final-steps .needs-review').count(),1);assert.equal(await page.locator('.final-evidence-hint p').textContent(),'다시 생각해 보자 '+finalTasks[q].hint);
     assert.deepEqual((await saved(page)).finalAnswers,fixture.finalAnswers);assert.equal((await saved(page)).restored,false);
     await layout(page,`final-${size.width}-wrong-${q+1}`);
-    await page.locator('[data-action="final-retry"]').click();await page.locator(`[data-action="final-choice"][data-question="${q}"][data-choice="${finalTasks[q].answer}"]`).click();
+    await page.locator('.final-evidence-hint [data-action="final-retry"]').click();await page.locator('.modal-notebook .modal-heading [data-action="close"]').click();await page.locator(`[data-action="final-choice"][data-question="${q}"][data-choice="${finalTasks[q].answer}"]`).click();
     assert.equal((await saved(page)).restored,false);
     assert.equal(await page.locator('.final-progress').textContent(),'5 / 5');
     assert.equal(await page.locator('.final-steps .needs-review').count(),0);

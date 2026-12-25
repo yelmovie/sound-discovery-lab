@@ -9,6 +9,8 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke
 const post = length => Array.from({ length: length === 6 ? 3 : length === 12 ? 2 : 1 }, (_, n) => `M24 ${26 - n * 11}h24`).join('');
 const trace = goal => goal.value ? post(goal.value) : signalLine(goal.label);
 const fork = label => `<img src="/image/generated/activity/signal-${label === '쉼' ? 'rest' : 'ring'}.webp" alt="" decoding="sync">`;
+// The big button in the middle: the melody's target, or (after a miss only, 2026-12-26) what to look at once more before the next try.
+const LOOK_NAME = { melody: '목표 듣기', rhythm: '목표 신호 다시 보기', signal: '물결 다시 보기', sensor: '그림 다시 보기', solutions: '그림 다시 보기' };
 
 export function createRunHud(host, { id, title, canJump, onClassic }) {
   const melody = id === 'melody', rhythm = id === 'rhythm';
@@ -21,7 +23,7 @@ export function createRunHud(host, { id, title, canJump, onClassic }) {
 <button type="button" class="btn quiet run-classic" aria-label="2D로 하기">2D로 하기</button>
 <p class="run-message" role="status"><span></span></p>
 <div class="run-pad" role="group" aria-label="이동 방향">${['up', 'left', 'right', 'down'].map(d => `<button type="button" class="run-key run-${d}" data-run-direction="${d}" aria-label="${directionName[d]} 이동">${svg(arrow[d])}</button>`).join('')}</div>
-${melody ? `<button type="button" class="run-key run-unit" data-run-unit>${svg('m8 4 12 8-12 8z')}<span>목표 듣기</span></button>` : ''}
+<button type="button" class="run-key run-unit" data-run-unit ${melody ? '' : 'hidden'}>${svg(melody ? 'm8 4 12 8-12 8z' : 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<span>${LOOK_NAME[id]}</span></button>
 <div class="run-actions">${canJump ? `<button type="button" class="run-key run-jump" data-run-jump>${svg('M6 16Q12 2 18 16m-4-3 4 3 2-5M4 20h16')}<span>점프</span></button>` : ''}</div>`;
   const find = selector => host.querySelector(selector);
   const round = find('.run-round'), goalRow = find('.run-goal'), message = find('.run-message'), text = find('.run-message span');
@@ -41,18 +43,18 @@ ${melody ? `<button type="button" class="run-key run-unit" data-run-unit>${svg('
       const markup = goal.map((g, n) => `<span class="run-chip ${g.filled ? 'filled' : ''} ${n === now ? 'now' : ''} ${n === now && action === 'choose' ? 'is-look' : ''}">${rhythm ? fork(g.label) : `<svg viewBox="0 0 72 30" ${melody && showContour ? 'class="is-post" ' : ''}aria-hidden="true"><path d="${showContour ? trace(g) : 'M29 15h14'}"/></svg>`}<b>${melody ? n + 1 : esc(g.label)}${g.filled ? ' ✓' : ''}</b></span>`).join('');
       if (markup !== lastGoal) {
         lastGoal = markup; goalRow.innerHTML = markup;
-        goalRow.setAttribute('role', 'img');
         const target = showContour ? goal.map(g => g.label + (g.filled ? ' 완료' : '')).join(', ') : `${goal.length}음`;
+        goalRow.setAttribute('role', 'img');
         goalRow.setAttribute('aria-label', `${melody ? '목표 멜로디' : '목표 신호'}: ${target}`);
       }
+      goalRow.classList.toggle('is-looking', (rhythm || melody) && action === 'looking'); // the other runs look at the wave or the picture
       if (text.textContent !== line) text.textContent = line;
       message.dataset.kind = kind;
       forward.classList.toggle('is-next', action === 'forward' || action === 'choose');
       jump?.classList.toggle('is-next', action === 'jump' || action === 'choose');
-      if (unit) {
-        unit.classList.toggle('is-next', action === 'listen');
-        unit.querySelector('span').textContent = heard ? '목표 다시 듣기' : '목표 듣기';
-      }
+      unit.classList.toggle('is-next', action === 'listen' || action === 'look');
+      if (melody) unit.querySelector('span').textContent = heard ? '목표 다시 듣기' : LOOK_NAME.melody;
+      else unit.hidden = action !== 'look';
     },
     destroy() { classic.removeEventListener('click', onClassic); host.innerHTML = ''; }
   };
