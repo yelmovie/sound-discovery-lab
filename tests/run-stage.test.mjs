@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { runChallenge } from '../src/challenges.js';
+import { runChallenge, challengeView } from '../src/challenges.js';
 import { checkChallenge, cleanChallenge, rhythms, melodies, signals, sensorScenes, cases } from '../src/challenge-rules.js';
-import { lessons } from '../src/data.js';
+import { lessons, media, transferCases, diagnosisFields } from '../src/data.js';
 import { freshState, normalize } from '../src/model.js';
 import { collectReadyEvidence } from '../src/progress.js';
 import { courseFor, landingAction, landingOutcome, runProgress, runGoal, rhythmNeedsRestart, JUMP_REACH, RUN_MISSIONS, LANE_RUNS, laneAnswer, waveReach, friendSpot, ISLET } from '../src/run-stage-rules.js';
@@ -16,6 +16,7 @@ function land(id, w, s, landing) {
   runChallenge(id, w, move.action, { value: move.value, round: c.proof?.length || 0 }, s);
   return landingOutcome(id, before, w.challenge);
 }
+const viewKit = { button: (label, action, attrs = '') => `<button data-action="${action}" ${attrs}>${label}</button>`, icon: () => '', prop: () => '', toolGraphic: () => '', wave: () => '', playingUntil: 0, previewVisual: null, visualForce: 1, record: () => '', summary: '' };
 const stones = (id, section) => courseFor(id).platforms.filter(p => p.section === section && ['stone', 'key'].includes(p.kind));
 
 test('a jump rings and a walk rests, and the request records the same proof as the buttons', () => {
@@ -152,7 +153,7 @@ test('lane runs: reachable jumps, one row per request, the open row only', () =>
   for (const id of LANE_RUNS) {
     const course = courseFor(id), lanes = course.platforms.filter(p => p.kind === 'lane'), rounds = { signal: signals, sensor: sensorScenes, solutions: cases }[id].length, width = id === 'solutions' ? 4 : 3;
     assert.equal(lanes.length, rounds * width, id);
-    const sorted = course.platforms.filter(p => p.kind === 'pad' || p.lane === 1).sort((a, b) => a.s - b.s);
+    const sorted = course.platforms.filter(p => p.kind === 'pad' || p.spot === 1).sort((a, b) => a.s - b.s);
     for (let n = 1; n < sorted.length; n++) { const gap = sorted[n].s - sorted[n].halfDepth - (sorted[n - 1].s + sorted[n - 1].halfDepth); assert.ok(gap > .3 && gap < JUMP_REACH - .5, `${id} gap ${gap}`); }
     const s = sound(), w = {};
     const wrong = (laneAnswer(id, 0) + 1) % width;
@@ -173,4 +174,22 @@ test('the drum ring ends short of, at or past the friend, as the request judges 
     const at = end < away - ISLET ? 'quiet' : end > away + ISLET ? 'loud' : 'ok';
     assert.equal(at, p.value < target ? 'quiet' : p.value > target ? 'loud' : 'ok', `${signals[p.section].name}, strength ${p.value}: ring ${end}, friend ${away.toFixed(2)}`);
   }
+});
+
+// 2026-12-25: the answers stood in lanes 1 · 2 · 3 (· 4), so a run up the tiles in order passed without reading a picture.
+test('the answer place changes from row to row, and the 2D list shows the same order', () => {
+  for (const [id, rows] of [['sensor', sensorScenes], ['solutions', cases]]) {
+    const spots = rows.map((_, round) => courseFor(id).platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === laneAnswer(id, round)).spot);
+    assert.ok(spots.every((spot, round) => spot !== round), `${id}: tiles in order never fit`);
+    assert.equal(new Set(spots).size, spots.length, `${id}: no place is right twice`);
+    rows.forEach((row, round) => {
+      const tiles = courseFor(id).platforms.filter(p => p.kind === 'lane' && p.section === round).sort((a, b) => a.x - b.x);
+      assert.deepEqual(tiles.map(p => p.lane), row.order);
+      const c = { proof: rows.slice(0, round).map((r, n) => courseFor(id).platforms.find(p => p.section === n && p.lane === laneAnswer(id, n)).value) };
+      const html = challengeView(id, { challenge: c }, viewKit);
+      assert.deepEqual([...html.matchAll(/data-action="challenge-(?:zone|solution)"[^>]*data-value="(\w+)"/g)].map(m => m[1]), tiles.map(p => p.value), `${id} row ${round}`);
+    });
+  }
+  assert.ok(transferCases.every((t, n) => t.order.indexOf(media.findIndex(m => m.id === t.answer)) !== n));
+  assert.equal(new Set(diagnosisFields.map(f => f.options.findIndex(o => o[0] === f.answer))).size, 2);
 });

@@ -12,6 +12,8 @@ export const RUN_MISSIONS = Object.freeze({ rhythm: '울림 징검다리', melod
 export const LANE_RUNS = Object.freeze(['signal', 'sensor', 'solutions']);
 export const laneCount = id => id === 'solutions' ? solutionTools.length : 3;
 const laneRounds = id => id === 'signal' ? signals.length : id === 'sensor' ? sensorScenes.length : cases.length;
+// lane says what a tile sends; rowOrder says where it stands. The drums keep 살살 · 보통 · 세게 from left to right.
+const rowOrder = (id, round) => id === 'signal' ? [0, 1, 2] : (id === 'solutions' ? cases : sensorScenes)[round].order;
 export const laneValue = (id, lane) => id === 'signal' ? lane + 1 : id === 'solutions' ? solutionTools[lane].id : media[lane].id;
 export const laneAnswer = (id, round) => id === 'signal' ? signals[round].target - 1 : id === 'solutions' ? solutionTools.findIndex(t => t.id === cases[round].answer) : media.findIndex(m => m.id === sensorScenes[round].id);
 
@@ -78,7 +80,7 @@ function laneCourse(id) {
   const pad = name => { const p = { kind: 'pad', name, x: 0, s, halfWidth, halfDepth: PAD_HALF, top: 0 }; platforms.push(p); pads.push(p); s += PAD_HALF; return p; };
   for (let round = 0; round < rounds; round++) {
     pad(`round-${round}`); s += LANE_GAP + TILE_DEPTH;
-    for (let lane = 0; lane < lanes; lane++) platforms.push({ kind: 'lane', section: round, index: 0, lane, value: laneValue(id, lane), x: (lane - (lanes - 1) / 2) * LANE_WIDTH, s, halfWidth: TILE_HALF, halfDepth: TILE_DEPTH, top: 0 });
+    rowOrder(id, round).forEach((lane, spot) => platforms.push({ kind: 'lane', section: round, index: 0, lane, spot, value: laneValue(id, lane), x: (spot - (lanes - 1) / 2) * LANE_WIDTH, s, halfWidth: TILE_HALF, halfDepth: TILE_DEPTH, top: 0 }));
     s += TILE_DEPTH + LANE_GAP + PAD_HALF;
   }
   pad('goal');

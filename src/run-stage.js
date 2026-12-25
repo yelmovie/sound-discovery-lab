@@ -248,15 +248,16 @@ export function openRunStage(host, o) {
       friends.set(round, { x, friend, ear, until: 0 });
     });
   }
+  const sceneX = -(course.halfWidth + (id === 'solutions' ? 2.33 : 1.73));
   if (id === 'sensor' || id === 'solutions') (id === 'sensor' ? sensorScenes : cases).forEach((m, round) => {
-    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round && p.lane === 0), side = id === 'solutions' ? 2.5 : 1.9;
+    const row = course.platforms.find(p => p.kind === 'lane' && p.section === round);
     activityArt(`/image/generated/concepts/${m.art}.webp`).then(texture => {
       if (!texture) return;
       const width = 2.7, sprite = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture })));
-      sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(row.x - row.halfWidth - side, 1.35, z(row.s));
+      sprite.scale.set(width, width * texture.image.height / texture.image.width, 1); sprite.position.set(sceneX, 1.35, z(row.s));
       scene.add(sprite); post(sprite, -1.5, 5.5);
     });
-    post(label(m.title, row.x - row.halfWidth - side, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 5.5);
+    post(label(m.title, sceneX, .1, z(row.s) + .4, { color: '#086a73' }), -1.5, 5.5);
   });
 
   // ---- character, companion ----
@@ -325,6 +326,8 @@ export function openRunStage(host, o) {
       } else sendWave(platform, id === 'solutions' && result === 'wrong' ? 3.5 : 2.7, LANE_LOOK[id][platform.lane]);
       if (result === 'wrong') {
         fails++; bounce(padFor(round));
+        // Back at the row, the view turns once to the picture that holds the answer (2026-12-25).
+        if (id !== 'signal') watch = { x: sceneX * .62, until: now + 1500 };
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
         const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? after.message : mediumMiss[platform.value];
         say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5);
@@ -497,7 +500,7 @@ export function openRunStage(host, o) {
       runner.shadow.position.set(pos.x, below + .02, pos.z); runner.shadow.scale.setScalar(Math.max(.5, 1 - (pos.y - below) * .3));
     }
     if (pio) {
-      const at = runProgress(id, c), target = finished ? goalPad : course.platforms.find(p => p.section === at.round && p.index === at.step && (p.lane ?? 1) === 1) || goalPad;
+      const at = runProgress(id, c), target = finished ? goalPad : course.platforms.find(p => p.section === at.round && p.index === at.step && (p.spot ?? p.lane ?? 1) === 1) || goalPad;
       const zed = Math.min(pos.z + 1.5, Math.max(pos.z - 6, z(target.s)));
       pio.position.x += (pioSide - pio.position.x) * Math.min(1, dt * 3); pio.position.z += (zed - pio.position.z) * Math.min(1, dt * 3);
       pio.position.y = 2.6 + Math.sin(now * .004) * .14;

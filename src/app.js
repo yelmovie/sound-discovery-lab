@@ -267,8 +267,8 @@ function syncLessonCue(tell=voice.say){
  }
  else targets[0]?.classList.add('next-target');
  aimPio(pio,look);
- // The hand waits out the idle seconds; it stays away while the demo plays itself or a window is open.
- placeTapCue(ps.state==='idle'&&!modalRoot.querySelector('dialog')?pointed:null,lockNudge||choiceLocks.has(i));
+ // The hand waits out the idle seconds; it stays away while the demo plays itself, a window is open or the 3D run covers the page.
+ placeTapCue(ps.state==='idle'&&!runStage&&!modalRoot.querySelector('dialog')?pointed:null,lockNudge||choiceLocks.has(i));
  if(lockNudge){lockNudge=false;for(const e of targets){e.classList.remove('lock-nudge');void e.offsetWidth;e.classList.add('lock-nudge');}}
 }
 async function performExperimentStep(step,meta){
