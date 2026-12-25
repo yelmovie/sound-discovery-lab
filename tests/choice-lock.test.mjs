@@ -61,9 +61,8 @@ test('pressing the options in turn does not solve a locked question, observing i
 
 test('app wires the lock into every pick path and keeps the help record as before',async()=>{
   const app=(await Promise.all(['app.js','app-actions.js','app-views.js'].map(f=>readFile(new URL('../src/'+f,import.meta.url),'utf8')))).join('\n');
-  assert.match(app,/if\(rushedPick\(i,a,e\.auto\)\|\|heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset,work\(i\)\)\)\)\{updateView\(\);return;\}/,'taps');
+  assert.match(app,/if\(rushedPick\(i,a,e\.auto\)\|\|heldByLock\(i,a,e\.auto,lookKey\(a,b\.dataset\)\)\)\{updateView\(\);return;\}/,'taps');
   assert.match(app,/if\(heldByLock\(i,step\.action\)\)continue;/,'drags');
-  assert.match(app,/heldByLock\(i,'ruler-length',false,`length:\$\{length\}`\)/,'the length slider counts as plucking again at that length');
   // A held-back press is not a miss: only missed() (one help step per wrong pick, as before) calls noteHelp for picks.
   // 2026-12-22: five pick paths (the second "how do you know?" card is gone).
   assert.equal((app.match(/missed\(i,(?!level,action\))/g)||[]).length,5);
@@ -76,7 +75,7 @@ test('one press of any observation no longer opens a lock that asks for two',()=
   for(const [i,redo] of Object.entries(lockRedo)){
     assert.ok(lockRules[i],`lesson ${i} is a locked activity`);
     const seen=new Set();assert.ok(lockLeft(i,seen)>=2,`lesson ${i} asks for two observations`);
-    const keys=redo.all||(Number(i)===0?['instrument:fork','instrument:drum']:['length:6','length:18']);
+    const keys=redo.all||['instrument:fork','instrument:drum'];
     seen.add(keys[0]);seen.add(keys[0]);assert.equal(lockLeft(i,seen),1,'the same observation twice is still one');
     assert.ok(redoTarget(i,seen).length>0,'the glow has somewhere to go');
     seen.add(keys[1]);assert.equal(lockLeft(i,seen),0);
@@ -84,7 +83,7 @@ test('one press of any observation no longer opens a lock that asks for two',()=
   // Activities without a redo rule (picture cards) open on one look, after the look-again moment.
   assert.equal(lockLeft(13,new Set()),1);assert.equal(lockLeft(13,new Set(['look'])),0);
   assert.equal(lookKey('instrument',{tool:'fork'}),'instrument:fork');assert.equal(lookKey('sample-play',{slot:'a'}),'sample-play:a');
-  assert.equal(lookKey('pluck',{},{length:6}),'length:6');assert.equal(lookKey('pluck',{},{}),'length:18');assert.equal(lookKey('noise-before',{}),'noise-before');
+  assert.equal(lookKey('noise-before',{}),'noise-before');
   // After the first sample of activity 6 the glow is on the other one.
   assert.equal(redoTarget(5,new Set(['sample-play:a'])),'[data-action="sample-play"][data-slot="b"]');
   assert.doesNotMatch(redoTarget(0,new Set(['instrument:fork'])),/fork/);

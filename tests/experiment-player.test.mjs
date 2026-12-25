@@ -40,7 +40,7 @@ test('all twenty observation plans are finite, finish locally and leave inputs u
  assert.deepEqual(experimentPlan(20),[]);
 });
 
-test('legacy experiments observe instruments, compare forces and wait for the learner answer',()=>{
+test('legacy experiments observe instruments, compare forces and wait for the learner prediction',()=>{
  // 2026-11-30: playback waits for the learner's own prediction and never picks one.
  assert.deepEqual(experimentPlan(0).map(s=>[s.type,s.nextSelector]),[['end','[data-action="predict"]']]);
  const objects=experimentPlan(0,{predict:1});
@@ -78,7 +78,7 @@ test('a replay preserves an existing A sample and leaves B at a different streng
 });
 
 test('challenge plans do not choose, submit, connect or perform a scored answer',()=>{
- const forbidden=new Set(['select','ring','rest','strike','note','check','zone','solution','pads','slot','force','length','music','announcement']);
+ const forbidden=new Set(['select','ring','rest','strike','note','check','zone','join','way','solution','pads','slot','force','length','music','announcement']);
  for(const [i,l] of lessons.entries()){
   if(!l.challenge)continue;
   const plan=experimentPlan(i,{challenge:{proof:[]}});
@@ -89,7 +89,7 @@ test('challenge plans do not choose, submit, connect or perform a scored answer'
   }
   assert.equal(plan.at(-1).state,'waiting');
  }
- for(const id of ['rhythm','signal','mix','sensor','classify']){
+ for(const id of ['rhythm','signal','mix','sensor']){
   const i=lessons.findIndex(l=>l.challenge===id);
   assert.ok(experimentPlan(i).some(s=>s.type==='preview'),id);
  }

@@ -127,3 +127,14 @@
 - 프롬프트는 같은 폴더의 `make.sh`·`make-final.sh`, 변환(배경 정리·자르기·webp)은 `clean.py`·`core.py`. 그림 속 글자 없음.
 - 지도 전선 위 신호 그림 `map-nodes/pulse.webp`는 지그재그 선이 꺾은선 그래프처럼 보여 지우고 코드로 그린 둥근 물결로 바꿨다(`src/map-nodes.js`).
 - 음성 23줄: ElevenLabs, 기록은 `docs/VOICE-FILL-20261224.json`.
+
+## 2026-12-25 고도화에서 새로 만든 그림 3장·음성 30줄
+
+| 파일(`image/generated/activity/`) | 쓰임 | 원본(`.tmp/up-20261225/way/`) SHA-256 앞 16자 | 출처 |
+|---|---|---|---|
+| `way-phone-cut.webp` | 실 전화기의 실을 손으로 잡은 장면. 활동 16. 참고 그림: 이 앱의 `concepts/string-telephone.webp` | `phone-cut.png` ffb17bfb888fc612… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `way-bar-on.webp` | 철봉에 귀를 붙인 장면. 활동 16. 참고 그림: 이 앱의 철봉 그림 | `bar-on.png` 8cee491428ca6d07… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+| `way-bar-off.webp` | 철봉에서 귀를 뗀 장면. 활동 16. 참고 그림: `bar-on.png` | `bar-off.png` 78822c740a4397a4… | Codex 내장 이미지 도구(GPT 이미지, `gpt-imagegen` 스킬). 요금제 증빙은 기존 대기 항목과 같음 |
+
+- 프롬프트는 `.tmp/up-20261225/way-gen.sh`. 그림 속 글자 없음.
+- 음성 30줄: ElevenLabs, 기록은 `docs/VOICE-FILL-20261225.json`.

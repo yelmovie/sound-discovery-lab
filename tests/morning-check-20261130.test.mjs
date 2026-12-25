@@ -48,14 +48,11 @@ test('the common-point distractor needs the observation: the colour option is go
   s.work[0].choice=0;assert.equal(collectReadyEvidence(s,0),true,'a wrong pick can be corrected (no second card since 12-22)');
 });
 
-test('fork comparison: the two recorded pictures are the answers, only after both are recorded',()=>{
+test('fork comparison: both pictures are recorded and no question follows (2026-12-25)',()=>{
   const s=freshState(),i=legacyIndex(1);
-  s.work[i]={started:true};assert.equal(count(view(s,i),/data-action="choice"/g),0,'no answer before the grab');
-  s.work[i]={started:true,stopped:true};const html=view(s,i);
-  assert.equal(count(html,/data-action="choice"/g),2);assert.equal(count(html,/data-action="choice"[^>]*>.*?<svg data-wave/g),2,'each answer is a picture');
-  s.work[i].choice=0;assert.equal(checkLesson(s,i).ok,false);assert.match(checkLesson(s,i).message,/누르기 전과 누른 뒤/);assert.equal(collectReadyEvidence(s,i),false);
-  s.work[i].choice=1;assert.equal(collectReadyEvidence(s,i),true);
-  assert.equal(count(view(s,i),/data-action="basis"/g),0,'no second card since 12-22');
+  s.work[i]={started:true};assert.equal(collectReadyEvidence(s,i),false,'the grab is still missing');
+  s.work[i]={started:true,stopped:true};assert.equal(count(view(s,i),/data-action="choice"/g),0);
+  assert.equal(collectReadyEvidence(s,i),true);
 });
 
 test('ukulele: the body also resonates, so the question is where the vibration starts',()=>{
@@ -89,10 +86,10 @@ test('noise: the learner names, in plain words, which observation made it quiete
   const s=freshState(),a=legacyIndex(8),b=legacyIndex(9);
   s.work[a]=structuredClone(legacyWork[8]);assert.equal(recordEvidence(s,a).ok,true);
   s.work[b]={solutions:['pad'],before:true,after:true,afterKey:'pad',choice:0};
-  assert.equal(checkLesson(s,b).ok,false,'the right last answer alone does not pass');
-  let html=view(s,b);assert.equal(count(html,/data-action="reason"/g),2);assert.equal(count(html,/data-action="choice"/g),0,'the reason comes first');
+  assert.equal(checkLesson(s,b).ok,false,'an old last answer alone does not pass');
+  assert.equal(count(view(s,b),/data-action="reason"/g),2);
   s.work[b].reason='source';assert.equal(checkLesson(s,b).ok,false,'a reason for a tool that was not used');assert.equal(collectReadyEvidence(s,b),false);
-  s.work[b].reason='path';assert.equal(count(view(s,b),/data-action="choice"/g),2);assert.equal(collectReadyEvidence(s,b),true);
+  s.work[b].reason='path';assert.equal(count(view(s,b),/data-action="choice"/g),0,'the reason is the last question');assert.equal(collectReadyEvidence(s,b),true);
   assert.equal(s.evidence[b].observation.reason,'path');
   s.work[b]={solutions:['pad','volume'],before:true,after:true,afterKey:'pad,volume',reason:'source',choice:0};assert.equal(checkLesson(s,b).ok,true,'either used tool can be the reason');
 });

@@ -5,9 +5,9 @@ import {mapLayout} from '../src/map-world.js';
 import {villageAssets} from '../src/data.js';
 import {challengeView} from '../src/challenges.js';
 
-test('classification icons describe the material rather than music or a network',()=>{
- const icons=[];challengeView('classify',{challenge:{}},{button:()=>'',icon:name=>(icons.push(name),''),prop:()=>'',toolGraphic:()=>'',wave:()=>''});
- for(const name of ['air','water','solid','ear'])assert.ok(icons.includes(name),name);
+test('sensor icons describe the material rather than music or a network',()=>{
+ const icons=[];challengeView('sensor',{challenge:{}},{button:()=>'',icon:name=>(icons.push(name),''),prop:()=>'',toolGraphic:()=>'',wave:()=>''});
+ for(const name of ['air','water','solid'])assert.ok(icons.includes(name),name);
  assert.ok(!icons.includes('music')&&!icons.includes('network'));
 });
 test('map uses optimized assets while retaining the original dimensions',async()=>{

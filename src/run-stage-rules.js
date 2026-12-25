@@ -143,8 +143,7 @@ export function runGoal(id, c = {}) {
 
 /** Short prompts for the overlay. Hints describe the controls, never the answer. */
 export const runGuide = {
-  rhythm: { practice: ['위 화살표를 눌러 첫 북에 다가가 봐.', '다음 북에는 걸어서 올라가 봐. 무엇이 달라질까?', '좋아! 이제 북에 그려진 신호대로 징검다리를 건너 봐.'], play: '북에 그려진 신호대로 건너 봐. 울림 북은 점프, 쉼 북은 걸어서!', skip: '북을 하나씩 차례로 밟아 줘.', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', restart: '소리가 멈췄어. 이 구간을 처음부터 다시 건너 보자.', good: '신호가 도착했어! 뛰어 밟으면 북이 떨려 소리가 나고, 살며시 오르면 떨리지 않아 조용했지.', ring: '뛰어 밟았더니 북이 떨리면서 소리가 나!', rest: '살며시 올랐더니 이 북은 떨리지 않아. 소리 없이 쉼!', hint: '북에 그려진 신호와 내가 밟은 방법을 비교해 봐. 뛰어 밟으면 북이 떨려서 소리가 나고, 살며시 걸어 오르면 떨리지 않아.' },
-  // 2026-12-22: in the run a rest is a walk onto a drum, not a grab, so the finished signal is told in run words.
+  rhythm: { practice: ['위 화살표를 눌러 첫 북에 다가가 봐.', '다음 북에는 걸어서 올라가 봐. 무엇이 달라질까?', '좋아! 이제 북에 그려진 신호대로 징검다리를 건너 봐.'], play: '북에 그려진 신호대로 건너 봐. 울림 북은 점프, 쉼 북은 걸어서!', skip: '북을 하나씩 차례로 밟아 줘.', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', restart: '소리가 멈췄어. 이 구간을 처음부터 다시 건너 보자.', ring: '뛰어 밟았더니 북이 떨리면서 소리가 나!', rest: '살며시 올랐더니 이 북은 떨리지 않아. 소리 없이 쉼!', hint: '북에 그려진 신호와 내가 밟은 방법을 비교해 봐. 뛰어 밟으면 북이 떨려서 소리가 나고, 살며시 걸어 오르면 떨리지 않아.' },
   // signal and sensor (arcade lane courses): the request line is followed by `how`; a miss is told by the friend's ear or
   // by the material picked (the 2D wording also talks about swiping and pictures); `hint` after three misses names no tile.
   signal: { how: '세기가 다른 북으로 점프해서 쳐 봐!', fall: '괜찮아! 방금 서 있던 곳에서 다시 가 보자.', hint: '물결이 어디까지 퍼졌는지 봐. 북을 치는 세기를 바꾸면 소리 물결이 달라져.' },

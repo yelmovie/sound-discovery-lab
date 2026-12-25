@@ -7,7 +7,7 @@ import {lessons,media,mediumMiss,solutions,transferCases} from '../src/data.js';
 import {coachFor} from '../src/companion.js';
 import {captureStrike} from '../src/progress.js';
 import {lockRules,RUSH_SAY} from '../src/choice-lock.js';
-import {cases,cheerRounds,expectedProof,melodies,mixes,parts,rhythms,sensorScenes,signals,situations,solutionTools} from '../src/challenge-rules.js';
+import {adjustmentCue,cases,cheerRounds,expectedProof,melodies,mixes,parts,rhythms,sensorScenes,signals,situations,solutionTools} from '../src/challenge-rules.js';
 import {challengeView,runChallenge} from '../src/challenges.js';
 import {runGuide} from '../src/run-stage-rules.js';
 const wait=()=>new Promise(resolve=>setTimeout(resolve,5));
@@ -19,7 +19,7 @@ function harness(){
  const voice=createVoice({enabled:()=>enabled,quiet:v=>quiet.push(v)});
  return{voice,instances,quiet,listeners,mute:()=>enabled=false,restore:()=>{voice.stop();Object.assign(globalThis,old);}};
 }
-test('voice catalog has 379 unique local lines (hint-5-1·5-2 left out 2026-12-01: no screen shows them) and exact caption lookup',()=>{assert.equal(Object.keys(voiceLines).length,379);assert.equal(new Set(voiceAssets).size,379);assert(voiceAssets.every(p=>existsSync(new URL('../'+p,import.meta.url))));assert(voiceAssets.every(p=>/^media\/audio\/voices\/[a-z0-9-]+\.mp3$/.test(p)));for(const[id,line]of Object.entries(voiceLines))assert.equal(voiceFor(line.text),id);assert.equal(voiceFor('not a caption'),null);});
+test('voice catalog has 366 unique local lines (hint-5-1·5-2 left out 2026-12-01: no screen shows them) and exact caption lookup',()=>{assert.equal(Object.keys(voiceLines).length,366);assert.equal(new Set(voiceAssets).size,366);assert(voiceAssets.every(p=>existsSync(new URL('../'+p,import.meta.url))));assert(voiceAssets.every(p=>/^media\/audio\/voices\/[a-z0-9-]+\.mp3$/.test(p)));for(const[id,line]of Object.entries(voiceLines))assert.equal(voiceFor(line.text),id);assert.equal(voiceFor('not a caption'),null);});
 test('voice queue plays sequentially and restores other sound at its end',async()=>{const h=harness();try{h.voice.say(['story-1','story-2']);await wait();assert.equal(h.voice.playing,'story-1');h.instances[0].finish();assert.equal(h.voice.playing,'story-2');assert(h.instances[0].paused);h.instances[1].finish();assert.equal(h.voice.playing,null);assert.equal(h.quiet.at(-1),false);}finally{h.restore();}});
 test('a new line cancels the previous line and queue',async()=>{const h=harness();try{h.voice.say(['story-1','story-2']);await wait();h.voice.say('title-bubble');await wait();assert.equal(h.voice.playing,'title-bubble');assert(h.instances[0].paused);h.instances.at(-1).finish();assert.equal(h.voice.playing,null);assert.equal(h.instances.length,2);}finally{h.restore();}});
 test('muted or hidden state cannot start narration',async()=>{const h=harness();try{h.mute();h.voice.say('story-1');await wait();assert.equal(h.instances.length,0);assert.equal(h.voice.playing,null);}finally{h.restore();}const h2=harness();try{document.hidden=true;h2.voice.say('story-1');await wait();assert.equal(h2.instances.length,0);}finally{h2.restore();}});
@@ -106,11 +106,14 @@ test('every line 삐오 can say in the other four facilities, the 3D run and the
  for(const pos of [1,3]){const w={challenge:{proof:[rhythms[0].join(',')]}},beat=s=>runChallenge('rhythm',w,s==='울림'?'ring':'rest',{},sound);rhythms[1].slice(0,pos).forEach(beat);for(let n=0;n<3;n++){beat('울림');add(w.challenge.message);}}
  play('melody',2,[['note',6],...melodies.flatMap(m=>[['listen'],...three(m.map(x=>['note',x===6?12:6])).flat(),['clear'],...m.map(x=>['note',x])])]);
  play('mix',mixes.length,[['compare','pitch'],['compare','force'],...mixes.flatMap(m=>{const l=m.length===6?18:6,f=m.force===1?3:1;return [[l,f],[m.length,f],[l,m.force]].flatMap(([a,b])=>[['length',a],['force',b],...three(['check'])]).concat([['length',m.length],['force',m.force],['check']]);})]);
- for(const [id,list,key] of [['sensor',sensorScenes,'id'],['classify',situations,'answer']])play(id,list.length,list.flatMap(s=>[...media.filter(m=>m.id!==s[key]).flatMap(m=>three(['zone',m.id])),['zone',s[key]]]));
+ play('sensor',sensorScenes.length,sensorScenes.flatMap(s=>[...media.filter(m=>m.id!==s.id).flatMap(m=>three(['zone',m.id])),['zone',s.id]]));
+ play('classify',situations.length,situations.flatMap(s=>[...s.spots.map(([place])=>place).filter(place=>place!==s.way),s.spots[0][0],s.way].flatMap(place=>[['join'],['join'],['way',place]])));
+ for(const proof of [[],['solid']])for(const c of [{},{sounding:true},{heard:true,after:true}])add(adjustmentCue('classify',{proof,...c}).text);
+ add('소리가 지나가던 길이 어디였을까?');
  for(const turn of [0,1,2])play('solutions',cases.length,cases.flatMap(c=>{const no=solutionTools.filter(t=>t.id!==c.answer);return [...[0,1,2].map(n=>['solution',no[(n+turn)%3].id]),['solution',c.answer]];}));
  play('festival',1,[['music',0],['music',2],['announcement',3],['pads']]);
  for(const c of transferCases)add(`맞아! ${media.find(m=>m.id===c.answer).label}${c.answer==='water'?'을':'를'} 통해 전달됐어. ${c.why}`,c.text);
- add(...Object.values(mediumMiss),...sensorScenes.map(s=>s.text),...situations.map(s=>s.text),...cases.flatMap(c=>[c.title,c.scene]));
+ add(...Object.values(mediumMiss),...sensorScenes.map(s=>s.text),...cases.flatMap(c=>[c.title,c.scene]));
  const scene=freshState();scene.evidence[16]={observation:{}};scene.work[17]={before:true,after:true,solutions:['pad'],afterKey:'pad',reason:'source'};add(checkLesson(scene,17).message);
  const tune=freshState();tune.work[9]={targetHeard:true,pattern:[6,6,6]};add(checkLesson(tune,9).message);
  // Order cards and the festival's requests are matched by the words on the card.

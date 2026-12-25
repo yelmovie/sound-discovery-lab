@@ -29,12 +29,12 @@ test('a wrong answer walks through three different steps and never names the ans
   assert.match(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="water"/);assert.match(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="solid"/);
   assert.doesNotMatch(html,/class="[^"]*tried-before[^"]*"[^>]*data-value="air"/);assert.doesNotMatch(html,/ruled-out/);
   assert.doesNotMatch(seen.join(' '),/흐리게/);
-  t.act('zone','air');assert.equal(count(t),1);assert.ok(t.w.challenge.message.includes(sensorScenes[0].why),'the success line recalls the evidence');
+  t.act('zone','air');assert.equal(count(t),1);assert.ok(t.w.challenge.message.endsWith(sensorScenes[0].done),'the success line tells what happened');
   assert.doesNotMatch(t.view(),/disabled|tried-before/,'a new round starts clean');
 });
 
 test('round feedback is kept beside the saved object, not in it',()=>{
-  const t=trial('classify');t.act('zone','solid');t.act('zone','water');t.act('zone','solid');
+  const t=trial('sensor');t.act('zone','air');t.act('zone','solid');t.act('zone','water');
   const saved=JSON.parse(JSON.stringify(t.w.challenge));
   assert.deepEqual(Object.keys(saved).filter(key=>!(key in cleanChallenge(saved))),['message','kind']);
 });
@@ -76,7 +76,9 @@ test('choice questions have three steps and the closing line of 5 no longer answ
   }
   assert.doesNotMatch(lessons[legacyIndex(2)].discovery+lessons[legacyIndex(2)].summary,/큰 소리/);
   assert.match(lessons[legacyIndex(3)].discovery,/세게 치면 더 큰 소리/);
-  for(const scene of [...transferCases,...sensorScenes,...situations])assert.equal(typeof scene.why,'string');
+  for(const scene of transferCases)assert.equal(typeof scene.why,'string');
+  // 2026-12-25: a request ends with what happened; the reason is left to the learner's own sentence.
+  for(const scene of [...sensorScenes,...situations,...cases])assert.doesNotMatch(scene.done,/줄이니|붙이니|나누니|옮기니|사이에|이어져/);
 });
 
 test('a finished request shows what was done in each round',()=>{

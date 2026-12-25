@@ -8,6 +8,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { courseFor, laneAnswer } from '../src/run-stage-rules.js';
 import { rhythms, melodies, signals, sensorScenes, cases } from '../src/challenge-rules.js';
+import { sentences } from '../src/my-sentence.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const run = process.argv[2] || 'local';
@@ -137,6 +138,9 @@ async function playRhythm(name, size, touch) {
   const state = await saved(page);
   assert.deepEqual(state.work[i].challenge.proof, rhythms.map(r => r.join(',')));
   assert.deepEqual(state.evidence[i].observation.challenge.proof, state.work[i].challenge.proof, 'evidence recorded in the existing field');
+  // 2026-12-25: the last activity of a facility ends with the learner's sentence of two word cards.
+  await page.locator('.sentence-board').waitFor(); assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 0); await page.waitForTimeout(700);
+  for (const slot of ['first', 'second']) { await page.locator(`[data-action="word-card"][data-slot="${slot}"][data-value="${slot === 'first' ? 0 : sentences[0].fits[0]}"]`).click(); await page.waitForTimeout(250); }
   assert.equal(await page.locator('.activity-footer [data-action="continue"]').count(), 1);
   assert.equal(await page.locator('main[inert]').count(), 0);
   await page.screenshot({ path: path.join(out, `${name}-complete-card.png`) });

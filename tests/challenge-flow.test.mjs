@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runChallenge, challengeView, checkChallenge, cleanChallenge, challengeMisses, alignProof, adjustmentCue, mixNow } from '../src/challenges.js';
+import {wayOpen} from '../src/challenge-rules.js';
 
 function trial(id,initial={}){
   const w=initial,events=[];
@@ -73,9 +74,8 @@ test('the puppet show plays each footstep with its own strength and finishes on 
   assert.equal(checkChallenge('sort',t.w.challenge),true);
 });
 
-test('a placed sensor or connected story is checked immediately and stale events do nothing',()=>{
-  // [first answer, a wrong one, second answer] per request (classify keeps the two solid stories since 2026-12-22)
-  for(const [id,first,wrong,second] of [['sensor','air','water','water'],['classify','solid','water','solid']]){
+test('a placed sensor is checked immediately and stale events do nothing',()=>{
+  for(const [id,first,wrong,second] of [['sensor','air','water','water']]){
     const t=trial(id);t.act('zone',wrong,0);assert.equal(count(t),0);
     t.act('zone',first,0);assert.equal(count(t),1);
     const snapshot=structuredClone(t.w.challenge),audioCount=t.events.length;
@@ -83,8 +83,22 @@ test('a placed sensor or connected story is checked immediately and stale events
     assert.deepEqual(t.w.challenge,snapshot);assert.equal(t.events.length,audioCount);
     t.act('zone',second,1);assert.equal(count(t),2);
   }
+});
+
+test('activity 16: the way is joined and cut by hand before the question, and another place asks to try it again',()=>{
+  const t=trial('classify'),button=(label,action,attrs='',cls='')=>`<button data-action="${action}" class="${cls} " ${attrs}>${label}</button>`,view=()=>challengeView('classify',t.w,{icon:()=>'',button,wave:()=>'',prop:()=>'',toolGraphic:()=>''}),round=way=>{t.act('join');t.act('join');t.act('way',way);};
+  t.act('way','bar');assert.equal(count(t),0,'no answer before the hands-on part');assert.equal(t.events.length,0);
+  assert.match(view(),/way-touch/);assert.doesNotMatch(view(),/way-spot|way-ask/);
+  t.act('join');assert.equal(t.events.at(-1)[0],'sequence');assert.ok(t.events.at(-1)[1].every(note=>note.kind==='metal'),'the real recording');
+  assert.match(view(),/way-ear is-on/);t.act('way','bar');assert.equal(count(t),0,'joined only');
+  t.act('join');assert.equal(t.events.at(-1)[0],'stop');assert.equal((view().match(/way-spot /g)||[]).length,3);assert.match(view(),/소리가 지나가던 길이 어디였을까\?/);
+  t.act('way','tree');assert.equal(count(t),0);assert.equal(t.w.challenge.kind,'hint');assert.doesNotMatch(t.w.challenge.message,/철봉/);assert.doesNotMatch(view(),/way-spot/,'the question waits until it was joined and cut again');
+  round('bar');assert.equal(count(t),1);round('string');assert.deepEqual(t.w.challenge.proof,['solid','solid'],'the saved proof keeps its old form');
+  assert.equal(checkChallenge('classify',t.w.challenge),true);
   // a save that solved the four stories of the old list stays solved
   assert.equal(checkChallenge('classify',{proof:['air','water','solid','solid']}),true);
+  // leaving the screen while it sounds is not a cut by hand
+  assert.equal(wayOpen({heard:true,sounding:false}),false);
 });
 
 test('one tool choice plays the before and after pair, and only the fitting tool is awarded',()=>{

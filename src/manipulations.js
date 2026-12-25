@@ -32,7 +32,7 @@ export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},drop
    else if(target){
     if(current.kind!=='solution')dropped();
     if(current.kind==='parcel')commit([{action:'challenge-parcel',value:current.value},{action:'challenge-slot',value:target.dataset.value}],current.session);
-    else if(current.kind==='sensor'||current.kind==='path')commit([{action:'challenge-zone',value:target.dataset.value}],current.session);
+    else if(current.kind==='sensor')commit([{action:'challenge-zone',value:target.dataset.value}],current.session);
     else if(current.kind==='solution')commit([{action:'challenge-solution',value:current.value}],current.session);
     else if(current.kind==='note')commit([{action:'challenge-note',value:current.value,slot:target.dataset.value}],current.session);
    }

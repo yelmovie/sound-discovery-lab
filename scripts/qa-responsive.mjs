@@ -103,7 +103,7 @@ try{
  // Longest rounds and completed evidence at a narrow viewport.
  for(const [width,height]of [[360,740],[915,412]]){
   await page.setViewportSize({width,height});const vp=`${width}x${height}`;
-  for(const [i,work]of [[2,{challenge:{proof:proofs.parts.slice(0,1)}}],[2,{challenge:{proof:proofs.parts.slice(0,2)}}],[3,{challenge:{proof:proofs.rhythm.slice(0,1),sequence:['울림','쉼','울림','쉼']}}],[10,{challenge:{proof:proofs.melody.slice(0,1)}}],[15,{challenge:{proof:proofs.classify.slice(0,3)}}],[18,{challenge:{proof:proofs.solutions.slice(0,2)}}]]){const s=seed(i);s.work[i]=work;await open(s);await inspect(`long-round-${i}-${work.challenge.proof.length}`,vp);}
+  for(const [i,work]of [[2,{challenge:{proof:proofs.parts.slice(0,1)}}],[2,{challenge:{proof:proofs.parts.slice(0,2)}}],[3,{challenge:{proof:proofs.rhythm.slice(0,1),sequence:['울림','쉼','울림','쉼']}}],[10,{challenge:{proof:proofs.melody.slice(0,1)}}],[15,{challenge:{proof:proofs.classify.slice(0,1),heard:true,after:true}}],[18,{challenge:{proof:proofs.solutions.slice(0,2)}}]]){const s=seed(i);s.work[i]=work;await open(s);await inspect(`long-round-${i}-${work.challenge.proof.length}`,vp);}
   const complete=seed(20,true);complete.lastRoute='lesson/19';await open(complete);await inspect('completed-19',vp);
   await open(seed(11));await page.waitForTimeout(350);await action('challenge-check');await inspect('error-mix',vp);
   await open(seed(18));await page.waitForTimeout(350);await action('challenge-solution','[data-value="volume"]');await inspect('error-solution',vp);
@@ -112,7 +112,7 @@ try{
  await page.setViewportSize({width:1024,height:600});
  await open(seed(4));await page.waitForTimeout(350);await action('hit');await input('#force',3);await action('hit');
  let saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORAGE_KEY);assert.deepEqual([saved.work[4].a,saved.work[4].b],[1,3]);assert.ok(saved.evidence[4]);interactions.push('drum A/B automatic evidence');
- await open(seed(8));await page.waitForTimeout(350);await input('#ruler-length',6);assert.match(await page.locator('.illustrated-bench .illustrated-ruler').getAttribute('aria-label'),/6/);await input('#ruler-length',12);assert.match(await page.locator('#ruler-length').getAttribute('aria-valuetext'),/12/);await action('choice','[data-choice="0"]');saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORAGE_KEY);assert.ok(saved.evidence[8]);interactions.push('ruler input, image aria, slider aria and evidence');
+ await open(seed(8));await page.waitForTimeout(350);await input('#ruler-length',6);assert.match(await page.locator('.illustrated-bench .illustrated-ruler').getAttribute('aria-label'),/6/);await input('#ruler-length',12);assert.match(await page.locator('#ruler-length').getAttribute('aria-valuetext'),/12/);saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),STORAGE_KEY);assert.ok(saved.evidence[8]);interactions.push('ruler input, image aria, slider aria and evidence');
  for(const [i,id] of [[2,'parts'],[3,'rhythm'],[6,'signal'],[7,'sort'],[10,'melody'],[11,'mix'],[14,'sensor'],[15,'classify'],[18,'solutions'],[19,'festival']]){
   await open(seed(i));await page.waitForTimeout(350);
   if(id==='parts'){await action('challenge-listen');await action('challenge-select',`[data-value="${proofs.parts[0]}"]`);}
@@ -121,7 +121,8 @@ try{
   if(id==='sort'){for(const [v,slot]of [[1,0],[3,1],[2,2]]){await action('challenge-beat',`[data-value="${v}"]`);await page.waitForTimeout(750);}}
   if(id==='melody'){await action('challenge-listen');for(const n of proofs.melody[0].split(','))await action('challenge-note',`[data-value="${n}"]`);}
   if(id==='mix'){await input('#mix-length',6);await action('challenge-check');}
-  if(id==='sensor'||id==='classify')await action('challenge-zone','[data-value="air"]');
+  if(id==='sensor')await action('challenge-zone','[data-value="air"]');
+  if(id==='classify'){await action('challenge-join','.way-touch');await action('challenge-join','.way-touch');await action('challenge-way','[data-value="bar"]');}
   if(id==='solutions')await action('challenge-solution','[data-value="pad"]'); // one tool choice plays the before/after pair (50f2b10)
   if(id==='festival'){await input('#festival-music',1);await input('#festival-announcement',2);await action('challenge-pads');}
   assert.equal(await page.locator('.challenge-shell').getAttribute('data-round'),'1',`UI trial ${id}`);interactions.push(`challenge ${id} round 1`);

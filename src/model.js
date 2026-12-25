@@ -46,6 +46,8 @@ export function normalize(raw) {
         base.evidence[i]={summary:lessons[i].summary,observation,at:typeof e.at==='string'?e.at:''};
       }
     }
+    // 2026-12-25: activities 2, 9, 13 and 18 lost their last question. An older save that only waited for that answer is finished.
+    if(!base.evidence[i]&&[1,4,6,9].includes(lessons[i].base)&&canLesson(base,i,false))recordEvidence(base,i);
   }
   // New key 2026-12-01: misses and help steps per activity. A save without it opens as before.
   base.achievement = cleanAchievement(raw.achievement);
@@ -150,25 +152,14 @@ export function checkLesson(s,i,stored=false) {
     if (!(w.before && w.after) || w.afterKey!==list(w.solutions).slice().sort().join(',')) return fail('현재 해결책의 적용 전과 적용 후 소리를 모두 들어 봐.');
     if (!stored && !reasonFits(w)) return fail(w.reason?'그 까닭은 네가 쓴 도구와 맞지 않아. 적용한 도구를 보고 적용 후 소리를 다시 들어 봐.':'소리가 줄어든 까닭을 네가 한 일에서 하나 골라 줘.');
   }
-  if (legacyLessons[i]?.answer!==undefined && w.choice!==legacyLessons[i].answer) return fail(wrongChoice[i] || '관찰한 떨림과 소리를 다시 떠올려 봐. 선택을 바꾸고 다시 확인할 수 있어.');
+  if (legacyLessons[i]?.answer!==undefined && w.choice!==legacyLessons[i].answer) return fail('관찰한 떨림과 소리를 다시 떠올려 봐. 선택을 바꾸고 다시 확인할 수 있어.');
   return {ok:true,message:current.summary};
 }
-// Wrong-answer prompts point back to the evidence each activity actually produced.
-const wrongChoice={
-  1:'누르기 전과 누른 뒤를 다시 비교해 봐. 떨림이 멈췄을 때 소리는 어땠어?',
-  4:'길이를 바꾸며 다시 들어 봐. 떨리는 부분이 짧을 때와 길 때 소리의 높낮이를 비교해.',
-  6:'세 실험의 듣기를 번갈아 눌러. 감지기에서 들은 내용과 고른 설명을 비교해 봐.',
-  9:'적용 전과 적용 후를 다시 들어 봐. 독서 시간에 들리는 소리가 어떻게 달라졌을까?'
-};
 // 2026-12-01: a wrong choice gets three steps — where to look again, what to compare, half worked out together.
 // None names the answer. The count lives in the open screen only (app.js) and is never saved.
 const wrongSteps={
   0:['울리는 동안 어디가 움직이는지 다시 봐.','아직 안 울려 본 물체도 울려 봐. 큰 물체와 작은 물체의 떨림 그림을 비교해.','‘큰 물체만’이 맞다면 작은 물체의 떨림 그림은 가만히 있어야 해. 작은 물체를 울려서 확인해 봐.'],
-  1:['소리굽쇠를 울리고 잡는 순간의 소리를 들어 봐.','두 그림의 선을 비교해 봐. 물결치는 선과 평평한 선은 무엇이 다를까?','다시 울리고 잡아 봐. 소리가 사라진 순간, 선도 계속 물결쳤는지 확인해.'],
-  3:['두 북이 떨리는 모습을 다시 보고 비교해 봐.','콩알이 튄 높이를 비교해 봐. 더 높이 튄 북은 어느 쪽이야?','지금 고른 북이 정말 더 컸다면 콩알도 더 높이 튀었어야 해. 두 높이 표시를 견주어 봐.'],
-  4:['6 cm와 18 cm로 바꾸며 다시 들어 봐.','짧을 때와 길 때 소리를 번갈아 들어 봐. 어느 쪽이 더 가늘고 높게 들려?','떨림 그림을 봐. 짧은 자는 물결이 촘촘해. 촘촘하게 빨리 떨릴 때 소리는 어땠어?'],
-  6:['감지기까지 소리가 갔는지 다시 들어 봐.','물속 종과 탁자 실험을 다시 들어 봐. 거기에서도 소리가 전해졌어?','‘공기만’이 맞다면 물속 종과 탁자 실험의 감지기는 조용해야 해. 정말 조용했는지 들어 봐.'],
-  9:['적용 전과 후의 소리를 다시 비교해 들어 봐.','적용 후에도 북은 그대로 있어. 달라진 것은 북일까, 독서 시간에 들리는 소리일까?','‘영영 사라져’가 맞다면 적용 후에는 북을 쳐도 소리가 없어야 해. 적용 후를 다시 들어 봐.']
+  3:['두 북이 떨리는 모습을 다시 보고 비교해 봐.','콩알이 튄 높이를 비교해 봐. 더 높이 튄 북은 어느 쪽이야?','지금 고른 북이 정말 더 컸다면 콩알도 더 높이 튀었어야 해. 두 높이 표시를 견주어 봐.']
 };
 export function wrongStep(index,miss){
   const steps=wrongSteps[lessons[index]?.base];

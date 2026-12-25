@@ -138,7 +138,7 @@ dialog:is(.modal-standard,.modal-npc,.modal-notebook,.modal-discovery) .modal-fo
 @media (min-width:1000px) and (min-height:700px){
  .rc-slot{font-size:18px}
  .lesson-page .scene-copy p{font-size:clamp(18px,1.35vw,23px)}
- .scene-question.case-story .scene-copy .case-number,.sound-path-mini{font-size:clamp(18px,1.2vw,20px)}
+ .scene-question.case-story .scene-copy .case-number{font-size:clamp(18px,1.2vw,20px)}
  .sensor-zones.medium-drop .sensor-zone,.swipe-step b,.melody-slot b{font-size:clamp(18px,1.4vw,22px)}
  .challenge-shell .swipe-pad>.swipe-hint{font-size:clamp(18px,1.2vw,20px)}
  .swipe-step small,.melody-slot small{font-size:18px}

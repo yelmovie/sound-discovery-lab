@@ -33,3 +33,4 @@
 .guess-first .choice{min-height:56px}
 @media(max-height:520px){.guess-first .guess-art{padding:4px}.guess-first .guess-art>:is(img,svg,span,div){max-height:44dvh}.guess-first .predict-group{padding:8px 12px;gap:6px}.guess-first .choice{min-height:48px}}
 @media(orientation:portrait) and (max-width:700px){.guess-first{grid-template-columns:1fr;height:auto}.guess-first .guess-art>:is(img,svg,span,div){max-height:26dvh}}
+.record-found{margin:6px 0 0;font-size:var(--read-small);line-height:1.4}.record-found span{display:block;font-weight:700}

@@ -292,3 +292,17 @@ body:has(dialog[open],.rc-layer) .tap-cue{display:none}
 /* 2026-12-21: a wrong pick waiting for a second look (challenges.js choose). */
 .lesson-page .choice.selected.is-rethink{border-color:var(--orange-40);background:var(--cream-97);box-shadow:none}
 .lesson-page .choice.selected.is-rethink .answer-marker{background:var(--orange-40);border-color:var(--orange-40);color:var(--white)}
+/* The learner's own sentence at the end of a facility (my-sentence.js, 2026-12-25). */
+.experiment-content:has(>.sentence-board){display:grid;place-items:center}
+.sentence-board{width:min(100%,940px);display:grid;gap:12px;padding:16px 20px;border-radius:22px;background:var(--paper);box-shadow:0 10px 28px rgb(var(--ink-16b-rgb) / .188);min-width:0}
+.sentence-board h2{margin:0;text-align:center;font-size:clamp(20px,2.1vw,28px);line-height:1.25;color:var(--ink)}
+.sentence-strip{display:flex;justify-content:center;gap:10px;margin:0}
+.sentence-gap{flex:0 1 auto;min-width:min(240px,42%);padding:10px 16px;border:3px dashed var(--sage-82);border-radius:14px;text-align:center;font-size:var(--read);font-weight:700;line-height:1.35;color:var(--ink-30d);word-break:keep-all}
+.sentence-gap.is-laid{border:3px solid var(--green-73);background:var(--sage-96);font-weight:800;color:var(--ink)}
+.experiment-content .answer-group.sentence-cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;padding:0;background:none}
+.sentence-cards .choice{display:grid;justify-items:center;align-content:center;gap:6px;min-height:56px;padding:8px 10px;text-align:center;font-size:var(--read);word-break:keep-all}
+.sentence-art{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(64px,17vh,132px);min-height:0}
+.sentence-art>img{width:100%;height:100%;object-fit:contain}
+.sentence-art>.illustrated-ruler{width:100%;max-width:220px;height:100%}
+.saved-discovery .my-finding{display:block;font-size:var(--read-small);font-weight:700}
+@media(max-height:520px){.sentence-board{padding:6px 10px;gap:6px}.sentence-board h2{display:none}.sentence-gap{padding:5px 12px}.sentence-art{height:46px}.sentence-cards .choice{min-height:44px;padding:4px 8px}}

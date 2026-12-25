@@ -24,7 +24,7 @@ export function experimentPlan(index,work={},evidence={}){
   // The prediction is the learner's own: playback waits for it and never picks one.
   case 0:if(!(Array.isArray(w.seen)&&w.seen.length)&&!lesson.predict.choices[w.predict])return [end('울리기 전에 먼저 예측을 하나 골라 봐.','[data-action="predict"]')];
    return [...instruments.map(t=>action('instrument',{tool:t.id},`${t.name}의 떨림을 관찰해 봐.`,t.id==='rubber'?2700:1900)),end('떨림 그림을 떠올리며 골라 봐.',choices)];
-  case 1:return [action('fork-start',{},'소리굽쇠가 떨릴 때 소리를 들어 봐.',1600),action('fork-stop',{},'떨림을 멈추고, 소리가 어떻게 바뀌는지 봐.',1300),end('멈추기 전과 뒤를 비교해 골라 봐.',choices)];
+  case 1:return [action('fork-start',{},'소리굽쇠가 떨릴 때 소리를 들어 봐.',1600),action('fork-stop',{},'떨림을 멈추고, 소리가 어떻게 바뀌는지 봐.',1300),end('멈추기 전과 뒤에 무엇이 달라졌는지 기억해 둬.','[data-action="continue"]','complete')];
   case 2:{
    const first=[1,2,3].includes(w.a)?w.a:1,second=first===3?1:3;
    return [range('force',first,'먼저 첫 소리의 세기를 맞출게.'),action('hit',{},'첫 소리와 콩알이 튀는 높이를 봐.',1400),range('force',second,'같은 북을 다른 세기로 칠게.'),action('hit',{},'두 번의 콩알 높이와 떨림 그림을 비교해 봐.',1400),end('서로 다른 세기의 A와 B를 만들었어.','[data-action="continue"]','complete')];
@@ -33,15 +33,15 @@ export function experimentPlan(index,work={},evidence={}){
    if(!records[legacyIndex(2)]?.observation)return [end('먼저 관찰 활동에서 A와 B를 기록해 줘.',`[data-action="goto"][data-route="lesson/${legacyIndex(2)}"]`)];
    {const slots=blindOrder(records[legacyIndex(2)].observation);
    return [action('sample-play',{slot:slots[0]},'북 1의 떨림을 봐. 콩알이 얼마나 튀어?',1600),action('sample-play',{slot:slots[1]},'북 2도 보고 콩알 높이를 비교해 봐.',1600),end('떨림만 보고, 소리가 더 클 북을 골라 봐.',choices)];}
-  case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('들은 소리를 떠올리며 골라 봐.',choices)];
+  case 4:return [range('ruler-length',18,'긴 자의 떨림과 소리를 관찰해 봐.'),range('ruler-length',12,'같은 힘으로 중간 길이를 비교해 봐.'),range('ruler-length',6,'짧은 자의 소리는 어떻게 바뀔까?'),end('길이에 따라 소리가 어떻게 달랐는지 기억해 둬.','[data-action="continue"]','complete')];
   case 5:return [action('target',{},'목표 신호의 세 음을 들어 봐.',2600),end('길이가 다른 자를 눌러 네가 연주해 봐.','[data-action="note"]')];
-  case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('들은 것을 떠올리며 골라 봐.',choices)];
+  case 6:return [...media.map(m=>action('medium',{medium:m.id},`${m.label}에서 소리가 전해지는지 관찰해 봐.`,1700)),end('어디에서 소리가 들렸는지 기억해 둬.','[data-action="continue"]','complete')];
   case 7:return [preview('path',null,{},'.case-story','소리가 난 곳과 듣는 곳 사이를 살펴봐.',1800),end('그림 속 소리 길을 따라가며 골라 봐.','[data-action="case-choice"]')];
   case 8:return [action('noise-scene',{},'현장 소리를 듣고 누가 불편한지 살펴봐.',2600),end('위치, 상황, 영향을 받는 사람을 직접 골라 봐.','[data-action="diagnostic"]')];
   case 9:{
    if(!records[legacyIndex(8)])return [end('먼저 관찰 활동에서 친구의 불편을 살펴봐.',`[data-action="goto"][data-route="lesson/${legacyIndex(8)}"]`)];
    const selected=Array.isArray(w.solutions)&&w.solutions.length>0;
-   return [action('noise-before',{},'바꾸기 전 독서 시간의 소리를 들어 봐.',2500),...(selected?[action('noise-after',{},'네가 고른 해결책을 적용한 뒤와 비교해 봐.',2500)]:[]),end(selected?'소리의 영향이 어떻게 바뀌었는지 골라 봐.':'현장에 맞는 해결책을 직접 골라 봐.',selected?choices:'[data-action="solution"]')];
+   return [action('noise-before',{},'바꾸기 전 독서 시간의 소리를 들어 봐.',2500),...(selected?[action('noise-after',{},'네가 고른 해결책을 적용한 뒤와 비교해 봐.',2500)]:[]),end(selected?'소리가 줄어든 까닭을 네가 한 일에서 골라 봐.':'현장에 맞는 해결책을 직접 골라 봐.',selected?'[data-action="reason"]':'[data-action="solution"]')];
   }
   default:return [];
  }
@@ -59,7 +59,7 @@ function challengePlan(id,c){
   case 'melody':return [observe('listen',{},'목표 멜로디의 높낮이를 들어 봐.',3000),end('목표와 같은 순서가 되게 자를 칸에 끌어다 놓아 봐.','[data-action="challenge-note"]')];
   case 'mix':return [preview(id,{kind:'ruler',frequency:lengths[0].frequency,level:1/3,duration:1},{length:18,force:1},'.mix-preview','먼저 긴 자를 약하게 튕긴 소리야.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1/3,duration:1},{length:6,force:1},'.mix-preview','같은 세기에서 길이만 바꾼 소리를 비교해 봐.'),preview(id,{kind:'ruler',frequency:lengths[2].frequency,level:1,duration:1},{length:6,force:3},'.mix-preview','길이를 그대로 두고 세기만 바꿨어.'),end('주문을 보고 길이와 세기를 직접 맞춰 봐.','#mix-length')];
   case 'sensor':return [preview(id,null,{},'.scene-question','그림에서 소리가 난 곳과 듣는 곳을 찾아봐.',1800),end('두 곳 사이의 물질에 감지기를 직접 놓아 봐.','[data-action="challenge-zone"]')];
-  case 'classify':return [preview('path',null,{},'.path-source','소리가 난 곳에서 듣는 곳까지의 상황을 읽어 봐.',1800),end('두 곳 사이에서 소리를 전달한 물질을 골라 봐.','[data-action="challenge-zone"]')];
+  case 'classify':return [end(adjustmentCue(id,c).text,adjustmentCue(id,c).target)];
   case 'solutions':return [preview(id,{kind:cases[round]?.sound||'drum',frequency:160,level:.7,duration:.7},{},'.solution-target','해결책을 적용하기 전 현장의 소리를 들어 봐.',2200),end('주민의 상황에 맞는 해결 도구를 직접 골라 봐.','[data-action="challenge-solution"]')];
   case 'festival':return [observe('preview',{},'지금 설정된 축제의 소리를 들어 봐.',2800),end('세 주민의 요청을 보고 조절해 봐.','#festival-music')];
   default:return [];

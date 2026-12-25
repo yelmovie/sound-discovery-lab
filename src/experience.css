@@ -107,7 +107,6 @@ input[type=range]::-webkit-slider-thumb{min-width:32px;min-height:32px}
 .sensor-grip .prop-img{height:110px!important;max-width:150px}
 .sensor-grip b{font-size:var(--read-small)!important}
 .sensor-scene>div:first-child>span{display:block;margin-top:9px;font-size:var(--read-small);color:var(--teal-40)}
-.path-source{border:2px dashed var(--teal-62b);cursor:grab}
 .solution-target>span{display:block;font-size:var(--read-small);margin-top:8px;color:var(--teal-47c)}
 .context-cards>button{min-height:100px}
 /* Dialog's intrinsic height is centered; scrolling belongs only to long content. */

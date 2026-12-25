@@ -37,21 +37,35 @@ export const mixCompareCue = '주문 카드와 방금 낸 소리를 비교해 �
 // Sensor scenes are new places, not a replay of the observation activity's three set-ups.
 // order: option numbers from left to right, fixed per question like finalTasks, so the answer does not stand in the same or the next place each time (2026-12-25).
 const sensorScenes = [
-  {id:'air',order:[2,0,1],art:'sensor-whistle',sound:'whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.',why:'호루라기와 친구들 사이에는 공기가 있었지.'},
-  {id:'water',order:[0,2,1],art:'sensor-dolphin',sound:'dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',why:'돌고래와 마이크가 모두 물속에 있었지.'},
-  {id:'solid',order:[2,1,0],art:'sensor-wall',sound:'hammer',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.',why:'단단한 벽이 못에서 귀까지 이어져 있었지.'}
+  {id:'air',order:[2,0,1],art:'sensor-whistle',sound:'whistle',title:'운동장 호루라기',text:'선생님의 호루라기 소리가 멀리 있는 친구들에게 들려.',done:'친구들이 호루라기 소리를 들었어.'},
+  {id:'water',order:[0,2,1],art:'sensor-dolphin',sound:'dolphin',title:'수족관 돌고래',text:'돌고래 소리를 수조 안 물속 마이크로 들었어.',done:'마이크에 돌고래 소리가 들어왔어.'},
+  {id:'solid',order:[2,1,0],art:'sensor-wall',sound:'hammer',title:'벽 너머 망치질',text:'옆방에서 벽에 못을 박자, 벽에 귀를 댄 친구에게 소리가 들려.',done:'친구가 못 박는 소리를 들었어.'}
 ];
 // 2026-12-22: the air and water stories are gone. Air and water were already found three times each (activities 13~15);
 // what is left are the two surprises: an iron bar and a string carry sound too. Saves that finished all four stay finished.
+// 2026-12-25: the learner joins and cuts the way by hand (join), then presses the place the sound went through (way).
+// The recording is only switched on and off. Places are centres and sizes in % of the picture; `way` is the right one.
 const situations = [
-  {text:'철봉 한쪽을 톡톡 두드리니, 반대쪽 철봉에 귀를 댄 친구가 들었어.',answer:'solid',art:'classify-ironbar',sound:'metal',why:'철봉은 단단한 고체야. 철봉이 귀까지 이어져 있었지.'},
-  {text:'종이컵 전화기의 팽팽한 실을 따라 소리가 전해졌어. 실은 어떤 물질일까?',answer:'solid',art:'string-telephone',sound:'phone',why:'팽팽한 실도 고체야. 실이 두 컵을 이어 주었지.'}
+  {answer:'solid',sound:'metal',on:'way-bar-on',off:'way-bar-off',ratio:'3/2',way:'bar',label:'철봉',
+   scene:'한 친구가 철봉 한쪽을 살살 두드리고, 다른 친구가 반대쪽에 서 있어.',
+   ear:[87,17],touch:{on:[90,54,18,56],off:[92,52,13,60]},toggle:['귀 붙이기','귀 떼기'],
+   steps:['한 친구가 철봉을 살살 두드려. 다른 친구를 눌러 철봉에 귀를 붙여 봐.','친구에게 소리가 들려! 이번에는 친구를 눌러 귀를 떼어 봐.'],
+   spots:[['tree','나무',31,13,26,20],['bar','철봉',50,37.5,44,13],['ground','땅',50,67,34,22]],
+   done:'소리가 철봉을 지나 친구 귀까지 갔어!'},
+  {answer:'solid',sound:'phone',on:'string-telephone',off:'way-phone-cut',ratio:'16/9',way:'string',label:'팽팽한 실',
+   scene:'한 친구가 종이컵 전화기에 말하고, 다른 친구가 반대쪽 컵에 귀를 대고 있어.',
+   ear:[85,9],touch:{on:[50.5,41.5,30,16],off:[50.5,63,14,46]},toggle:['실 놓기','실 잡기'],string:[31.2,40.8,69.9,42.3,50],
+   steps:['누가 실을 꽉 잡고 있어. 손을 눌러 실을 놓아 봐.','친구에게 소리가 들려! 이번에는 실을 눌러 잡아 봐.'],
+   spots:[['bench','의자',70,77,20,16],['tree','나무',66,15,24,20],['string','실',50.5,41.5,34,14]],
+   done:'소리가 실을 지나 친구 귀까지 갔어!'}
 ];
+/** The question opens once the way was joined and then cut by the learner's own hand. */
+export const wayOpen = (c={}) => c.heard===true&&c.after===true&&!c.sounding;
 const cases = [
-  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',sound:'chair',answer:'pad',order:[1,3,0,2],why:'의자 다리에 패드를 붙이니 바닥에 긁히는 소리가 줄었지.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
-  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',sound:'music',answer:'volume',order:[1,2,3,0],why:'음악 소리를 줄이니 발표하는 말이 잘 들렸지.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'큰 스피커는 무거워서 다른 곳으로 옮기기 어려워.'}},
-  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',order:[3,0,1,2],why:'시간을 나누니 북 연습도, 조용한 독서도 모두 할 수 있었지.',no:{pad:'패드를 깔면 소리가 조금 줄지만, 조용히 책을 읽기에는 아직 커.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북 연습실과 독서실은 자리가 정해져 있어 옮길 수 없어.'}},
-  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',sound:'cheer',answer:'place',order:[2,3,0,1],why:'교실에서 먼 운동장으로 옮기니 교실에는 응원 소리가 작게 들렸지.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
+  {title:'의자를 끌 때마다 드르륵!',scene:'책 읽는 친구 옆에서 의자를 옮기고 있어.',art:'care-scene-chair',sound:'chair',answer:'pad',order:[1,3,0,2],done:'옆 친구가 편하게 책을 읽어.',no:{volume:'의자에는 소리를 줄이는 손잡이가 없어.',time:'의자는 지금 옮겨야 해서 나중으로 미룰 수 없어.',place:'의자는 이 자리에서 써야 해서 다른 곳으로 가져갈 수 없어.'}},
+  {title:'복도 음악이 너무 커!',scene:'옆 교실에서 발표하는 말이 잘 안 들려.',art:'care-scene-music',sound:'music',answer:'volume',order:[1,2,3,0],done:'옆 교실에서 발표가 잘 들려.',no:{pad:'패드는 바닥에 긁히는 소리를 줄여. 스피커에서 나오는 음악에는 맞지 않아.',time:'발표는 지금 하고 있어서 기다릴 수 없어.',place:'큰 스피커는 무거워서 다른 곳으로 옮기기 어려워.'}},
+  {title:'독서 시간과 북 연습이 겹쳐!',scene:'연습도 하고 싶고, 조용히 책도 읽고 싶어.',art:'care-scene-drum',answer:'time',order:[3,0,1,2],done:'북 연습도, 독서도 모두 즐겁게 했어.',no:{pad:'패드를 깔면 소리가 조금 줄지만, 조용히 책을 읽기에는 아직 커.',volume:'북을 살살 치기만 하면 연습을 제대로 할 수 없어.',place:'북 연습실과 독서실은 자리가 정해져 있어 옮길 수 없어.'}},
+  {title:'교실 문 바로 앞에서 응원해!',scene:'응원 장소를 옮길 수 있는 넓은 운동장이 있어.',art:'care-scene-cheer',sound:'cheer',answer:'place',order:[2,3,0,1],done:'교실도 운동장도 모두 신이 났어.',no:{pad:'응원 소리는 바닥이 아니라 목소리에서 나.',volume:'응원은 힘차게 해야 해서 작게 하기 어려워.',time:'수업은 지금 하고 있어서 응원 시간을 바꿀 수 없어.'}}
 ];
 const solutionTools = [{id:'pad',name:'패드 붙이기'},{id:'volume',name:'음량 줄이기'},{id:'time',name:'시간 바꾸기'},{id:'place',name:'장소 옮기기'}];
 const expectedProof = {
@@ -113,6 +127,10 @@ export function adjustmentCue(id, c = {}) {
       return { text: '세기 손잡이를 움직여 소리 크기를 비교해 봐.', target: '#mix-force' };
     }
     return { text: '연주하기를 눌러 주문한 소리와 비교해 봐.', target: '[data-action="challenge-check"]' };
+  }
+  if (id === 'classify') {
+    return wayOpen(c) ? { text: '소리가 뚝 끊겼어! 소리가 지나간 곳을 그림에서 눌러 봐.', target: '[data-action="challenge-way"]' }
+      : { text: situations[roundOf(id, c)].steps[c.sounding ? 1 : 0], target: '.way-touch' };
   }
   if (id === 'sort') {
     return cheerSteps() ? { text: '무대에 나온 동물에게 어울리는 세기를 골라 북을 쳐 줘.', target: '.cheer-steps .swipe-step' }

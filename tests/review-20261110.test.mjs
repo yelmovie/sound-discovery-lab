@@ -24,18 +24,12 @@ test('sensor labels write 물속 as one word', () => {
   assert.doesNotMatch(html,/물 속/);
 });
 
-test('stopping the fork answer says the sound stops with the vibration', () => {
-  // 2026-11-30: the answer is the picture recorded after the grab; the sentence stays in the summary.
-  assert.equal(lessons[legacyIndex(1)].choices[lessons[legacyIndex(1)].answer],'잡은 뒤 그림');
+test('the note of the fork activity says the sound stops with the vibration', () => {
   assert.match(lessons[legacyIndex(1)].summary,/떨림이 멈추면 소리도 멈춰/);
 });
 
-test('wrong answers on pitch and transfer point back to their own evidence', () => {
+test('a wrong answer points back to the evidence', () => {
   const s=freshState();
-  s.work[legacyIndex(4)]={lengths:[18,6],choice:1};
-  assert.match(checkLesson(s,legacyIndex(4)).message,/높낮이/);
-  s.work[legacyIndex(6)]={media:['air','water','solid'],choice:0};
-  assert.match(checkLesson(s,legacyIndex(6)).message,/세 실험의 듣기.*고른 설명을 비교/);
   s.work[legacyIndex(0)]={seen:['rubber','fork'],choice:1};
   assert.match(checkLesson(s,legacyIndex(0)).message,/떨림과 소리/);
 });

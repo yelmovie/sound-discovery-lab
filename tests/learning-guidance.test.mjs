@@ -6,9 +6,10 @@ import { coachFor } from '../src/companion.js';
 
 test('all twenty activities connect an inquiry and a discovery to a standard', () => {
   assert.equal(lessons.length, 20);
-  for (const lesson of lessons) {
+  for (const [i, lesson] of lessons.entries()) {
     assert.ok(lesson.inquiry?.length > 8, lesson.title);
-    assert.ok(lesson.discovery?.length > 8, lesson.title);
+    // The last activity of a facility has none: the learner makes that sentence (my-sentence.js).
+    if (i % 4 === 3) assert.equal(lesson.discovery, undefined); else assert.ok(lesson.discovery?.length > 8, lesson.title);
     assert.deepEqual(lesson.standards, stages[lesson.stage].standards);
   }
   assert.ok(stages.every(stage => stage.nextInquiry?.length > 8));

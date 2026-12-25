@@ -20,7 +20,7 @@ const hints = [
  ['세 전달 실험의 듣기 버튼을 한 번씩 눌러 봐.','소리를 내는 곳과 감지기 사이를 그림에서 찾아봐.','세 실험의 듣기를 다시 눌러. 감지기에서 확인한 결과와 아래 설명을 비교해.'],
  ['상황 그림을 읽고 소리가 지난 물질을 골라 봐.','소리가 난 곳과 듣는 곳을 먼저 찾아봐.','상황 탭을 다시 봐. 두 곳 사이가 무엇으로 이어지는지 아래 보기와 비교해.'],
  ['그림을 보고 감지기를 소리가 지나온 물질에 놓아 봐.','소리가 난 곳부터 듣는 곳까지 그림에서 손가락으로 따라가 봐.','두 곳 사이에 공기·물·고체 중 무엇이 있는지 그림에서 찾아 감지기를 놓아 봐.'],
- ['이야기를 읽고 소리가 지난 물질을 골라 봐.','말하는 곳과 듣는 곳 사이를 이어주는 것을 찾아봐.','이야기 속 두 지점을 눈으로 이어 봐. 그 사이에 있는 것과 아래 보기를 비교해.'],
+ ['소리 길을 손으로 이었다 끊어 봐.','이었을 때와 끊었을 때 그림에서 무엇이 달라지는지 봐.','소리를 내는 친구와 듣는 친구 사이를 손가락으로 따라가 봐.'],
  ['현장 소리 듣기를 누르고 현장 제보를 읽어 봐.','그림에서 소리가 난 곳과 소리를 들은 사람을 찾아봐.','현장 소리 듣기를 다시 눌러 봐. 그림과 제보에서 장소·시간·사람의 단서를 비교해.'],
  ['적용 전과 적용 후의 소리를 비교해 봐.','지금 선택한 방법이 어느 소리를 바꾸는지 들어 봐.','적용 전 듣기와 적용 후 듣기를 번갈아 눌러 봐. 달라진 점과 그대로인 점을 찾아봐.'],
  ['현장 그림을 보고 알맞은 도구를 눌러 봐.','누가, 어디에서, 언제 불편한지 그림에서 찾아봐.','도구를 누르면 적용 전과 후 소리가 이어서 나와. 소리가 줄지 않았다면 다른 도구를 골라 봐.'],
@@ -30,24 +30,24 @@ const hints = [
 const hintOrder=[0,1,4,5,2,3,6,7,8,9,10,11,12,13,14,15,16,17,18,19];
 export function coachFor(state,index,level=0,saved){
  const w=state.work[index]||{},l=lessons[index],ready=checkLesson(state,index).ok;
- // 2026-11-21 학습 문구 제안 1(사용자 선택): 아래 여섯 활동은 첫 안내가 모든 단계를 덮어 힌트가 깊어지지 않았다.
+ // 2026-11-21 학습 문구 제안 1(사용자 선택): 아래 일곱 활동은 첫 안내가 모든 단계를 덮어 힌트가 깊어지지 않았다.
  // 별을 누르면 힌트 표의 두 번째 문장(이미 녹음된 목소리)으로 넘어가고, 세 번째 문장은 쓰지 않는다.
- const oneStep=[1,2,7,9,17,18].includes(index);
+ const oneStep=[1,2,7,9,12,17,18].includes(index);
  let text=hints[hintOrder[index]][Math.min(oneStep?1:2,Math.max(0,level))],target='';
  if(ready)return {text:(saved??Boolean(state.evidence[index]))?'증거가 노트에 담겼어! 다음 활동으로 가자.':'발견을 다 모았어! 증거를 확인하고 다음으로 가자.',target:(saved??Boolean(state.evidence[index]))?'[data-action="continue"]':'[data-action="submit"]',ready};
  if(needsGuess(index,w,Boolean(state.evidence[index])))return {text:'해 보기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어.',target:'[data-action="predict"]',ready};
  if(l.base===0&&!(w.seen||[]).length&&!l.predict.choices[w.predict])return {text:'울리기 전에 먼저 예측을 하나 골라 봐. 맞고 틀린 답은 없어.',target:'[data-action="predict"]',ready};
  if(l.base===0){const next=instruments.find(t=>!(w.seen||[]).includes(t.id));target=(w.seen||[]).length<2&&next?`[data-tool="${next.id}"]`:level===2?'[data-action="instrument"]':'.answer-group .choice';}
- if(l.base===1)target=!w.started||!w.stopped?'[data-action="fork-start"]':'.answer-group .choice';
+ if(l.base===1)target='[data-action="fork-start"]';
  if(l.base===2){
   target=!w.a||(w.force||1)!==w.a?'[data-action="hit"]':'#force';
   if(level===0)text=!w.a?'북을 눌러 첫 소리를 담아 봐.':target==='#force'?'치는 세기 손잡이를 움직여 다른 세기로 바꿔 봐.':'이제 북을 눌러 두 번째 소리를 담아 봐.';
  }
  if(l.base===3)target=!w.heardA?'[data-action="sample-play"][data-slot="a"]':!w.heardB?'[data-action="sample-play"][data-slot="b"]':level===2?'[data-action="sample-play"]':'.answer-group .choice';
  if(l.base===3&&!state.evidence[legacyIndex(2)]?.observation)return {text:'관찰 활동에서 기록 만들기를 눌러. 북 치는 세기를 바꿔 비교할 두 소리를 담아 봐.',target:`[data-action="goto"][data-route="lesson/${legacyIndex(2)}"]`,ready};
- if(l.base===4)target=(w.lengths||[]).length<2||level===2?'#ruler-length':'.answer-group .choice';
+ if(l.base===4)target='#ruler-length';
  if(l.base===5)target=!w.targetHeard||level===2?'[data-action="target"]':'[data-action="note"]';
- if(l.base===6){const next=media.find(m=>!(w.media||[]).includes(m.id));target=next?`[data-action="medium"][data-medium="${next.id}"]`:level===2?'[data-action="medium"]':'.answer-group .choice';}
+ if(l.base===6){const next=media.find(m=>!(w.media||[]).includes(m.id));target=next?`[data-action="medium"][data-medium="${next.id}"]`:'[data-action="medium"]';}
  if(l.base===8)target=!w.heard?'[data-action="noise-scene"]':'.diagnostic .choice';
  if(l.base===7)target='[data-action="case-choice"]';
  if(l.base===9)target=!w.before?'[data-action="noise-before"]':!(w.solutions||[]).length?'[data-action="solution"]':!w.after?'[data-action="noise-after"]':level===2?'[data-action="noise-before"], [data-action="noise-after"]':'.answer-group .choice';
@@ -62,7 +62,6 @@ export function coachFor(state,index,level=0,saved){
    melody:c.heard&&level<2?'[data-action="challenge-note"]':'[data-action="challenge-listen"]',
    mix:'[data-action="challenge-check"]',
    sensor:'[data-action="challenge-zone"]',
-   classify:'[data-action="challenge-zone"]',
    solutions:'[data-action="challenge-solution"]',
    festival:'[data-action="challenge-preview"]'
   };
@@ -81,6 +80,6 @@ export function coachFor(state,index,level=0,saved){
  if(level===0&&l.base===0&&(w.seen||[]).length>=2)text='관찰한 물체의 공통점을 아래에서 골라 봐.';
  if(l.base===5&&!w.targetHeard&&level===0)text='목표 신호 듣기를 눌러 음 높이를 들어 봐.';
  if(l.base===9&&!(w.solutions||[]).length&&level===0)text=w.before?'해결 방법 하나를 고르고 적용 후 듣기를 눌러 봐.':'적용 전 듣기를 눌러 지금 들리는 소리를 기억해 봐.';
- if(l.base===9&&level===0&&w.before&&w.after&&(w.solutions||[]).length)text=w.reason?'적용 전과 후를 떠올리며 골라 봐.':'소리가 줄어든 까닭을 네가 한 일에서 골라 봐.';
+ if(l.base===9&&level===0&&w.before&&w.after&&(w.solutions||[]).length)text='소리가 줄어든 까닭을 네가 한 일에서 골라 봐.';
  return {text,target,ready};
 }

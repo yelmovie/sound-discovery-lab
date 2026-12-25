@@ -405,11 +405,9 @@ export function openRunStage(host, o) {
     }
     const prompt = course.lanes ? '' : action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
-    // The 2D finish line of the rhythm talks about grabbing the fork; on the drums a rest is a walk, so the run says it in its own words.
-    const runWords = text => id === 'rhythm' && /잡아서 떨림을 멈추면/.test(text || '') ? guide.good : text;
-    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : runWords(c.message);
+    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
     const request = course.lanes && !done ? `${id === 'signal' ? signals[at.round].ask : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
-    const line = done ? (runWords(c.message) || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
+    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
     const shown = fails >= 3 && !done && !notice ? guide.hint : line, kind = done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.
     const standing = !kind || shown === guide.hint;

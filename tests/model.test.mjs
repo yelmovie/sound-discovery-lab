@@ -17,7 +17,7 @@ function challengeWork(id){
   if(id==='melody')for(const notes of [[6,12,18],[12,6,18,12]]){act('listen');for(const note of notes)act('note',note);}
   if(id==='mix')for(const [length,force] of [[6,1],[6,3],[18,3]]){act('length',length);act('force',force);act('check');}
   if(id==='sensor')for(const zone of ['air','water','solid'])act('zone',zone);
-  if(id==='classify')for(const zone of ['air','water','solid','solid'])act('zone',zone);
+  if(id==='classify')for(const way of ['bar','string']){act('join');act('join');act('way',way);}
   if(id==='solutions')for(const solution of ['pad','volume','time','place'])act('solution',solution);
   if(id==='festival'){act('music',1);act('announcement',2);act('pads');}
   assert.equal(checkChallenge(id,w.challenge),true,id+': live rounds completed');
@@ -63,7 +63,7 @@ test('noise comparison requires diagnosis and fresh hearing for the selected sol
   const s=freshState(),a=legacyIndex(8),b=legacyIndex(9);s.work[b]=structuredClone(oldWork[9]);assert.equal(checkLesson(s,b).ok,false);
   complete(s,a,oldWork[8]);assert.equal(checkLesson(s,b).ok,true);s.work[b].solutions=['time'];assert.equal(checkLesson(s,b).ok,false);
   s.work[b].afterKey='time';assert.equal(checkLesson(s,b).ok,false,'the pad reason does not explain a time change');
-  s.work[b].reason='source';assert.equal(checkLesson(s,b).ok,true);s.work[b].choice=1;assert.equal(checkLesson(s,b).ok,false);
+  s.work[b].reason='source';assert.equal(checkLesson(s,b).ok,true);
 });
 test('diagnosis retry points to each incorrect field after all choices are made',()=>{
   const correct={heard:true,place:'library',situation:'reading',person:'reader'};
@@ -184,4 +184,16 @@ test('automatic experiment playback requires an explicit saved opt-in', () => {
       assert.equal(normalize(JSON.parse(JSON.stringify(state))).settings.allowAutoplay, allowAutoplay===true);
     }
   }
+});
+
+test('an older save that only waited for a question taken out on 2026-12-25 opens as finished',()=>{
+  for(const [i,work] of [[1,{started:true,stopped:true}],[8,{lengths:[18,6],length:6,choice:1}],[12,{media:['air','water','solid']}],[17,{solutions:['pad'],before:true,after:true,afterKey:'pad',reason:'path'}]]){
+    const s=freshState();for(let n=0;n<i;n++)complete(s,n,lessons[n].challenge?challengeWork(lessons[n].challenge):oldWork[lessons[n].base]);
+    s.work[i]=work;s.lastRoute=`lesson/${i}`;
+    const storage=memoryStorage();writeState(storage,s);const {state}=readState(storage);
+    assert.ok(state.evidence[i],`activity ${i+1}`);assert.equal(state.evidence[i+1],undefined);assert.equal(state.lastRoute,`lesson/${i}`);
+    // half-done work is not finished for the learner, and a locked activity is not either
+    s.work[i]={};s.work[i+1]={};writeState(storage,s);assert.equal(readState(storage).state.evidence[i],undefined);
+  }
+  const locked=freshState();locked.work[8]={lengths:[18,6]};const storage=memoryStorage();writeState(storage,locked);assert.deepEqual(readState(storage).state.evidence,{});
 });

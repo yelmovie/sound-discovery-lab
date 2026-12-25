@@ -6,7 +6,7 @@ import { liveWave, rulerKey, vibeChip, vibeWord } from './manipulations.js';
 
 import {sensorScenes,parts,rhythms,signals,cheerRounds,puppets,signalLine,cheerSteps,gaugeForce,melodies,mixes,situations,cases,solutionTools,roundOf,expectedProof,challengeRoundCount,checkChallenge,festivalMarks} from './challenge-rules.js';
 export {challengeRoundCount,cleanChallenge,checkChallenge,adjustmentCue,alignProof} from './challenge-rules.js';
-import {alignProof,mixStart,mixCompareCue} from './challenge-rules.js';
+import {alignProof,mixStart,mixCompareCue,wayOpen} from './challenge-rules.js';
 
 // 2026-12-11: while it rings, only the part that was plucked or struck trembles over the art (720x480 user units),
 // narrow and fast like the tuning fork, and settles within the ring (app.js playVisualFor(1100), the sound's length). Moving layers are
@@ -59,6 +59,12 @@ export const challengeMisses=c=>transient.get(c)?.miss||0;
 function resetRound(c){transient.delete(c);const proof=c.proof||[];for(const k of Object.keys(c))delete c[k];c.proof=proof;}
 function award(id,c,proof,message){c.proof=[...(c.proof||[]),proof];resetRound(c);c.message=message;c.kind='success';return true;}
 
+const wayPicture=name=>name==='string-telephone'?conceptArtwork[name]:`image/generated/activity/${name}.webp`;
+// The string of the paper-cup telephone trembles between the talking cup and the ear, or only up to the hand that holds it.
+function stringTremble([x0,y0,x1,y1,cut],on){
+  const end=on?1:(cut-x0)/(x1-x0),X=x0+(x1-x0)*end,Y=y0+(y1-y0)*end,waves=on?4:2,step=(X-x0)/waves/2,at=s=>`M${x0} ${y0}`+Array.from({length:waves*2},(_,n)=>{const a=x0+step*n,side=(n%2?-1:1)*s;return `Q${(a+step/2).toFixed(2)} ${(y0+(Y-y0)*(n+.5)/waves/2+side*3.4).toFixed(2)} ${(a+step).toFixed(2)} ${(y0+(Y-y0)*(n+1)/waves/2).toFixed(2)}`;}).join('');
+  return `<svg class="way-string" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="way-lens" d="${at(1)}"/><path class="way-lens" d="${at(-1)}"/><path class="part-motion" d="${at(0)}"><animate attributeName="d" dur=".36s" values="${[0,1,0,-1,0].map(at).join(';')}" repeatCount="indefinite"/></path></svg>`;
+}
 const strengthArt=n=>`<img class="strength-art" src="/image/generated/activity/strength-${n}.webp" alt="" draggable="false">`;
 const puppetArt=n=>`<img class="puppet-art" src="/image/generated/activity/${puppets[n].art}.webp" alt="" draggable="false">`;
 // What the learner did in each round, shown again when the request is finished (pictures already in the app).
@@ -72,7 +78,7 @@ function recap(id,{beat,prop}){
     melody:()=>melodies.map(m=>[pitchScore(m,true),m.map(length=>`${length} cm`).join(' → ')]),
     mix:()=>mixes.map(t=>[rulerKey(t.length),`${t.length} cm · ${strength[t.force]}`]),
     sensor:()=>sensorScenes.map(m=>[pic(m.art),`${m.title} · ${medium(m.id)}`]),
-    classify:()=>situations.map(st=>[pic(st.art),medium(st.answer)]),
+    classify:()=>situations.map(st=>[`<img class="concept-art recap-art" src="/${wayPicture(st.on)}" alt="" draggable="false">`,`${st.label} · ${medium(st.answer)}`]),
     solutions:()=>cases.map(t=>[pic(t.art),solutionTools.find(tool=>tool.id===t.answer).name]),
     festival:()=>[[pic('care-volume'),'음악은 조금 작게'],[prop?.('transmitter','')||'','안내 방송은 잘 들리게'],[pic('care-pad'),'의자에는 패드']]
   }[id]||(()=>[]))();
@@ -217,7 +223,14 @@ export function challengeView(id,w,h) {
   }else if(id==='sensor'){
     const m=sensorScenes[k];body=`<div class="scene-question"><figure class="scene-figure">${art(m.art,m.text,'scene-art')}</figure><div class="scene-copy"><h2>${m.title}</h2><p>${m.text}</p><button class="sensor-grip" data-drag-kind="sensor" aria-label="감지기 잡아 옮기기">${prop('receiver','옮길 감지기')}</button></div></div><div class="sensor-zones medium-drop">${m.order.map(n=>media[n]).map(x=>control(`${icon(x.id)}<b>${x.label}</b><span class="sensor-indicator">${c.zone===x.id?prop('receiver','놓은 감지기'):'<span class="sr-only">놓을 곳</span>'}</span>`,'zone',`data-value="${x.id}" data-drop-kind="sensor" aria-pressed="${c.zone===x.id}" ${out(x.id)}`,`sensor-zone ${x.id} ${c.zone===x.id?'selected':''} ${dim(x.id)}`)).join('')}</div>`;
   }else if(id==='classify'){
-    const st=situations[k];body=`<div class="scene-question case-story path-source" data-drag-kind="path" aria-label="이야기를 전달 물질로 이어 보기"><figure class="scene-figure">${art(st.art,st.text,'scene-art')}</figure><div class="scene-copy"><p>${st.text}</p><div class="sound-path-mini" aria-hidden="true"><span>${icon('volume')} 소리</span><i>→</i><b>무엇을 지나왔을까?</b><i>→</i><span>${icon('ear')} 듣는 곳</span></div></div></div><div class="medium-choices">${media.map(m=>control(`${icon(m.id)}<span>${m.label}</span>`,'zone',`data-value="${m.id}" data-drop-kind="path" aria-pressed="${c.zone===m.id}" ${out(m.id)}`,`choice ${c.zone===m.id?'selected':''} ${dim(m.id)}`)).join('')}</div>`;
+    const st=situations[k],on=Boolean(c.sounding),open=wayOpen(c),place=([x,y,w,h])=>`style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"`;
+    // Both pictures are drawn, so the change shows at once. The string trembles as far as the sound gets: up to the pinch.
+    body=`<figure class="way-figure"><div class="way-stage" style="--ratio:${st.ratio}">
+      ${['on','off'].map(key=>`<img class="way-pic" src="/${wayPicture(st[key])}" alt="${(key==='on')===on?`${st.scene} ${on?'소리가 들려.':'소리가 안 들려.'}`:''}" ${(key==='on')===on?'':'hidden'} draggable="false">`).join('')}
+      ${st.string?stringTremble(st.string,on):''}<span class="way-ear ${on?'is-on':''}" style="left:${st.ear[0]}%;top:max(24px,${st.ear[1]}%)">${on?'들려!':'안 들려.'}</span>
+      ${open?`<div class="way-spots" role="group" aria-label="소리가 지나간 곳">${st.spots.map(([value,name,...box])=>control(`<b>${name}</b>`,'way',`data-value="${value}" ${place(box)}`,`way-spot ${dim(value)}`)).join('')}</div>`
+        :control('','join',`aria-label="${st.toggle[on?1:0]}" ${place(st.touch[on?'on':'off'])}`,'way-touch')}
+    </div></figure><div class="way-row">${open?'<h2 class="way-ask">소리가 지나가던 길이 어디였을까?</h2>':''}${control(st.toggle[on?1:0],'join','',`btn ${open?'secondary':'primary'}`)}</div>`;
   }else if(id==='solutions'){
     const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${t.order.map(n=>solutionTools[n]).map(t=>control(`${art(`care-${t.id}`,'','concept-thumb')}<b>${t.name}${c.solution===t.id?' <img class="mini-check" src="/image/generated/map-nodes/badge-check.webp" alt="고름" draggable="false">':''}</b>`,'solution',`data-value="${t.id}" data-drag-kind="solution" aria-pressed="${c.solution===t.id}" ${out(t.id)}`,`solution ${c.solution===t.id?'selected':''} ${dim(t.id)}`)).join('')}</div>`;
   }else if(id==='festival'){
@@ -289,7 +302,7 @@ export function runChallenge(id,w,action,data={},sound) {
     c.sounding=action==='ring';c.sequence=[...(c.sequence||[]),attempted];
     if(c.sounding)sound.play({frequency:520,kind:'fork',duration:c.sequence.length===rhythms[k].length?.65:4});else sound.stop();
     if(c.sequence.length<rhythms[k].length)return;
-    return c.sequence.join(',')===rhythms[k].join(',')?finish('신호가 도착했어! 울리면 소리가 나고, 잡아서 떨림을 멈추면 소리도 멈췄지.'):note('목표와 다른 칸이 있어. 울리기를 누르면 처음부터 다시 연주해.');
+    return c.sequence.join(',')===rhythms[k].join(',')?finish('신호가 도착했어! 울림새가 똑같이 노래했어.'):note('목표와 다른 칸이 있어. 울리기를 누르면 처음부터 다시 연주해.');
   }
   if(id==='signal'){
     if(action==='force'){if([1,2,3].includes(n))c.force=n;return;}
@@ -298,7 +311,7 @@ export function runChallenge(id,w,action,data={},sound) {
     c.force=v===undefined?c.force||1:n;
     sound.play({kind:'drum',frequency:150,level:c.force/3,duration:.7});
     const t=signals[k];
-    if(c.force===t.target)return finish(`${t.name}에게 딱 알맞게 들렸어! ${['','살살 치니 작은','보통으로 치니 중간','세게 치니 큰'][t.target]} 소리가 났지.`);
+    if(c.force===t.target)return finish(`${t.name}에게 딱 알맞게 들렸어! 친구가 활짝 웃었어.`);
     // The friend's reaction tells what happened; it does not tell which strength to use.
     x.reaction=c.force<t.target?'quiet':'loud';tried(c.force);
     const seen=x.reaction==='quiet'?`${t.name}${subject(t.name)} 잘 못 들었대. 소리가 너무 작았나 봐.`:`${t.name}${subject(t.name)} 깜짝 놀랐어. 소리가 너무 컸나 봐.`;
@@ -314,7 +327,7 @@ export function runChallenge(id,w,action,data={},sound) {
     if(n===target){
       x.combo=(x.combo||0)+1;c.sequence=[...seq,n];
       if(c.sequence.length<r.order.length){c.message=`좋아! ${puppets[n].name}가 ${puppets[n].walk} 지나갔어. 다음은 누구 발소리일까?`;return;}
-      return finish('발소리 연주 성공! 살살 치면 북이 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났지.');
+      return finish('발소리 연주 성공! 동물 친구들이 무대를 모두 지나갔어.');
     }
     // The audience's reaction tells what happened; it does not name the strength to use.
     x.combo=0;x.reaction=n<target?'quiet':'loud';tried(n);
@@ -337,7 +350,7 @@ export function runChallenge(id,w,action,data={},sound) {
     else{const gap=seq.findIndex(x=>!(x>0));if(gap>=0)seq[gap]=n;else seq.push(n);c.sequence=seq;}
     tone(n,1.5);
     if(!full(c.sequence))return;
-    if(c.sequence.join(',')===melodies[k].join(','))return finish('멜로디 편지가 도착했어! 짧은 자는 높은 소리, 긴 자는 낮은 소리를 냈지.');
+    if(c.sequence.join(',')===melodies[k].join(','))return finish('멜로디 편지가 도착했어! 친구가 똑같은 멜로디를 들었어.');
     wrong('목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐.',
      '목표 그림에서 삐오가 높이 앉을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐.',
      '목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐.');
@@ -360,19 +373,34 @@ export function runChallenge(id,w,action,data={},sound) {
     if(action!=='check')return;
     const now=mixNow(c);tone(now.length,now.force);
     const pitchOff=now.length!==mixes[k].length,forceOff=now.force!==mixes[k].force;
-    if(!pitchOff&&!forceOff)return finish(`주문대로 났어! ${mixes[k].length} cm는 ${pitchName(mixes[k].length)==='높음'?'높은':pitchName(mixes[k].length)==='낮음'?'낮은':'중간'} 소리, ${strength[mixes[k].force]} 튕기면 ${['','작은','중간','큰'][mixes[k].force]} 소리.`);
+    if(!pitchOff&&!forceOff)return finish('주문대로 났어! 주민이 고개를 끄덕였어.');
     return wrong(mixCompareCue,
      '‘길이만 바꿔 듣기’와 ‘세기만 바꿔 듣기’를 눌러 봐. 어느 쪽이 높낮이를 바꾸는지 들어 봐.',
      `${pitchOff&&forceOff?'높낮이와 크기가 모두 주문과 달라.':pitchOff?'크기는 맞았어. 높낮이가 주문과 달라.':'높낮이는 맞았어. 크기가 주문과 달라.'} 그 소리를 바꾸는 손잡이를 찾아 움직여 봐.`);
   }
-  if(id==='sensor'||id==='classify'){
+  if(id==='classify'){
+    const st=situations[k];
+    if(action==='join'){
+      c.sounding=!c.sounding;
+      if(!c.sounding){c.after=true;sound.stop();return;}
+      c.heard=true;const note={kind:st.sound,level:.4};sound.sequence([0,1,2,3].flatMap(()=>[note,{...note,level:0}]));return;
+    }
+    if(action!=='way'||!wayOpen(c)||!st.spots.some(([value])=>value===v))return;
+    // Another place closes the question: join and cut once more, then answer.
+    if(v!==st.way){tried(v);c.heard=c.after=false;return wrong('이었을 때와 끊었을 때 그림에서 무엇이 달라지는지 봐.',
+     '소리를 내는 친구와 듣는 친구 사이를 손가락으로 따라가 봐.',
+     '골라 본 곳에는 표시를 해 뒀어. 한 번 더 이었다 끊어 보며 살펴봐.');}
+    sound.play({kind:st.sound,level:.4,duration:1.5});
+    return finish(st.done);
+  }
+  if(id==='sensor'){
     if(action!=='zone'||!media.some(m=>m.id===v))return;
-    c.zone=v;const scene=id==='sensor'?sensorScenes[k]:situations[k],expected=id==='sensor'?scene.id:scene.answer;
+    c.zone=v;const scene=sensorScenes[k],expected=scene.id;
     if(v!==expected){tried(v);return wrong(mediumMiss[v],
      '그림에서 소리가 난 곳과 들은 곳을 손가락으로 이어 봐. 그 사이를 채우고 있는 것은 무엇일까?',
      '골라 본 것에는 표시를 해 뒀어. 소리가 지나간 길을 그림에서 따라가 봐.');}
     sound.play(scene.sound?{kind:scene.sound,level:.4,duration:1.5}:transferSound(expected));
-    return finish(`${media.find(m=>m.id===expected).label}로 도착했어! ${scene.why}`);
+    return finish(`${media.find(m=>m.id===expected).label}로 도착했어! ${scene.done}`);
   }
   if(id==='solutions'){
     const loud={kind:cases[k].sound||'drum',frequency:160,level:.7};
@@ -387,7 +415,7 @@ export function runChallenge(id,w,action,data={},sound) {
     }
     c.after=true;c.afterKey=v;const after={...loud,level:v==='time'?0:.2};
     sound.sequence([loud,loud,after,after]);
-    return finish(`해결! ${cases[k].why}`);
+    return finish(`해결! ${cases[k].done}`);
   }
   if(id==='festival'){
     if(action==='preview'){sound.sequence([{kind:'music',frequency:220,level:(c.music??3)/5},{kind:'fork',frequency:660,level:(c.announcement??1)/5},{kind:'chair',frequency:140,level:c.pads?.07:.4}]);return;}

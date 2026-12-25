@@ -21,20 +21,20 @@ const sourceWork=[{seen:['rubber','drum'],choice:0},{started:true,stopped:true,c
 function seed(n,finished=false){const s=freshState();s.settings={...s.settings,allowAutoplay:true,muted:true,bgm:false,sfx:false};for(let i=0;i<(finished?20:n);i++){const l=lessons[i];s.work[i]=l.challenge?{challenge:{proof:proofs[l.challenge]}}:structuredClone(sourceWork[l.base]);assert.ok(recordEvidence(s,i).ok,`seed ${i}`);}if(!finished)s.work[n]=lessons[n].challenge?{challenge:{}}:{};s.lastRoute=`lesson/${n}`;return s;}
 const A=(name,count=1)=>[`[data-action="${name}"]`,count];
 const required=[
- [A('instrument',4),A('choice',2)],[A('fork-start'),A('choice',2)],
+ [A('instrument',4),A('choice',2)],[A('fork-start')],
  [A('challenge-listen'),A('challenge-select',3)],[A('challenge-ring'),A('challenge-rest'),A('challenge-clear')],
  [A('hit'),['#force',1]],[A('sample-play',2),A('choice',2)],
  [A('challenge-strike',4)],[A('challenge-beat',3)],
- [['#ruler-length',1],A('pluck'),A('choice',2)],[A('target'),A('note',3),A('pattern-reset')],
+ [['#ruler-length',1],A('pluck')],[A('target'),A('note',3),A('pattern-reset')],
  [A('challenge-listen'),A('challenge-note',3),A('challenge-note-slot',3)],[['#mix-length',1],['#mix-force',1],A('challenge-check')],
- [A('medium',3),A('choice',2)],[A('case',3),A('case-choice',3)],
- [A('challenge-zone',3)],[A('challenge-zone',3)],
- [A('noise-scene'),A('diagnostic',6)],[A('solution',3),A('noise-before'),A('noise-after'),A('choice',2)],
+ [A('medium',3)],[A('case',3),A('case-choice',3)],
+ [A('challenge-zone',3)],[A('challenge-join',2)],
+ [A('noise-scene'),A('diagnostic',6)],[A('solution',3),A('noise-before'),A('noise-after')],
  [A('challenge-solution',4)],
  [['#festival-music',1],['#festival-announcement',1],A('challenge-pads'),A('challenge-preview')]
 ];
 
-const gatedActions={0:'choice',1:'choice',2:'challenge-select',5:'choice',8:'choice',12:'choice',16:'diagnostic',17:'choice'};
+const gatedActions={0:'choice',2:'challenge-select',5:'choice',15:'challenge-way',16:'diagnostic'};
 const essentialControls=(index,{completed=false,observed=completed}={})=>completed&&lessons[index].challenge
  ?[A('challenge-replay'),A('continue')]
  :required[index].filter(([selector])=>observed||selector!==A(gatedActions[index])[0]);
@@ -77,8 +77,8 @@ function audit({requirements=[],quick=false,expectedTarget='',debug=false}={}){
    const minimum=Math.min(160,card.getBoundingClientRect().width*.65);
    if(visible(ruler)&&ruler.getBoundingClientRect().width<minimum)add('small-instructional-image',ruler,{actual:ruler.getBoundingClientRect().width,minimum});
   }
-  for(const image of main?.querySelectorAll('.telephone-scene')||[]){
-   const rect=image.getBoundingClientRect(),drawnHeight=Math.min(rect.height,rect.width*image.naturalHeight/image.naturalWidth);
+  for(const image of main?.querySelectorAll('.way-stage')||[]){
+   const rect=image.getBoundingClientRect(),drawnHeight=rect.height;
    if(visible(image)&&drawnHeight<80)add('small-instructional-image',image,{actual:drawnHeight,minimum:80});
   }
   const walk=document.createTreeWalker(main||document.body,NodeFilter.SHOW_TEXT),sentences=new Map();let n;
@@ -138,24 +138,17 @@ async function observationGateChecks(){
  await page.setViewportSize({width:1280,height:800});
  const cases=[
   [0,[['instrument','[data-tool="rubber"]'],['instrument','[data-tool="drum"]']]],
-  [1,[['fork-start'],['fork-stop']]],
   [2,[['challenge-listen']]],
   [5,[['sample-play','[data-slot="a"]'],['sample-play','[data-slot="b"]']]],
-  [8,[['pluck'],['ruler-home']]],
-  [12,[['medium','[data-medium="air"]'],['medium','[data-medium="water"]'],['medium','[data-medium="solid"]']]],
-  [16,[['noise-scene']]],
-  [17,[['noise-before'],['solution','[data-solution="pad"]'],['noise-after']]]
+  [15,[['challenge-join','.way-touch'],['challenge-join','.way-touch']]],
+  [16,[['noise-scene']]]
  ];
  for(const [index,actions] of cases){
   await open(seed(index));
   const choices=page.locator(A(gatedActions[index])[0]);
   assert.equal(await choices.count(),0,`lesson ${index}: choices wait for evidence`);
   for(const [name,attrs] of actions){
-   if(name==='ruler-home'){
-    await page.locator('#ruler-length').focus();
-    await page.keyboard.press('Home');
-    await page.waitForTimeout(80);
-   }else await action(name,attrs);
+   await action(name,attrs);
   }
   assert.ok(await choices.count()>=2,`lesson ${index}: nearest observation opens the choices`);
   await page.mouse.move(0,0);
@@ -176,7 +169,7 @@ try{
  if(cueOnly)await cueChecks();
  if(gatesOnly)await observationGateChecks();
  if(phase!=='baseline'&&!probe&&!cueOnly&&!gatesOnly&&!process.env.QA_ACTIVITY_ONLY){
-  if(!autoOnly)for(const [width,height]of [[1280,800],[915,412],[740,360],[390,844],[360,740]]){await page.setViewportSize({width,height});for(const [i,work]of [[2,{challenge:{proof:proofs.parts.slice(0,1)}}],[2,{challenge:{proof:proofs.parts.slice(0,2)}}],[3,{challenge:{proof:proofs.rhythm.slice(0,1),sequence:['울림','쉼','울림','쉼']}}],[10,{challenge:{proof:proofs.melody.slice(0,1)}}],[15,{challenge:{proof:proofs.classify.slice(0,3)}}],[18,{challenge:{proof:proofs.solutions.slice(0,2)}}]]){const s=seed(i);s.work[i]=work;await open(s);await measure(`long-${i}-${work.challenge.proof.length}`,i);}
+  if(!autoOnly)for(const [width,height]of [[1280,800],[915,412],[740,360],[390,844],[360,740]]){await page.setViewportSize({width,height});for(const [i,work]of [[2,{challenge:{proof:proofs.parts.slice(0,1)}}],[2,{challenge:{proof:proofs.parts.slice(0,2)}}],[3,{challenge:{proof:proofs.rhythm.slice(0,1),sequence:['울림','쉼','울림','쉼']}}],[10,{challenge:{proof:proofs.melody.slice(0,1)}}],[15,{challenge:{proof:proofs.classify.slice(0,1),heard:true,after:true}}],[18,{challenge:{proof:proofs.solutions.slice(0,2)}}]]){const s=seed(i);s.work[i]=work;await open(s);await measure(`long-${i}-${work.challenge.proof.length}`,i);}
    for(const i of [0,4,8,12,16,19]){const s=seed(i,true);await open(s);await measure(`complete-${i}`,i,essentialControls(i,{completed:true}));}
    await open(seed(11));await action('challenge-check');await measure('error-mix',11);
    await open(seed(18));await action('challenge-solution','[data-value="volume"]');await measure('error-solution',18);

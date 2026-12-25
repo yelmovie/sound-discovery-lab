@@ -1,6 +1,7 @@
 // "나의 성취 기록" (2026-12-01): the learner's three goals with a level in plain words, the same record per activity
 // for the teacher, and a one-page print document. Nothing here is saved and nothing leaves the device.
 import { lessons } from './data.js';
+import { mySentence } from './my-sentence.js';
 import { standardGoals, levelNames, helpNames, activityLevel, standardLevel } from './achievement.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -8,8 +9,9 @@ const medalFile = {solo:'record/level-solo',helped:'record/level-helped',trying:
 const medal = (level,base='') => `<img class="record-medal" src="${base}/image/generated/${medalFile[level]}.webp" alt="" draggable="false">`;
 
 const goalRows = (state,base) => standardGoals.map(group=>{
+  const found=[...new Set(group.lessons.map(i=>lessons[i].stage))].map(stage=>mySentence(state,stage)).filter(Boolean);
   const level=standardLevel(state,group),done=group.lessons.filter(i=>state.evidence?.[i]).length;
-  return `<li class="record-goal" data-level="${level}">${medal(level,base)}<div class="record-text"><b class="record-level">${levelNames[level]}</b><p class="record-goal-text">${esc(group.goal)}</p><span class="record-count">활동 ${group.lessons.length}개 가운데 ${done}개 완료</span></div></li>`;
+  return `<li class="record-goal" data-level="${level}">${medal(level,base)}<div class="record-text"><b class="record-level">${levelNames[level]}</b><p class="record-goal-text">${esc(group.goal)}</p><span class="record-count">활동 ${group.lessons.length}개 가운데 ${done}개 완료</span>${found.length?`<p class="record-found"><b>내가 알아낸 것</b>${found.map(text=>`<span>${esc(text)}</span>`).join('')}</p>`:''}</div></li>`;
 }).join('');
 
 const detailRows = state => lessons.map((lesson,i)=>{
@@ -35,7 +37,7 @@ export function recordPrintDocument(state,origin,date) {
 h1{font-size:18pt;margin:0}header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #17394b;padding-bottom:3mm;margin-bottom:4mm}header p{margin:0;font-size:10pt}
 ul{list-style:none;margin:0 0 4mm;padding:0;display:grid;gap:2mm}
 .record-goal{display:flex;gap:4mm;align-items:center;border:1px solid #9bb3ac;border-radius:3mm;padding:2mm 4mm;break-inside:avoid}
-.record-medal{width:13mm;height:auto}.record-level{font-size:13pt}.record-goal-text{margin:0}.record-count{font-size:10pt}
+.record-medal{width:13mm;height:auto}.record-level{font-size:13pt}.record-goal-text{margin:0}.record-found{margin:1mm 0 0}.record-found b{margin-right:2mm}.record-found span{display:block}.record-count{font-size:10pt}
 table{width:100%;border-collapse:collapse;font-size:9.5pt}th,td{border:1px solid #9bb3ac;padding:1.1mm 2mm;text-align:left}thead th{background:#e6f1ee}tbody th{font-weight:400}
 .record-note{font-size:9pt;margin:3mm 0 0}
 </style></head><body><header><h1>나의 성취 기록</h1><p>울림도시 대작전 · 소리의 성질 · ${esc(date)}</p></header>

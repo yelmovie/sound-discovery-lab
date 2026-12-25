@@ -54,7 +54,7 @@ export const runStageAssets=['paving', 'drum-top', 'water', 'skyline', 'explorer
 export const runStageModels=['gate-arch', 'drum'].map(name=>`media/models/run-stage/${name}.glb`);
 // Achievement cards of the five map villains, in map order: card art (640×960) then its slot thumbnail (96×144).
 // Activity polish (2026-12-01): GPT-made pictures for the activity screens (docs/ACTIVITY-POLISH-20261201.md).
-export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','chime-long','chime-middle','chime-short','bean-a','bean-b','signal-ring','signal-rest','sound-booth','puppet-stage','puppet-mouse','puppet-puppy','puppet-elephant','core-1','core-2','core-3','core-4','core-5'].map(name=>`image/generated/activity/${name}.webp`);
+export const activityAssets=['signal-friends','react-quiet','react-ok','react-loud','strength-1','strength-2','strength-3','ruler-blade','chime-long','chime-middle','chime-short','way-phone-cut','way-bar-on','way-bar-off','bean-a','bean-b','signal-ring','signal-rest','sound-booth','puppet-stage','puppet-mouse','puppet-puppy','puppet-elephant','core-1','core-2','core-3','core-4','core-5'].map(name=>`image/generated/activity/${name}.webp`);
 // Achievement record (2026-12-01): one medal per level, GPT-made (docs/SCORE-120-20261201.md).
 export const recordAssets=['level-solo','level-helped','level-trying'].map(name=>`image/generated/record/${name}.webp`);
 export const rewardCardAssets=[0,1,2,3,4].flatMap(n=>['card','thumb'].map(kind=>`image/generated/reward-cards/${kind}-${n+1}-${n}.webp`));
@@ -79,27 +79,27 @@ export const legacyLessons = [
    // 2026-11-30: a prediction comes before the first ring. It has no right answer and is never graded.
    // 2026-12-21: `fits` is the choice the experiment bears out; the finished activity echoes the prediction back (model.js predictionEcho).
    predict:{question:'울리기 전에 예측해 봐. 소리가 나는 동안 물체는 어떻게 될까?',choices:['떨릴 거야.','가만히 있을 거야.','잘 모르겠어.'],fits:0}},
-  // 2026-11-30: the answer is one of the two recorded pictures (before / after the grab), so it cannot be picked without the observation.
-  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교', question:'소리가 멈춘 것을 알려 주는 그림은 어느 쪽일까?', choices:['잡기 전 그림','잡은 뒤 그림'],answer:1,summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
+  // 2026-12-25: the closing questions of four activities (이 활동·자 길이·세 가지 길·독서 시간) gave way to the learner's own sentence (my-sentence.js).
+  {title:'떨림을 멈추면 어떻게 될까?', task:'소리굽쇠를 울린 다음, 손으로 눌러 떨림을 멈춰 봐.', goal:'울리기 → 눌러 멈추기 → 전후 비교',summary:'물체의 떨림이 멈추면 소리도 멈춰.'},
   {title:'콩알이 춤추는 북 실험',task:'북 위 콩알을 보면서 다른 세기로 쳐 봐. 두 소리가 A와 B에 바로 담겨.',goal:'서로 다른 세기의 A/B 실험 만들기',summary:'같은 북을 세기만 바꿔 쳤더니 콩알이 튀는 높이가 달라졌어.',
    // 2026-12-01: every facility opens with a prediction, like the first one. No right answer, never graded.
    predict:{question:'북 위에 콩알을 올렸어. 북을 더 세게 치면 콩알은 어떻게 될까?',choices:['더 높이 튈 거야.','똑같이 튈 거야.','잘 모르겠어.'],fits:0}},
   {title:'어느 북의 소리가 더 클까?',task:'소리가 안 들리는 유리방이야. 북이 떨리는 모습만 보고 소리가 더 클 북을 찾아봐.',goal:'두 북의 떨림만 보고 더 큰 소리 맞히기',question:'소리가 더 클 북은?',choices:['실험 A','실험 B'],summary:'콩알이 더 높이 튄 북이 더 크게 떨렸고 소리도 더 컸어. 더 세게 친 북이었지.'},
-  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',question:'떨리는 부분이 짧아지면?',choices:['더 높은 소리가 나.','더 낮은 소리가 나.'],answer:0,summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
+  {title:'떨리는 길이가 달라지면?',task:'손잡이로 길이를 바꾸면 자가 튕겨져. 서로 다른 소리를 비교해 봐.',goal:'재료·두께·힘은 그대로, 길이 2가지 이상 비교',summary:'같은 자는 떨리는 부분이 짧을수록 더 높은 소리가 나.',
    predict:{question:'튕겨 보기 전에 예측해 봐. 자의 떨리는 부분을 짧게 하면 소리는 어떻게 될까?',choices:['더 높아질 거야.','더 낮아질 거야.','잘 모르겠어.'],fits:0}},
   {title:'공방의 세 음을 되찾아 줘',task:'목표 신호를 듣고, 길이를 골라 같은 순서로 연주해 봐.',goal:'낮음 → 높음 → 중간 소리로 연주하기',summary:'긴 자 → 짧은 자 → 중간 자로 목표 신호를 연주했어.'},
-  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',question:'소리가 전달될 수 있는 것은?',choices:['공기만 가능해.','공기, 물, 고체 모두 가능해.'],answer:1,summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
+  {title:'소리가 지나가는 세 가지 길',task:'공기·물·고체에서 각각 소리가 전해지는지 실험해 봐.',goal:'세 물질에서 각각 실험하기',summary:'소리는 공기, 물, 고체를 통해 전달될 수 있어.',
    predict:{question:'실험하기 전에 예측해 봐. 물속에서도 소리가 들릴까?',choices:['들릴 거야.','안 들릴 거야.','잘 모르겠어.'],fits:0}},
   {title:'새로운 곳에서도 통할까?',task:'상황을 읽고 주로 어떤 물질을 통해 소리가 전해지는지 확인해 봐.',goal:'새 상황 3개에 전달 원리 적용하기',summary:'목소리는 공기, 물속 돌 소리는 물, 탁자의 두드림은 고체로 전달돼.'},
   {title:'누구에게 불편한 소리일까?',task:'동아리의 북소리 때문에 책 읽기가 어려워졌어. 현장 정보를 살펴봐.',goal:'위치 · 상황 · 영향을 받는 사람 연결하기',summary:'도서관 옆 복도의 북소리가 독서 중인 친구들의 집중을 방해했어.',
    predict:{question:'들어 보기 전에 예측해 봐. 신나는 북소리는 누구에게나 듣기 좋을까?',choices:['누구에게나 좋을 거야.','불편한 사람도 있을 거야.','잘 모르겠어.'],fits:1}},
-  {title:'소리도, 친구도 배려해 줘',task:'살펴본 상황에 맞게 해결책을 적용하고 독서 시간의 소리를 비교해 봐.',goal:'해결책 적용 → 전후 소리 듣기 → 효과 설명',question:'바꾼 뒤 독서 시간에는?',choices:['독서를 방해하는 소리가 줄어.','북소리가 영영 사라져.'],answer:0,summary:'장소와 상황에 맞는 해결책으로 소리의 불편함을 줄일 수 있어.'}
+  {title:'소리도, 친구도 배려해 줘',task:'살펴본 상황에 맞게 해결책을 적용하고 독서 시간의 소리를 비교해 봐.',goal:'해결책 적용 → 전후 소리 듣기 → 효과 설명',summary:'장소와 상황에 맞는 해결책으로 소리의 불편함을 줄일 수 있어.'}
 ];
 export const instruments = [
-  {id:'rubber',name:'고무줄',action:'튕기기',frequency:330,part:'고무줄',observation:'팽팽한 고무줄이 주로 떨려.'},
-  {id:'ruler',name:'자',action:'튕기기',frequency:220,part:'책상 밖 부분',observation:'자의 책상 밖으로 나온 부분이 주로 떨려.'},
-  {id:'drum',name:'작은 북',action:'두드리기',frequency:140,part:'북의 막',observation:'북 윗면의 팽팽한 막이 주로 떨려.'},
-  {id:'fork',name:'소리굽쇠',action:'울리기',frequency:520,part:'두 갈래 끝',observation:'소리굽쇠의 두 갈래 끝이 주로 떨려.'}
+  {id:'rubber',name:'고무줄',action:'튕기기',frequency:330,part:'고무줄'},
+  {id:'ruler',name:'자',action:'튕기기',frequency:220,part:'책상 밖 부분'},
+  {id:'drum',name:'작은 북',action:'두드리기',frequency:140,part:'북의 막'},
+  {id:'fork',name:'소리굽쇠',action:'울리기',frequency:520,part:'두 갈래 끝'}
 ];
 // 18:12:6 cm play the ruler at ×1 : ×1.5 : ×2.5, the same ratio as the pitch concept film. 2026-12-06: back to 650 Hz
 // now that the ruler recording has a clear pitch (earshot f0 107 → 160 → 267 Hz; the click recording had none).
@@ -148,37 +148,38 @@ export const finalTasks = [
 export const legacyIndex = n => Math.floor(n / 2) * 4 + n % 2;
 const newLessons = [
   {challenge:'parts', title:'어디가 먼저 떨리기 시작할까?', task:'처음 보는 악기를 직접 튕기거나 두드려 보고, 먼저 떨리기 시작한 부분을 찾아 줘.', goal:'새 악기 세 개에서 먼저 떨리기 시작한 부분 찾기', summary:'우쿨렐레의 줄, 트라이앵글의 쇠막대, 실로폰의 음판처럼 직접 튕기거나 두드린 부분이 먼저 떨리기 시작해. 몸통은 그 떨림을 받아 함께 울려.'},
-  {challenge:'rhythm', title:'울림새의 리듬 의뢰', task:'물체를 울리고 멈추며 울림새의 신호를 만들어 줘.', goal:'소리와 쉼을 섞은 신호 두 개 만들기', summary:'물체를 울리면 소리가 나고, 떨림을 멈추면 소리도 멈춰.'},
+  {challenge:'rhythm', title:'울림새의 리듬 의뢰', task:'물체를 울리고 멈추며 울림새의 신호를 만들어 줘.', goal:'소리와 쉼을 섞은 신호 두 개 만들기', summary:'울림과 쉼을 섞은 신호 두 개를 울림새에게 보냈어.'},
   {challenge:'signal', title:'딱 알맞은 신호를 보내 줘', task:'같은 북을 치는 세기를 바꿔 요청한 크기의 신호를 보내 줘.', goal:'다른 크기의 신호 세 개 만들기', summary:'같은 북의 소리 크기를 치는 세기로 조절했어.'},
-  {challenge:'sort', title:'인형극 발소리를 북으로 내 줘', task:'움직이는 세기 표시를 딱 맞는 순간에 멈춰, 나온 동물에게 어울리는 발소리를 북으로 내 줘.', goal:'발소리 연주 두 판 성공하기', summary:'같은 북을 살살 치면 작게 떨려 작은 소리가, 세게 치면 크게 떨려 큰 소리가 났어.'},
+  {challenge:'sort', title:'인형극 발소리를 북으로 내 줘', task:'움직이는 세기 표시를 딱 맞는 순간에 멈춰, 나온 동물에게 어울리는 발소리를 북으로 내 줘.', goal:'발소리 연주 두 판 성공하기', summary:'생쥐와 강아지와 코끼리의 발소리를 북으로 냈어.'},
   {challenge:'melody', title:'멜로디 편지를 배달해 줘', task:'목표를 듣고 길이가 다른 자로 같은 순서의 소리를 만들어 줘.', goal:'길이가 다른 자로 새 멜로디 두 개 연주하기', summary:'떨리는 길이를 바꾸어 낮고 높은 소리를 섞어 연주했어.'},
-  {challenge:'mix', title:'크기와 높낮이를 따로 조절해', task:'자의 길이와 튕기는 세기를 각각 조절해 주문한 소리를 만들어 줘.', goal:'크기와 높낮이가 다른 소리 세 개 만들기', summary:'같은 자에서 길이로 높낮이를, 튕기는 세기로 크기를 조절했어.'},
+  {challenge:'mix', title:'크기와 높낮이를 따로 조절해', task:'자의 길이와 튕기는 세기를 각각 조절해 주문한 소리를 만들어 줘.', goal:'크기와 높낮이가 다른 소리 세 개 만들기', summary:'주문한 소리 세 개를 자 하나로 만들었어.'},
   {challenge:'sensor', title:'소리 감지기를 옮겨 줘', task:'새로운 장소 그림을 보고, 소리가 지나온 물질에 감지기를 놓아 줘.', goal:'운동장·수족관·벽 너머에서 소리 길 찾기', summary:'운동장은 공기, 수족관은 물, 벽 너머는 고체를 통해 소리가 전해졌어.'},
-  {challenge:'classify', title:'주민들의 소리 길을 찾아 줘', task:'주민의 이야기를 읽고, 관찰한 소리가 지나온 물질에 연결해 줘.', goal:'철봉과 실 전화기에서 소리 길 찾기', summary:'일상생활에서도 공기·물·고체를 통해 소리가 전달되는 예를 찾았어.'},
+  {challenge:'classify', title:'주민들의 소리 길을 찾아 줘', task:'소리 길을 손으로 이었다 끊어 보고, 소리가 지나간 곳을 그림에서 찾아 줘.', goal:'철봉과 실 전화기에서 소리 길 찾기', summary:'철봉과 실 전화기에서 소리 길을 손으로 이었다 끊어 봤어.'},
   {challenge:'solutions', title:'소음 해결 가방을 열어 줘', task:'현장 그림을 보고 알맞은 도구를 고르면 적용 전후 소리를 비교할 수 있어.', goal:'서로 다른 불편 네 가지 해결하기', summary:'소리가 나는 곳과 시간, 듣는 사람을 살펴 해결책을 골랐어.'},
   {challenge:'festival', title:'모두가 즐거운 축제를 준비해', task:'음악·안내 방송·의자를 조절해 세 주민의 요청을 함께 해결해 줘.', goal:'필요한 소리는 살리고 불편한 소리는 줄이기', summary:'필요한 안내는 들리게 하고, 음악과 의자를 끌 때 나는 소리를 줄이는 약속을 만들었어.'}
 ];
+// [question, what was found]. The last activity of each facility has no second line: the learner makes it (my-sentence.js).
 const learningFocus = [
   ['소리가 날 때 물체의 어느 곳이 떨릴까?', '소리가 나는 물체에는 떨림이 있어.'],
-  ['떨림을 멈추면 소리도 달라질까?', '떨림을 멈추면 그 물체의 소리도 멈춰.'],
+  ['떨림을 멈추면 소리도 달라질까?', '잡기 전과 잡은 뒤를 견줘 봤어. 무엇이 달라졌는지 기억해 둬!'],
   ['직접 튕기거나 두드리면 어느 부분이 먼저 떨리기 시작할까?', '직접 튕기거나 두드린 줄, 쇠막대, 음판이 먼저 떨리기 시작해.'],
-  ['울림과 쉼을 어떻게 만들 수 있을까?', '떨림을 시작하고 멈추며 신호를 만들었어.'],
+  ['울림과 쉼을 어떻게 만들 수 있을까?'],
   ['같은 북을 치는 세기만 바꾸면 어떨까?', '세기를 바꿨더니 콩알이 튀는 높이가 달라졌어.'],
   ['세게 친 북과 살살 친 북은 어떻게 다를까?', '세게 치면 더 큰 소리가 나고 콩알도 더 높이 튀어.'],
   ['친구에게 알맞은 소리 크기는 얼마일까?', '가까이엔 살살, 멀리엔 세게 쳐서 알맞게 맞췄어.'],
-  ['가까운 곳과 먼 곳에는 북을 어떻게 쳐야 할까?', '같은 북도 세게 칠수록 크게 떨려 더 큰 소리가 나.'],
-  ['같은 자의 떨리는 길이만 바꾸면 어떨까?', '같은 자는 떨리는 부분이 짧을수록 높은 소리가 나.'],
+  ['가까운 곳과 먼 곳에는 북을 어떻게 쳐야 할까?'],
+  ['같은 자의 떨리는 길이만 바꾸면 어떨까?', '긴 자와 짧은 자의 소리를 견줘 봤어. 어떻게 달랐는지 기억해 둬!'],
   ['어느 길이의 자로 목표 신호를 만들까?', '떨리는 길이를 골라 높낮이를 맞췄어.'],
   ['낮은 소리와 높은 소리를 어떻게 섞을까?', '떨리는 길이를 바꿔 멜로디를 만들었어.'],
-  ['높은 소리를 작게도 낼 수 있을까?', '길이로 높낮이, 튕기는 세기로 크기를 조절해.'],
-  ['소리는 어떤 물질을 통해 전해질까?', '소리는 공기·물·고체를 통해 전달돼.'],
+  ['높은 소리를 작게도 낼 수 있을까?'],
+  ['소리는 어떤 물질을 통해 전해질까?', '공기와 물과 탁자에서 소리를 들어 봤어. 어디에서 들렸는지 기억해 둬!'],
   ['소리를 내는 곳과 듣는 곳 사이에는 무엇이 있을까?', '사이의 물질을 살펴 소리의 전달을 설명했어.'],
   ['새로운 곳에서는 소리가 무엇을 지나올까?', '운동장·수족관·벽 너머에서도 공기·물·고체로 소리가 전해져.'],
-  ['생활 속 소리는 어떤 물질을 통해 전해질까?', '철봉과 팽팽한 실도 소리를 전달하는 고체야.'],
+  ['생활 속 소리는 어떤 물질을 통해 전해질까?'],
   ['같은 소리도 누구에게는 불편할까?', '듣는 사람과 상황에 따라 소음이 될 수 있어.'],
   ['북 연습이 독서를 덜 방해하게 하려면?', '세기·시간·떨림을 바꿔 불편한 소리를 줄여.'],
   ['어떤 방법이 이 친구의 불편을 줄일까?', '상황에 맞춰 소리 크기·시간·장소를 바꿔.'],
-  ['필요한 안내도 들리게 하려면 어떻게 할까?', '필요한 소리는 살리고 불편한 소리는 줄여.']
+  ['필요한 안내도 들리게 하려면 어떻게 할까?']
 ];
 const nextInquiries = [
   '떨림이 소리를 만들었어. 이번에는 같은 북의 소리 크기를 바꿔 볼까?',

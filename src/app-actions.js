@@ -11,6 +11,7 @@ import { voiceCue, voiceLines } from './voice.js';
 import { settingsContent as copy } from './settings-content.js';
 import { evidenceMatches } from './progress.js';
 import { noteHelp } from './achievement.js';
+import { layCard, sentences } from './my-sentence.js';
 import { recordView, recordPrintDocument } from './achievement-view.js';
 import { set, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, finalStep, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
 const focusFinal=selector=>app.querySelector('.final-task')?.querySelector(selector)?.focus({preventScroll:true});
@@ -119,10 +120,17 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='audio-retry'){void sound.replay();return;}
   if(a==='audio-dismiss'){if(/꺼짐/.test(soundProblem))set.muteNoted(true);set.soundProblem('');syncAudioNotice();return;}
   if(a==='continue')return completion(i);
+  if(a==='word-card'){
+   const stage=lessons[i].stage,laid=layCard(state,stage,b.dataset.slot,Number(b.dataset.value));
+   set.feedback(laid==='again'?{kind:'hint',text:sentences[stage].look}:null);
+   void sound.effect(laid==='made'?'success':laid?'retry':'pin');save();updateView();
+   if(laid==='made')app.querySelector('.lesson-next')?.focus({preventScroll:true});
+   return;
+  }
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   // A held press comes before the reset so the miss hint and its hint step stay on screen.
   // 2026-12-11 (Q4 ㉠): a pick in a flurry of presses is not taken (choice-lock.js rushed).
-  if(rushedPick(i,a,e.auto)||heldByLock(i,a,e.auto,lookKey(a,b.dataset,work(i)))){updateView();return;}
+  if(rushedPick(i,a,e.auto)||heldByLock(i,a,e.auto,lookKey(a,b.dataset))){updateView();return;}
   hintLevels[i]=0;
   set.feedback(null);
   if(a==='look'){finishInteraction(i);return;}
