@@ -60,5 +60,6 @@ test('a resting palm that slides does not take the other hand away', async () =>
   const paused = (await read('map.js')).match(/blocked:\(\)=>([^\n]*),/)[1];
   assert.match(paused, /view==='overview'/);
   assert.doesNotMatch(paused, /'follow'|dragged/, 'a fight goes on while the map is panned by hand');
+  assert.match(await read('map.js'), /button&&\(pointers\.size\|\|!frameElement\.contains\(button\)\)\)return;\n    if\(!pointers\.size\)dragged=false;/, 'a pan may start on a sign or medal of the map, not on the buttons around it');
   assert.match(await read('map.js'), /const letGo=event=>\{if\(event\.type==='lostpointercapture'&&event\.target!==viewport\)return;/, 'the canvas losing the touch to the map does not end the pan');
 });

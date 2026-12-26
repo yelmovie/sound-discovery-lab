@@ -414,7 +414,9 @@ export function mountMap(canvas,state,onArrive,options={}){
   },{signal});
   document.addEventListener('keyup',event=>{if(keys[event.code]){pressedKeys.delete(event.code);event.preventDefault();}},{signal});
   viewport.addEventListener('pointerdown',event=>{
-    if(!ready||paused||event.button!==0||event.target.closest('button'))return;
+    // The signs and medals on the map are buttons too: a drag may start on one, so only the screen's own buttons are left out (2026-12-27). While a palm rests on the map, a press on one stays a tap.
+    const button=event.target.closest('button');
+    if(!ready||paused||event.button!==0||button&&(pointers.size||!frameElement.contains(button)))return;
     if(!pointers.size)dragged=false;
     pointers.set(event.pointerId,pointerLocal(event));
     if(pointers.size===2){const at=pinched(),point=screenWorld(at.x,at.y);beginHand();grab=null;dragged=true;pinch={gap:at.gap,zoom:handZoom,point};for(const id of pointers.keys())capture(id);}
