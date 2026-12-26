@@ -119,7 +119,7 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='restore'){const result=checkFinal(state);if(!result.ok){set.finalStep(result.wrong[0]);set.feedback(null);updateView();return;}if(!result.eligible)return showFeedback('미리보기의 선택은 모두 맞았어! 정식 복구와 인증서를 받으려면 학습 증거 20개를 모아 줘.','hint');state.restored=true;state.completedAt=new Date().toISOString();save();navigate('result');openFinale();void sound.effect('badge');return;}
   if(i<0)return;
   if(a==='audio-retry'){void sound.replay();return;}
-  if(a==='audio-dismiss'){if(/꺼짐/.test(soundProblem))set.muteNoted(true);set.soundProblem('');syncAudioNotice();return;}
+  if(a==='audio-dismiss'){set[/꺼짐/.test(soundProblem)?'muteNoted':'failNoted'](true);set.soundProblem('');syncAudioNotice();return;}
   if(a==='continue')return completion(i);
   if(Date.now()<inputLockedUntil&&!e.auto)return;
   // A held press comes before the reset so the miss hint and its hint step stay on screen.

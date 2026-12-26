@@ -27,11 +27,11 @@ const persistence=createSaveSession(storage,loaded);
 let studentState=null;
 // Older builds persisted teacher unlock. Always return to student mode on load.
 state.settings.admin=false;if(!canRoute(state,route))route='map';
-let map=null,feedback=null,liveTimer=null,playingUntil=0,visualForce=0,returnFocus=null,trail=[],soundText='',soundProblem='',muteNoted=false,lastObject='';
+let map=null,feedback=null,liveTimer=null,playingUntil=0,visualForce=0,returnFocus=null,trail=[],soundText='',soundProblem='',muteNoted=false,failNoted=false,lastObject='';
 let finalStep=0,finalRetry=null,notebookStage=0,mapView='follow',mapNoteTimer=null;
 let inputLockedUntil=0;
 // app-actions.js assigns these through here: an imported binding can be read live but not assigned.
-const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,finalRetry:v=>finalRetry=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
+const set={state:v=>state=v,route:v=>route=v,warning:v=>warning=v,studentState:v=>studentState=v,feedback:v=>feedback=v,playingUntil:v=>playingUntil=v,returnFocus:v=>returnFocus=v,trail:v=>trail=v,soundProblem:v=>soundProblem=v,muteNoted:v=>muteNoted=v,failNoted:v=>failNoted=v,lastObject:v=>lastObject=v,finalStep:v=>finalStep=v,finalRetry:v=>finalRetry=v,inputLockedUntil:v=>inputLockedUntil=v,previewVisual:v=>previewVisual=v,dialogueStage:v=>dialogueStage=v,classicRun:v=>classicRun=v,disposeNpc:v=>disposeNpc=v,pendingMapTravel:v=>pendingMapTravel=v};
 const hintLevels={};
 // Wrong choices in a row on this screen (2026-12-01): picks the step of the wrong-answer guidance. Never saved.
 const misses={},caseTries={};
@@ -395,11 +395,12 @@ function sayTitle(){
  };
  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
 }
-function navigate(next){soundProblem='';sound.lastExperiment=null;voice.stop();stopExperiment();inputLockedUntil=Date.now()+300;if(!canRoute(state,next))next='map';if(next!==route)trail.push(route);const lesson=lessonFromRoute(state,next);if(lesson!==null){state.resumeLesson=lesson;collectReadyEvidence(state,lesson);}else if(next==='map'&&state.evidence[state.resumeLesson])state.resumeLesson=null;route=next;feedback=null;lastObject='';clearTimeout(liveTimer);playingUntil=0;sound.stop();closeModal(false);save();render();void sound.effect('tap');window.scrollTo(0,0);document.querySelector('main h1')?.setAttribute('tabindex','-1');document.querySelector('main h1')?.focus({preventScroll:true});syncHistory();}
+function navigate(next){soundProblem='';failNoted=false;sound.lastExperiment=null;voice.stop();stopExperiment();inputLockedUntil=Date.now()+300;if(!canRoute(state,next))next='map';if(next!==route)trail.push(route);const lesson=lessonFromRoute(state,next);if(lesson!==null){state.resumeLesson=lesson;collectReadyEvidence(state,lesson);}else if(next==='map'&&state.evidence[state.resumeLesson])state.resumeLesson=null;route=next;feedback=null;lastObject='';clearTimeout(liveTimer);playingUntil=0;sound.stop();closeModal(false);save();render();void sound.effect('tap');window.scrollTo(0,0);document.querySelector('main h1')?.setAttribute('tabindex','-1');document.querySelector('main h1')?.focus({preventScroll:true});syncHistory();}
 function syncAudioNotice(){const notice=app.querySelector('.experiment-audio-notice');if(!notice)return;notice.hidden=!soundProblem;notice.querySelector('p').textContent=soundProblem;const retry=notice.querySelector('[data-action="audio-retry"]');retry.disabled=!sound.lastExperiment;retry.hidden=/꺼짐/.test(soundProblem);fitExperiment();}
-sound.onStatus=text=>{soundText=text;const el=document.querySelector('#audio-status');if(el)el.textContent=text;if(/못했어|녹음 대신/.test(text))soundProblem=text+' · 다시 듣거나 그림과 글로 계속해도 돼.';else if(/꺼짐/.test(text)){if(!muteNoted)soundProblem=text;}else if(/^(소리|신호) 재생 중/.test(text))soundProblem='';syncAudioNotice();};
+sound.onStatus=text=>{soundText=text;const el=document.querySelector('#audio-status');if(el)el.textContent=text;if(/못했어|녹음 대신/.test(text)){if(!failNoted)soundProblem=text+' · 다시 듣거나 그림과 글로 계속해도 돼.';}else if(/꺼짐/.test(text)){if(!muteNoted)soundProblem=text;}else if(/^(소리|신호) 재생 중/.test(text))soundProblem='';syncAudioNotice();};
 // 2026-12-22: the sound-off line above was written to an element that never existed. It now shows in the notice bar the first
 // time a sitting asks for an experiment sound with the sound off (muteNoted), and 「그림·글로 계속」 puts it away for good.
+// A sound that failed to play is said again only in the next activity once that button is pressed (failNoted, 2026-12-26).
 // The first loud experiment sound of a sitting waits here: the learner sets the device volume, then hears the held sound.
 try{sound.volumeChecked=sessionStorage.getItem('ullim-volume-ok')==='1';}catch{}
 sound.onLoud=()=>{

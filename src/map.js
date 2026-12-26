@@ -429,7 +429,8 @@ export function mountMap(canvas,state,onArrive,options={}){
     if(!dragged){const start=grab;beginHand();grab=start;dragged=true;capture(event.pointerId);viewport.classList.add('grabbing');}
     free={x:grab.center.x-dx/(worldWidth*handZoom),y:grab.center.y-dy/(worldHeight*handZoom)};followCamera(true);
   },{signal});
-  const letGo=event=>{pointers.delete(event.pointerId);if(pointers.size<2)pinch=null;if(grab?.id===event.pointerId)grab=null;viewport.classList.remove('grabbing');};
+  // Taking a touch for the map makes the canvas it met lose it first; that is not the finger letting go (2026-12-26).
+  const letGo=event=>{if(event.type==='lostpointercapture'&&event.target!==viewport)return;pointers.delete(event.pointerId);if(pointers.size<2)pinch=null;if(grab?.id===event.pointerId)grab=null;viewport.classList.remove('grabbing');};
   window.addEventListener('pointerup',letGo,{signal});viewport.addEventListener('pointercancel',letGo,{signal});viewport.addEventListener('lostpointercapture',letGo,{signal});
   viewport.addEventListener('wheel',event=>{
     if(!ready||paused||event.target.closest('button'))return;

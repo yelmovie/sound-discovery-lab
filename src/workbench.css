@@ -466,11 +466,12 @@ dialog.volume-notice .modal-body p{margin:0;font-size:var(--read,20px);line-heig
 @media(max-width:600px){.experiment-audio-notice{flex-wrap:wrap}.experiment-audio-notice p{flex-basis:100%}}
 /* 2026-12-26: on a phone held sideways the notice took the board's rows, so the picture to look at again after a miss had no
    room and the lock could not be opened. Sound switched off (no 다시 듣기 to offer) goes unsaid there; a sound that failed
-   to play floats over the board until one of its two buttons is pressed. */
+   to play floats over the board until one of its two buttons is pressed, and waits while a miss has the options locked: the
+   picture or button to look at again may be under it. */
 @media(orientation:landscape) and (max-height:520px){
  .activity-footer:has(.experiment-audio-notice:not([hidden])){position:relative;flex-wrap:nowrap}
  .experiment-audio-notice{position:absolute;z-index:6;inset:auto 0 calc(100% + 4px);padding:4px 8px}
- .experiment-audio-notice:has([data-action="audio-retry"][hidden]){display:none}
+ .experiment-audio-notice:has([data-action="audio-retry"][hidden]),.single-screen:has(.is-locked) .experiment-audio-notice{display:none}
 }
 
 /* Keep the story clue legible after the fit-to-viewport zoom. */
