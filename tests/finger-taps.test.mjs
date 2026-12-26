@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { bindFingerTaps } from '../src/finger-taps.js';
 import { bindManipulations } from '../src/manipulations.js';
 
@@ -45,5 +46,18 @@ test('a card dragged with a palm down lands, and another finger neither ends the
     assert.equal(ghost.gone, true);
     root.fire('pointerdown', { pointerId: 4, target: volume, clientX: 10, clientY: 10 }); root.fire('pointermove', { pointerId: 4, clientX: 20, clientY: 20 }); root.fire('pointerup', { pointerId: 4, clientX: 20, clientY: 20 });
     assert.equal(made.length, 1, 'a 14px slip stays a tap');
+    root.fire('pointerdown', { pointerId: 5, target: pad, clientX: 10, clientY: 90 }); root.fire('pointermove', { pointerId: 5, clientX: 38, clientY: 62 });
+    root.fire('pointerdown', { pointerId: 6, target: volume, clientX: 10, clientY: 10 }); root.fire('pointermove', { pointerId: 6, clientX: 250, clientY: 50 }); root.fire('pointerup', { pointerId: 6, clientX: 250, clientY: 50 });
+    assert.equal(made.length, 2, 'a palm sliding on one card does not stop another card');
+    root.fire('pointermove', { pointerId: 5, clientX: 250, clientY: 50 }); root.fire('pointerup', { pointerId: 5, clientX: 250, clientY: 50 });
+    assert.equal(made.length, 2, 'the palm that was down when the answer landed gives none of its own');
   } finally { globalThis.document = before; }
+});
+
+test('a resting palm that slides does not take the other hand away', async () => {
+  const read = file => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
+  assert.match(await read('workbench.css'), /body:has\(\.single-screen\)\{[^}]*touch-action:pinch-zoom\}/, 'activity screens: no page pan, two fingers still zoom');
+  const paused = (await read('map.js')).match(/blocked:\(\)=>([^\n]*),/)[1];
+  assert.match(paused, /view==='overview'/);
+  assert.doesNotMatch(paused, /'follow'|dragged/, 'a fight goes on while the map is panned by hand');
 });

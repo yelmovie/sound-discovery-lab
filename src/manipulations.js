@@ -2,11 +2,12 @@ import { rulerIllustration } from './illustrations.js';
 import { TAP_SLIP } from './finger-taps.js';
 /** Pointer Events provide the same manipulation on tablets, boards and mice.
  * Every drag also has the existing tap/keyboard path. Only pointerup commits.
- * Each finger is followed on its own: the first one to travel far enough drags, and a resting palm or a passing finger changes nothing.
+ * Each finger drags its own card, so a palm that slides on one card does not stop the hand that carries another.
  */
 export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},dropped=()=>{}}){
- const held=new Map();let drag=null,suppressUntil=0;
- const clear=()=>{drag?.ghost?.remove();root.querySelectorAll('.drop-ready,.drag-source').forEach(e=>e.classList.remove('drop-ready','drag-source'));drag=null;};
+ const held=new Map();let suppressUntil=0;
+ const letGo=mine=>{held.delete(mine.id);mine.ghost?.remove();mine.source.classList.remove('drag-source');root.querySelectorAll('.drop-ready').forEach(e=>e.classList.remove('drop-ready'));};
+ const letGoAll=()=>held.forEach(letGo);
  root.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
   const source=e.target.closest('[data-drag-kind]'),context=session();if(!source||!context||source.disabled)return;
@@ -14,9 +15,9 @@ export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},drop
   source.setPointerCapture(e.pointerId);
  });
  root.addEventListener('pointermove',e=>{
-  const mine=held.get(e.pointerId);if(!mine||drag&&drag!==mine)return;
-  const started=drag===mine,dx=e.clientX-mine.x,dy=e.clientY-mine.y;if(!started&&(!mine.source.isConnected||Math.hypot(dx,dy)<(mine.kind==='strike'?9:TAP_SLIP)))return;
-  drag=mine;
+  const drag=held.get(e.pointerId);if(!drag)return;
+  const started=drag.started,dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!started&&(!drag.source.isConnected||Math.hypot(dx,dy)<(drag.kind==='strike'?9:TAP_SLIP)))return;
+  drag.started=true;
   e.preventDefault();
   // The drum swipe shows its strength on the meter instead of a floating copy of the drum.
   if(drag.kind==='strike'){drag.source.closest('.swipe-lab')?.setAttribute('data-swipe',String(strength(e.clientY-drag.y)));return;}
@@ -25,11 +26,11 @@ export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},drop
   root.querySelectorAll('[data-drop-kind]').forEach(el=>el.classList.toggle('drop-ready',el.dataset.dropKind===drag.kind&&inside(el,e)));
  });
  root.addEventListener('pointerup',e=>{
-  const current=held.get(e.pointerId);held.delete(e.pointerId);
-  if(current&&drag===current){
+  const current=held.get(e.pointerId);if(!current)return;letGo(current);
+  if(current.started){
    e.preventDefault();suppressUntil=Date.now()+500;
    const target=[...root.querySelectorAll('[data-drop-kind]')].find(el=>el.dataset.dropKind===current.kind&&inside(el,e));
-   clear();
+   if(current.kind==='strike'||target)letGoAll();
    if(current.kind==='strike')commit([{action:current.source.dataset.strikeAction||'strike',value:String(strength(e.clientY-current.y))}],current.session);
    else if(target){
     if(current.kind!=='solution')dropped();
@@ -40,11 +41,11 @@ export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},drop
    }
   }
  });
- for(const type of ['pointercancel','lostpointercapture'])root.addEventListener(type,e=>{held.delete(e.pointerId);if(drag?.id===e.pointerId)clear();});
+ for(const type of ['pointercancel','lostpointercapture'])root.addEventListener(type,e=>{const mine=held.get(e.pointerId);if(mine)letGo(mine);});
  // While one finger drags, another finger's tap is not an answer.
- root.addEventListener('click',e=>{if(drag?.source.isConnected||Date.now()<suppressUntil&&(e.target===root||e.target.closest('[data-drag-kind]'))){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation();}},true);
- root.addEventListener('keydown',e=>{if(e.key==='Escape'){held.clear();clear();}});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();clear();}});
+ root.addEventListener('click',e=>{if([...held.values()].some(h=>h.started&&h.source.isConnected)||Date.now()<suppressUntil&&(e.target===root||e.target.closest('[data-drag-kind]'))){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation();}},true);
+ root.addEventListener('keydown',e=>{if(e.key==='Escape')letGoAll();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)letGoAll();});
 }
 // Short, medium and long swipes; wide bands so a child's quick flick lands where they meant.
 function strength(dy){const d=Math.abs(dy);return d<55?1:d<120?2:3;}
