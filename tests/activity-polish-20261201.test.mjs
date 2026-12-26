@@ -33,6 +33,19 @@ test('a wrong answer walks through three different steps and never names the ans
   assert.doesNotMatch(t.view(),/disabled|tried-before/,'a new round starts clean');
 });
 
+test('a noise tool that does not fit never carries the green check, also after a reload',()=>{
+  const t=trial('solutions'),wrong=cases[0].order.map(n=>solutionTools[n].id).filter(id=>id!==cases[0].answer);
+  for(const tool of wrong){
+    t.act('solution',tool);
+    for(const html of [t.view(),challengeView('solutions',{challenge:cleanChallenge(JSON.parse(JSON.stringify(t.w.challenge)))},h)]){
+      assert.doesNotMatch(html,/badge-check|solution selected/,tool);
+      assert.match(html,new RegExp(`class="[^"]*is-rethink[^"]*"[^>]*data-value="${tool}"`));assert.equal(html.match(/골라 봤어/g).length,1);
+    }
+  }
+  assert.equal(t.view().match(/tried-before/g).length,3,'the third hint still has its marks');
+  t.act('solution',cases[0].answer);assert.equal(count(t),1);assert.doesNotMatch(t.view(),/골라 봤어|is-rethink|badge-check/,'the next scene starts clean');
+});
+
 test('round feedback is kept beside the saved object, not in it',()=>{
   const t=trial('sensor');t.act('zone','air');t.act('zone','solid');t.act('zone','water');
   const saved=JSON.parse(JSON.stringify(t.w.challenge));

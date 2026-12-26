@@ -234,7 +234,11 @@ export function challengeView(id,w,h) {
         :control('','join',`aria-label="${st.toggle[on?1:0]}" ${place(st.touch[on?'on':'off'])}`,'way-touch')}
     </div></figure><div class="way-row">${open?'<h2 class="way-ask">소리가 지나가던 길이 어디였을까?</h2>':''}${control(st.toggle[on?1:0],'join','',`btn ${open?'secondary':'primary'}`)}</div>`;
   }else if(id==='solutions'){
-    const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${t.order.map(n=>solutionTools[n]).map(t=>control(`${art(`care-${t.id}`,'','concept-thumb')}<b>${t.name}${c.solution===t.id?' <img class="mini-check" src="/image/generated/map-nodes/badge-check.webp" alt="고름" draggable="false">':''}</b>`,'solution',`data-value="${t.id}" data-drag-kind="solution" aria-pressed="${c.solution===t.id}" ${out(t.id)}`,`solution ${c.solution===t.id?'selected':''} ${dim(t.id)}`)).join('')}</div>`;
+    const t=cases[k];body=`<div class="scene-question solution-target" data-drop-kind="solution"><figure class="scene-figure">${art(t.art,t.scene,'scene-art')}</figure><div class="scene-copy"><h2>${t.title}</h2><p>${t.scene}</p></div></div><div class="context-cards">${t.order.map(n=>solutionTools[n]).map(tool=>{
+     // The green check and frame mean "right" (2026-12-26): a tool that did not fit only says it was tried.
+     const picked=c.solution===tool.id,off=picked&&tool.id!==t.answer,mark=off?' <small>골라 봤어</small>':picked?' <img class="mini-check" src="/image/generated/map-nodes/badge-check.webp" alt="고름" draggable="false">':'';
+     return control(`${art(`care-${tool.id}`,'','concept-thumb')}<b>${tool.name}${mark}</b>`,'solution',`data-value="${tool.id}" data-drag-kind="solution" aria-pressed="${picked}" ${out(tool.id)}`,`solution ${off?'is-rethink':picked?'selected':''} ${dim(tool.id)}`);
+    }).join('')}</div>`;
   }else if(id==='festival'){
     const music=c.music??3,announcement=c.announcement??1,marks=festivalMarks(c),ticks='<div class="range-ticks"><span>끔</span><span>크게</span></div>';
     body=`<div class="mixer-controls festival-controls slider-mixer">
