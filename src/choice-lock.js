@@ -26,8 +26,8 @@ export const lookActions = new Set([...Object.values(lockRules).flatMap(rule => 
 
 /** The picture card a 'look' presses again. */
 export const lookCard = rule => rule.card || '.scene-question';
-/** Where the glow goes while locked. */
-export const lookTarget = rule => rule.look.map(a => a === 'look' ? lookCard(rule) : `[data-action="${a}"]`).join(', ');
+/** Where the glow goes while locked: on the picture itself, not around the words beside it. */
+export const lookTarget = rule => rule.look.map(a => a === 'look' ? rule.card || '.scene-question .scene-figure' : `[data-action="${a}"]`).join(', ');
 
 /** 'lock' after a wrong pick, 'block' a pick while locked, 'open' on an observation, otherwise 'pass'. */
 export function lockGate(locked, index, action, missed = false) {

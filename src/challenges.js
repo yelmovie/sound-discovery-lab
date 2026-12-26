@@ -56,6 +56,8 @@ const transient=new WeakMap();
 const fleeting=c=>{let t=transient.get(c);if(!t)transient.set(c,t={});return t;};
 /** Misses so far in the open round (0 after a reload or a new round). */
 export const challengeMisses=c=>transient.get(c)?.miss||0;
+/** The last miss in two halves: `why` is said while the options wait for another look (choice-lock.js), `how` once a melody was heard again. */
+export const missNote=c=>({why:transient.get(c)?.why,how:transient.get(c)?.how});
 function resetRound(c){transient.delete(c);const proof=c.proof||[];for(const k of Object.keys(c))delete c[k];c.proof=proof;}
 function award(id,c,proof,message){c.proof=[...(c.proof||[]),proof];resetRound(c);c.message=message;c.kind='success';return true;}
 
@@ -268,11 +270,13 @@ export function runChallenge(id,w,action,data={},sound) {
   if(data.round!==undefined&&Number(data.round)!==(c.proof?.length||0))return;
   if(action==='replay'){w.challenge={};sound.stop();return;}
   if(checkChallenge(id,c)||action==='check'&&id!=='mix')return;
-  c.message='';c.kind='';delete fleeting(c).last;delete fleeting(c).reaction;
+  const x=fleeting(c);
+  c.message='';c.kind='';delete x.last;delete x.reaction;
+  // Hearing the target again is the look back itself, so the note of the last miss outlives it.
+  if(id!=='melody'||action!=='listen'){delete x.why;delete x.how;}
   // 2026-12-01: a miss gets three steps (where to look again → what to compare → half worked out together), counted
   // per round and never saved. note() is a how-to line and does not count. Neither names the answer.
   const note=message=>{c.message=message;c.kind='hint';return false;};
-  const x=fleeting(c);
   const wrong=(...steps)=>{x.miss=(x.miss||0)+1;return note(steps[Math.min(steps.length,x.miss)-1]);};
   const tried=value=>{x.tried=[...new Set([...(x.tried||[]),String(value)])];};
   const finish=message=>{const ok=award(id,c,expectedProof[id][k],message);fleeting(c).last=k;return ok;};
@@ -315,7 +319,7 @@ export function runChallenge(id,w,action,data={},sound) {
     if(c.force===t.target)return finish(`${t.name}에게 딱 알맞게 들렸어! 친구가 활짝 웃었어.`);
     // The friend's reaction tells what happened; it does not tell which strength to use.
     x.reaction=c.force<t.target?'quiet':'loud';tried(c.force);
-    const seen=x.reaction==='quiet'?`${t.name}${subject(t.name)} 잘 못 들었대. 소리가 너무 작았나 봐.`:`${t.name}${subject(t.name)} 깜짝 놀랐어. 소리가 너무 컸나 봐.`;
+    const seen=x.reaction==='quiet'?`${t.name}${subject(t.name)} 잘 못 들었대. 소리가 너무 작았나 봐.`:`${t.name}${subject(t.name)} 깜짝 놀랐어. 소리가 너무 컸나 봐.`;x.why=seen;
     return wrong(seen,`${seen} 북을 쓸어내리는 길이를 바꿔서 다시 쳐 봐.`,`${seen} 쳐 본 세기에는 표시를 해 뒀어. 아직 안 쳐 본 세기가 있어?`);
   }
   if(id==='sort'){
@@ -332,7 +336,7 @@ export function runChallenge(id,w,action,data={},sound) {
     }
     // The audience's reaction tells what happened; it does not name the strength to use.
     x.combo=0;x.reaction=n<target?'quiet':'loud';tried(n);
-    const seen=x.reaction==='quiet'?`${puppets[target].name} 발소리가 너무 작아. 북이 너무 작게 떨렸나 봐.`:`${puppets[target].name} 발소리가 너무 커. 북이 너무 크게 떨렸나 봐.`;
+    const seen=x.reaction==='quiet'?`${puppets[target].name} 발소리가 너무 작아. 북이 너무 작게 떨렸나 봐.`:`${puppets[target].name} 발소리가 너무 커. 북이 너무 크게 떨렸나 봐.`;x.why=seen;
     const [other,far]=cheerSteps()?['다른 세기로 쳐 봐.','그 세기를 골라 다시 쳐 봐.']:['표시가 다른 세기 칸에 들어왔을 때 쳐 봐.','표시가 그 칸에 들어오는 순간을 기다려 봐.'];
     return wrong(seen,`${seen} ${other}`,`${seen} 몸집이 작으면 살살, 몸집이 크면 세게 쳐야 어울려. ${far}`);
   }
@@ -352,9 +356,12 @@ export function runChallenge(id,w,action,data={},sound) {
     tone(n,1.5);
     if(!full(c.sequence))return;
     if(c.sequence.join(',')===melodies[k].join(','))return finish('멜로디 편지가 도착했어! 친구가 똑같은 멜로디를 들었어.');
+    // The third step already points at the target; the first two say what to do with the slots and the rulers.
+    if(!(x.miss>=2))x.why='목표와 다른 칸이 있어.';
     wrong('목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐.',
      '목표 그림에서 삐오가 높이 앉을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐.',
      '목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐.');
+    x.how=c.message;
     // Third miss: the slots that already match stay, the rest are emptied.
     if(x.miss>=3)c.sequence=c.sequence.map((length,index)=>length===melodies[k][index]?length:0);
     return false;
@@ -412,6 +419,7 @@ export function runChallenge(id,w,action,data={},sound) {
     // A tool that does not fit is not applied: only the 'before' sound plays and the reason is told.
     if(v!==cases[k].answer){
      c.after=false;tried(v);sound.sequence([loud,loud]);const why=cases[k].no[v];
+     if(!x.miss)x.why=why; // the later steps already ask about the picture
      return wrong(`${why} 다른 도구를 골라 봐.`,`${why} 그림에서 소리를 내는 것이 무엇인지, 무엇을 바꿀 수 있는지 살펴봐.`,`${why} 골라 본 도구에는 표시를 해 뒀어. 그림에서 바꿀 수 있는 것을 찾아봐.`);
     }
     c.after=true;c.afterKey=v;const after={...loud,level:v==='time'?0:.2};

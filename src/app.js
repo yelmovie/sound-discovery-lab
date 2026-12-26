@@ -79,7 +79,7 @@ const voiceChains={story:['story-1','story-2','story-3'],guide:['guide-1','guide
 let voiceSeen={route:'',text:''};const heardMissions=new Set();
 let autoSession=0,previewVisual=null,autoplayDispatch=false,fitObserver=null,currentExperimentStep=null;
 let experimentPointer=null,pointerReleaseTimer=null;
-let experimentPlayer,experimentPlan,EXPERIMENT_SPEEDS,activity,noiseLevel,liveWave,rulerKey,vibeChip,challengeView,runChallenge,challengeDone,challengeMisses;
+let experimentPlayer,experimentPlan,EXPERIMENT_SPEEDS,activity,noiseLevel,liveWave,rulerKey,vibeChip,challengeView,runChallenge,challengeDone,challengeMisses,missNote;
 let experimentLoad,challengeLoad,mapLoad,mapRevision=0,renderRevision=0,mapFailed=false,mapModuleFailed=false,pendingMapTravel=null;
 const idlePlayer={state:'idle',playing:false,speed:1,message:''};
 // 3D run stage for two requests. The 2D request stays underneath as the fallback (no WebGL, reduced motion,
@@ -103,6 +103,7 @@ function syncRunStage(){
   if(challengeDone(id,work(i).challenge))return;
   const host=document.createElement('section'),entry={lesson:i,host,stage:null,closed:false};
   host.className='run-stage';host.setAttribute('aria-label',`${lessons[i].title} 3D 달리기`);document.body.append(host);runStage=entry;
+  placeTapCue(null); // the 2D hand must not lie on top of the run
   const fail=()=>{if(entry.closed)return;runStageFailed=true;leaveRunStage('3D 달리기를 열지 못해 기존 방식으로 진행해. 지금까지 만든 신호는 그대로야.');};
   host.addEventListener('webglcontextlost',event=>{event.preventDefault();fail();},true);
   host.innerHTML='<p class="run-loading" role="status">달리기 무대를 준비하고 있어…</p>';
@@ -111,6 +112,7 @@ function syncRunStage(){
    entry.stage=module.openRunStage(host,{id,sound,voice,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
     // 2026-12-26: a miss waits here too, until the target, the wave or the picture is looked at or heard again (choice-lock.js).
     waiting:()=>choiceLocks.has(i)?(lookHolds[i]?'looking':'look'):'',look:()=>void heldByLock(i,'look'),
+    cue:()=>lessonCue(i,work(i),false).text,
     // Same path as a button of the 2D request: runTrial judges, finishInteraction records the evidence.
     act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();if(heldByLock(i,`challenge-${action}`))return updateView();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
     // A standing prompt (after) waits for the line before it; a reaction cuts in.
@@ -134,7 +136,7 @@ function prepareExperiment(){
  });
 }
 function prepareChallenge(){
- return challengeLoad??=import('./challenges.js').then(module=>{({challengeView,runChallenge,challengeMisses}=module);challengeDone=(id,c)=>module.checkChallenge(id,module.alignProof(id,structuredClone(c||{})));});
+ return challengeLoad??=import('./challenges.js').then(module=>{({challengeView,runChallenge,challengeMisses,missNote}=module);challengeDone=(id,c)=>module.checkChallenge(id,module.alignProof(id,structuredClone(c||{})));});
 }
 function configureSound(){sound.configure({...state.settings,bgmVolume:state.settings.bgmVolume/100,sfxVolume:state.settings.sfxVolume/100});}
 function save(){
@@ -242,13 +244,15 @@ function syncLessonCue(tell=voice.say){
  const said=voicesFor(text?.textContent),asked=[...app.querySelectorAll('#predict-question,.request-card h2,.way-ask,.scene-copy :is(h2,p),.festival-controls h3:not(:has(.right-mark))')].map(e=>voiceFor(e.textContent)).filter(Boolean),replay=app.querySelector('.next-instruction .voice-replay');
  if(replay){const lines=[...said,...asked];replay.hidden=!lines.length;replay.dataset.voice=lines.join(' ');}
  // 2026-12-11: 삐오's bubble pops when its line changes, so a new hint is noticed without reading the corner.
- const bubble=text?.closest('.next-instruction');
- if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||'',asked};bubble?.classList.add('is-fresh');if(asked.length)voice.say(asked,900);}
+ const bubble=text?.closest('.next-instruction'),locked=choiceLocks.has(i);
+ if(voiceSeen.route!==route){voiceSeen={route,text:text?.textContent||'',asked,locked};bubble?.classList.add('is-fresh');if(asked.length)voice.say(asked,900);}
  // The 3D run covers this bubble and reads its own lines; the bubble's line is read when the run closes.
  else if(!runStage&&text){
-  const changed=text.textContent!==voiceSeen.text,lines=changed?said.flatMap(id=>voiceCue(id,Boolean(app.querySelector('.challenge-complete')))):[];
+  // When the lock opens the reason has just been read, so only what is new is read.
+  const fresh=voiceSeen.locked&&!locked?said.filter(id=>!voicesFor(voiceSeen.text).includes(id)):said;
+  const changed=text.textContent!==voiceSeen.text,lines=changed?fresh.flatMap(id=>voiceCue(id,Boolean(app.querySelector('.challenge-complete')))):[];
   if(ps.state==='idle')lines.push(...asked.filter(id=>!voiceSeen.asked.includes(id)));
-  voiceSeen={route,text:text.textContent,asked};if(changed)bubble?.classList.add('is-fresh');
+  voiceSeen={route,text:text.textContent,asked,locked};if(changed)bubble?.classList.add('is-fresh');
   if(lines.length)tell(lines,said[0]==='retry'?150:1300);
  }
  app.querySelectorAll('.next-target,.next-choice-group').forEach(e=>e.classList.remove('next-target','next-choice-group'));
@@ -490,4 +494,4 @@ window.addEventListener('resize',()=>{syncExperimentPlayer();fitExperiment();});
 window.visualViewport?.addEventListener('resize',fitExperiment);
 document.fonts.ready.then(fitExperiment);
 // Shared with the modules split out of this file (2026-12-05): app-markup, app-views, app-dialogs, app-actions.
-export { set, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
+export { set, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, missNote, finalStep, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };

@@ -8,13 +8,18 @@
 /* 2026-12-05: options waiting for one more observation after a wrong pick (choice-lock.js); the picture card is the look-again control. */
 .lesson-page .is-locked,.lesson-page .challenge-shell .swipe-lab .swipe-step.is-locked{opacity:.6;filter:grayscale(.5);cursor:not-allowed}
 .lesson-page [data-action="look"]{cursor:pointer}
+/* A scene picture covers its own edge, so its glow is painted on top of it (2026-12-26). */
+.lesson-page .scene-question .scene-figure.next-target{position:relative;outline:0}
+.lesson-page .scene-question .scene-figure.next-target::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 7px var(--amber-56),inset 0 0 0 13px rgb(var(--amber-88-rgb) / .9),inset 0 0 44px 18px rgb(var(--amber-88-rgb) / .75);pointer-events:none}
 /* Looking again (2026-12-26): the beats of the target signal hop from left to right; the puppet under the light walks. */
 @media (prefers-reduced-motion:no-preference){
  .signal-score.is-looking>.signal-tile{animation:look-hop .4s ease-out both}
  .signal-score.is-looking>.signal-tile:nth-child(2){animation-delay:.25s}.signal-score.is-looking>.signal-tile:nth-child(3){animation-delay:.5s}.signal-score.is-looking>.signal-tile:nth-child(4){animation-delay:.75s}
  .puppet.is-looking>.puppet-art{animation:puppet-walk .65s ease-in-out 2}
+ .lesson-page .scene-question .scene-figure.next-target::after{animation:look-glow 1.8s ease-in-out infinite}
 }
 @keyframes look-hop{50%{translate:0 -8px}}
+@keyframes look-glow{50%{opacity:.6}}
 .right-mark{width:30px;height:30px;flex:none;object-fit:contain;vertical-align:middle;margin-left:6px}
 @keyframes polish-pop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
 

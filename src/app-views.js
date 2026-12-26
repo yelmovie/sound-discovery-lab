@@ -11,7 +11,7 @@ import { evidenceMatches } from './progress.js';
 import { lockRules, lookCard, lookTarget, lockRedo, lockLeft, redoTarget } from './choice-lock.js';
 import { recordChip } from './achievement-view.js';
 import { mySentence, sentenceBoard, sentenceAsk, boardOpen, boardMissed } from './my-sentence.js';
-import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, finalStep } from './app.js';
+import { state, route, sound, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, missNote, finalStep } from './app.js';
 import { button, icon, esc, arr, voiceButton } from './app-markup.js';
 
 function portrait(who='bird'){return who==='bird'?'<img class="portrait pio" src="/image/generated/concepts/pio-fly.webp" alt="안경 쓴 파란 울림새 삐오" draggable="false">':`<div class="portrait ${who}" role="img" aria-label="${who==='girl'?'기록 파트너':'장비 파트너'}"></div>`;}
@@ -109,7 +109,9 @@ function lessonCue(i,w,saved){
  // Locked after a wrong pick: the glow moves to the observation, the options wait (A8).
  // 2026-12-11 (Q4 ㉡): the glow stays on the observations still to redo, and the line counts them (1/2).
  if(choiceLocks.has(i)){const total=lockRedo[i]?.all?.length||lockRedo[i]?.distinct||1,left=lockLeft(i,lockSeen[i]);
-  return {text:(l.challenge&&w.challenge?.message)||lockRules[i].say+(total>1&&left<total?` (${total-left}/${total})`:''),target:redoTarget(i,lockSeen[i])||lookTarget(lockRules[i])};}
+  // 2026-12-26: a how-to about the options would point away from the glow, so it waits until they open: what went wrong, then where to look.
+  const why=l.challenge&&w.challenge&&missNote(w.challenge).why;
+  return {text:why?`${why} ${lockRules[i].say}`:(l.challenge&&w.challenge?.message)||lockRules[i].say+(total>1&&left<total?` (${total-left}/${total})`:''),target:redoTarget(i,lockSeen[i])||lookTarget(lockRules[i])};}
  if(coach.target==='[data-action="predict"]')return coach;
  // 2026-12-11 (Q4 ㉠): the conclusion was right; now how the learner knows. A hint step goes back to the recorded lines.
  if(l.challenge){
@@ -117,7 +119,7 @@ function lessonCue(i,w,saved){
   if(!hintLevels[i]&&c.kind==='hint'&&l.challenge==='solutions'&&c.before&&c.after)target='[data-action="challenge-solution"]';
   if(!hintLevels[i]&&c.kind==='hint'&&l.challenge==='mix')target='.slider-mixer';
   // A solved round keeps its reason on screen until the learner acts again, so the concept is not skipped.
-  return {text:!hintLevels[i]&&c.message?c.message:coach.text,target};
+  return {text:!hintLevels[i]&&(c.message||missNote?.(c).how)||coach.text,target};
  }
  if(l.base===1){
   if(playingUntil>Date.now())return {text:'‘잡아서 멈추기’를 눌러 소리와 떨림이 어떻게 바뀌는지 봐.',target:'[data-action="fork-stop"]'};

@@ -291,7 +291,9 @@ export function openRunStage(host, o) {
   // wave with the friend's answer, or the row's picture. The app opens the next try a moment later.
   function lookAgain() {
     say(guide.hint, 5.5); o.look();
-    if (id === 'signal') strikeWave(lastTile); else if (course.lanes) watch = { x: sceneX * .62, until: performance.now() + 1500 };
+    // The last strength is kept with the activity, so the wave comes back after the stage was closed and opened again too.
+    if (id === 'signal') { const c = o.challenge(), round = runProgress(id, c).round; strikeWave(course.platforms.find(p => p.section === round && p.value === c.force)); }
+    else if (course.lanes) watch = { x: sceneX * .62, until: performance.now() + 1500 };
   }
 
   // ---- floors ----
@@ -302,11 +304,10 @@ export function openRunStage(host, o) {
     return best;
   }
 
-  let lastTile = null;
   /** signal: the struck drum's ring runs over the water and the friend answers when it gets there. Returns that delay. */
   function strikeWave(platform) {
     const now = performance.now(), force = platform.value, target = signals[platform.section].target, friend = friends.get(platform.section), delay = waveArrival(force, friend.x - platform.x);
-    lastTile = platform; sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
+    sendWave(platform, waveReach(force), LANE_LOOK.signal[force - 1]);
     // The far friends stand outside the picture, so the view swings over until the friend has answered.
     watch = { x: (platform.x + friend.x) / 2 + 1, until: now + 2600, row: platform.s };
     friend.reaction = force < target ? 'quiet' : force > target ? 'loud' : 'ok'; friend.from = now + delay; friend.until = friend.from + 3200;
@@ -354,7 +355,7 @@ export function openRunStage(host, o) {
         // Back at the row, the view turns once to the picture that holds the answer (2026-12-25).
         if (id !== 'signal') watch = { x: sceneX * .62, until: now + 1500 };
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
-        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? after.message : mediumMiss[platform.value];
+        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? o.cue() : mediumMiss[platform.value];
         later = { at: now + delay, line: asked, run: () => say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5) };
         return;
       }
@@ -430,7 +431,7 @@ export function openRunStage(host, o) {
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
     const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
     const request = course.lanes && !done ? `${id === 'signal' ? `${signals[at.round].ask}.` : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
-    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || request : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
+    const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || (waiting ? guide.hint : request) : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
     // While the ring is still on its way to the friend, the row's request stands there; it is not read again.
     const shown = later ? later.line : fails >= 3 && !done && !notice ? guide.hint : line, kind = later ? '' : done ? 'success' : notice ? noticeKind : c.kind === 'success' ? 'success' : c.kind === 'hint' || fails >= 3 ? 'hint' : '';
     // 2026-12-17: each line is read as it appears. A prompt that stays up or comes back is read only the first time.

@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { lockRules, lockGate, lookTarget, lockRedo, lockLeft, lookKey, redoTarget, lookActions } from '../src/choice-lock.js';
 import { swingAt, swingHz } from '../src/ruler-swing.js';
 import { lessons } from '../src/data.js';
-import { runChallenge, checkChallenge, challengeMisses } from '../src/challenges.js';
+import { runChallenge, checkChallenge, challengeMisses, missNote } from '../src/challenges.js';
+import { voicesFor } from '../src/voice.js';
 
 // 2026-12-05 A8·F4: a wrong pick waits for one more observation; pressing the options in turn no longer passes.
 test('a wrong pick locks the options until the activity is observed again',()=>{
@@ -33,6 +34,27 @@ test('every locked activity has a pick and an observation it already shows',asyn
   }
   for(const id of ['mix','festival'])
     assert.ok(!Object.keys(lockRules).some(i=>lessons[i].challenge===id),`${id} builds its answer and is not locked`);
+});
+
+test('while the options wait, the line sends the learner to the evidence, not to the options, and every word is recorded',()=>{
+  const sound={play(){},sequence(){},stop(){}},controls=/북을 쓸어|쳐 본 세기|세기 칸|세기로 쳐|세기를 골라|그 칸에|끌어다|자를 하나씩|다른 도구를/;
+  const cases={6:['signal',[['strike',2],['strike',3]]],7:['sort',[['beat',2],['beat',3]]],10:['melody',[['note',6]]],14:['sensor',[['zone','solid'],['zone','water']]],18:['solutions',[['solution','volume'],['solution','time'],['solution','place']]]};
+  for(const [i,[id,picks]] of Object.entries(cases))for(const [action,value] of picks){
+    const w={challenge:{heard:true}};let misses=0;
+    for(let n=0;n<12&&misses<3;n++){
+      runChallenge(id,w,action,{value},sound);
+      if(challengeMisses(w.challenge)===misses)continue;
+      misses=challengeMisses(w.challenge);
+      const {why}=missNote(w.challenge),line=why?`${why} ${lockRules[i].say}`:w.challenge.message;
+      assert.doesNotMatch(line,controls,`${id} miss ${misses}`);
+      assert.ok(voicesFor(line).length,`recorded: ${line}`);
+    }
+    assert.equal(misses,3,`${id} ${value}`);
+  }
+  // Listening again wipes the message, so the melody's how-to waits beside it until the next ruler is pressed.
+  const w={challenge:{heard:true}};for(let n=0;n<3;n++)runChallenge('melody',w,'note',{value:6},sound);
+  runChallenge('melody',w,'listen',{},sound);assert.equal(w.challenge.message,'');assert.match(missNote(w.challenge).how,/칸을 눌러 비우거나/);
+  runChallenge('melody',w,'note',{value:6},sound);assert.equal(missNote(w.challenge).how,undefined);
 });
 
 test('pressing the options in turn does not solve a locked question, observing in between does',()=>{

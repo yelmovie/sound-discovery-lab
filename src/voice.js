@@ -265,6 +265,7 @@ export const voiceLines=Object.fromEntries([
  ["tune-miss","목표 신호 듣기를 다시 눌러. 헷갈린 자리의 소리를 비교하고 연주해 봐."],
  ["melody-cue","목표 듣기를 눌러 음 높이를 들어 봐."],
  ["melody-first","목표 멜로디를 먼저 듣고 만들어 줘."],
+ ["melody-other","목표와 다른 칸이 있어."], // cut from melody-miss-1 (0–1.82 s), not a new recording
  ["melody-miss-1","목표와 다른 칸이 있어. 칸을 눌러 비우거나 다른 자를 끌어다 바꿔 봐."],
  ["melody-miss-2","목표 그림에서 삐오가 높이 앉을수록 높은 소리야. 자를 하나씩 눌러 긴 자와 짧은 자의 소리를 비교해 봐."],
  ["melody-miss-3","목표와 같은 칸만 남겨 뒀어. 목표를 다시 듣고 빈칸에 들어갈 자를 골라 봐."],
