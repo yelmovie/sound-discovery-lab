@@ -292,7 +292,7 @@ export function openRunStage(host, o) {
   function lookAgain() {
     say(guide.hint, 5.5); o.look();
     // The last strength is kept with the activity, so the wave comes back after the stage was closed and opened again too.
-    if (id === 'signal') { const c = o.challenge(), round = runProgress(id, c).round; strikeWave(course.platforms.find(p => p.section === round && p.value === c.force)); }
+    if (id === 'signal') { const c = o.challenge(), round = runProgress(id, c).round; const drum = course.platforms.find(p => p.section === round && p.value === c.force); if (drum) strikeWave(drum); }
     else if (course.lanes) watch = { x: sceneX * .62, until: performance.now() + 1500 };
   }
 
@@ -355,7 +355,7 @@ export function openRunStage(host, o) {
         // Back at the row, the view turns once to the picture that holds the answer (2026-12-25).
         if (id !== 'signal') watch = { x: sceneX * .62, until: now + 1500 };
         // The friend's ear or the material picked says what happened; the 2D follow-ups talk about swiping and pictures.
-        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? o.cue() : mediumMiss[platform.value];
+        const line = id === 'signal' ? (after.message || '').replace(/ (북을 쓸어|쳐 본 세기).*$/, '') : id === 'solutions' ? cases[round].no[platform.value] : mediumMiss[platform.value];
         later = { at: now + delay, line: asked, run: () => say(id !== 'signal' && fails >= 2 ? guide.hint : line, 5.5) };
         return;
       }
@@ -429,7 +429,7 @@ export function openRunStage(host, o) {
     }
     const prompt = course.lanes ? '' : action === 'jump' ? '위 화살표를 누른 채 점프해 봐.' : id === 'rhythm' ? guide.practice[!practice.jumped ? 0 : !practice.walked ? 1 : 2] : guide.practice[practice.keys.size < 3 ? 0 : 1];
     // The 2D hint of a wrong melody talks about slots and dragging, so the run keeps its own words here too.
-    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : c.message;
+    const message = id === 'melody' && c.heard && c.kind === 'hint' ? guide.retry : id === 'rhythm' ? c.message?.replace(/ 어느 단추를.*$/, '') : c.message; // no buttons to choose between here
     const request = course.lanes && !done ? `${id === 'signal' ? `${signals[at.round].ask}.` : id === 'solutions' ? cases[at.round].title : sensorScenes[at.round].text} ${guide.how}` : '';
     const line = done ? (c.message || '주민의 의뢰를 모두 해결했어!') : course.lanes ? notice || (waiting ? guide.hint : request) : notice || message || (inPractice ? prompt : id === 'melody' && !c.heard || id === 'rhythm' && at.round ? guide.practice[2] : guide.play);
     // While the ring is still on its way to the friend, the row's request stands there; it is not read again.

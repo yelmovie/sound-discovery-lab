@@ -37,10 +37,10 @@ test('every locked activity has a pick and an observation it already shows',asyn
 });
 
 test('while the options wait, the line sends the learner to the evidence, not to the options, and every word is recorded',()=>{
-  const sound={play(){},sequence(){},stop(){}},controls=/북을 쓸어|쳐 본 세기|세기 칸|세기로 쳐|세기를 골라|그 칸에|끌어다|자를 하나씩|다른 도구를/;
-  const cases={6:['signal',[['strike',2],['strike',3]]],7:['sort',[['beat',2],['beat',3]]],10:['melody',[['note',6]]],14:['sensor',[['zone','solid'],['zone','water']]],18:['solutions',[['solution','volume'],['solution','time'],['solution','place']]]};
+  const sound={play(){},sequence(){},stop(){}},controls=/어느 단추|북을 쓸어|쳐 본 세기|세기 칸|세기로 쳐|세기를 골라|그 칸에|끌어다|자를 하나씩|다른 도구를/;
+  const cases={3:['rhythm',[['ring']]],6:['signal',[['strike',2],['strike',3]]],7:['sort',[['beat',2],['beat',3]]],10:['melody',[['note',6]]],14:['sensor',[['zone','solid'],['zone','water']]],18:['solutions',[['solution','volume'],['solution','time'],['solution','place']]]};
   for(const [i,[id,picks]] of Object.entries(cases))for(const [action,value] of picks){
-    const w={challenge:{heard:true}};let misses=0;
+    const w={challenge:{heard:true,...(id==='rhythm'&&{sequence:['울림'],sounding:true})}};let misses=0;
     for(let n=0;n<12&&misses<3;n++){
       runChallenge(id,w,action,{value},sound);
       if(challengeMisses(w.challenge)===misses)continue;

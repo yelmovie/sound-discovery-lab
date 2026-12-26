@@ -13,7 +13,7 @@ import { evidenceMatches } from './progress.js';
 import { noteHelp } from './achievement.js';
 import { layCard, openBoard, chooseAgain, sentences } from './my-sentence.js';
 import { recordView, recordPrintDocument } from './achievement-view.js';
-import { set, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, finalStep, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
+import { set, forgetTries, syncHistory, sound, route, work, voice, voiceChains, app, state, experimentPlayer, idlePlayer, liveTimer, playingUntil, updateView, currentExperimentStep, autoSession, performExperimentStep, previewVisual, experimentPlan, stopExperiment, handOffExperiment, render, openModal, notebook, map, navigate, modalRoot, trail, closeModal, finalStep, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, mapView, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, hintLevels, showFeedback, syncAudioNotice, soundProblem, inputLockedUntil, heldByLock, rushedPick, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, caseTry, noiseLevel } from './app.js';
 const focusFinal=selector=>app.querySelector('.final-task')?.querySelector(selector)?.focus({preventScroll:true});
 import { button, esc, icon, voiceButton, arr } from './app-markup.js';
 import { adminDock, hasSave, syncMuteButton } from './app-views.js';
@@ -65,13 +65,13 @@ async function handleClick(e){void sound.unlock();const b=e.target.closest('butt
   if(a==='admin'){
    if(!studentState){save();set.studentState(state);set.state(structuredClone(state));state.settings.admin=true;}
    else{set.state(studentState);set.studentState(null);set.route(state.lastRoute);}
-   set.trail([]);set.feedback(null);if(!canRoute(state,route))set.route('map');
+   forgetTries();set.trail([]);set.feedback(null);if(!canRoute(state,route))set.route('map');
    sound.stop();set.playingUntil(0);clearTimeout(liveTimer);configureSound();render();showSettings();return;
   }
   if(a==='reset-confirm'){openModal(`<p>${studentState?'시연 기록만 새로 시작할까? 학생 기록은 그대로야.':'현재 기록을 브라우저에 백업한 뒤 처음부터 시작할까?'}</p><p>${copy.reset}</p>`,'탐험 기록을 초기화할까요?',`${button('취소','close','','btn secondary')}${button('기록 지우기','reset','','btn danger')}`);modalRoot.querySelector('.modal-footer [data-action="close"]')?.focus();return;}
   if(a==='reset'||a==='new-start'){
    if(!studentState&&!persistence.backup()){closeModal();set.warning('원본 기록을 안전하게 보관하지 못해 초기화하지 않았어.');render();return;}
-   const settings={...state.settings};set.state(freshState());for(const key of ['allowAutoplay','muted','bgm','sfx','experiments','voice','bgmVolume','sfxVolume'])state.settings[key]=settings[key];state.settings.admin=Boolean(studentState);
+   const settings={...state.settings};forgetTries();set.state(freshState());for(const key of ['allowAutoplay','muted','bgm','sfx','experiments','voice','bgmVolume','sfxVolume'])state.settings[key]=settings[key];state.settings.admin=Boolean(studentState);
    set.warning(loaded.blocked?loaded.warning:'');set.trail([]);configureSound();navigate('home');set.trail([]);render();if(a==='new-start')openIntro('map');return;
   }
   if(a==='reload-screen')return location.reload();

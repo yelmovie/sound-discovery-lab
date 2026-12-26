@@ -300,10 +300,13 @@ export function runChallenge(id,w,action,data={},sound) {
     if((c.sequence||[]).length>=rhythms[k].length){c.sequence=[];c.sounding=false;}
     if(action==='rest'&&!c.sounding)return note('먼저 울려야 떨림을 멈출 수 있어.');
     const attempted=action==='ring'?'울림':'쉼',position=(c.sequence||[]).length;
-    if(attempted!==rhythms[k][position]){return wrong('목표 신호와 내 신호의 같은 자리를 비교해 봐. 앞서 만든 신호는 그대로야.',
+    if(attempted!==rhythms[k][position]){
+     const flat=rhythms[k][position]==='쉼'?`${position+1}번째 칸은 평평한 선이야. 평평한 선은 떨림이 멈췄다는 뜻이야.`:'';
+     if(x.miss>=2)x.why=flat;
+     return wrong('목표 신호와 내 신호의 같은 자리를 비교해 봐. 앞서 만든 신호는 그대로야.',
      `목표 신호를 왼쪽부터 세어 봐. 지금은 ${position+1}번째 칸 차례야.`,
      // Only the rest has a recorded third line; a ring keeps counting along the signal.
-     ...(rhythms[k][position]==='쉼'?[`${position+1}번째 칸은 평평한 선이야. 평평한 선은 떨림이 멈췄다는 뜻이야. 어느 단추를 눌러야 할까?`]:[]));}
+     ...(flat?[`${flat} 어느 단추를 눌러야 할까?`]:[]));}
     c.sounding=action==='ring';c.sequence=[...(c.sequence||[]),attempted];
     if(c.sounding)sound.play({frequency:520,kind:'fork',duration:c.sequence.length===rhythms[k].length?.65:4});else sound.stop();
     if(c.sequence.length<rhythms[k].length)return;

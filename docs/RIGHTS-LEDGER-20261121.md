@@ -144,3 +144,4 @@
 - 프롬프트는 `.tmp/up-20261225/way-gen.sh`, 해결 장면 네 장은 `.tmp/up-20261225/care-gen.sh`. 그림 속 글자 없음.
 - 음성 31줄(그중 다섯 줄은 점검 뒤 다시 쓴 말, 파일 이름 끝 `-20261225b`): ElevenLabs, 기록은 `docs/VOICE-FILL-20261225.json`.
 - 2026-12-26: `media/audio/voices/el-melody-other.mp3`는 새로 만든 음성이 아니라 이 앱의 `el-melody-miss-1.mp3`(ElevenLabs, 기존 기록) 0~1.82초를 자른 것.
+- 2026-12-26: `el-rhythm-rest-2.mp3`·`el-rhythm-which.mp3`도 새로 만든 음성이 아니라 `el-rhythm-miss-3-2.mp3`(ElevenLabs, 기존 기록)를 0~5.3초, 5.5초~끝으로 나눈 것.

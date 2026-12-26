@@ -41,6 +41,8 @@ const choiceLocks=new Set();
 const lockSeen={},lookHolds={};
 function missed(i,level,action){noteHelp(state,i,level);if(lockGate(choiceLocks.has(i),i,action,true)==='lock'){choiceLocks.add(i);lockSeen[i]=new Set();}}
 function openLock(i){choiceLocks.delete(i);delete lockSeen[i];clearTimeout(lookHolds[i]);delete lookHolds[i];}
+/** Another learner's record (a reset, the teacher's demo) starts without the locks, hint steps and marks of the one before. */
+function forgetTries(){choiceLocks.forEach(openLock);for(const kept of [hintLevels,misses,caseTries])for(const k in kept)delete kept[k];}
 // True when the press is held back by the lock. An observation opens it; the autoplay demo never waits on it.
 function heldByLock(i,action,auto=false,key=action){const gate=lockGate(choiceLocks.has(i),i,action);
  if(auto&&gate!=='pass')openLock(i);
@@ -112,7 +114,6 @@ function syncRunStage(){
    entry.stage=module.openRunStage(host,{id,sound,voice,unlock:()=>void sound.unlock(),challenge:()=>work(i).challenge??={},
     // 2026-12-26: a miss waits here too, until the target, the wave or the picture is looked at or heard again (choice-lock.js).
     waiting:()=>choiceLocks.has(i)?(lookHolds[i]?'looking':'look'):'',look:()=>void heldByLock(i,'look'),
-    cue:()=>lessonCue(i,work(i),false).text,
     // Same path as a button of the 2D request: runTrial judges, finishInteraction records the evidence.
     act:(action,value)=>{if(route!==`lesson/${i}`)return;hintLevels[i]=0;feedback=null;voice.stop();if(heldByLock(i,`challenge-${action}`))return updateView();runTrial(i,action,{value,round:work(i).challenge?.proof?.length||0});finishInteraction(i);},
     // A standing prompt (after) waits for the line before it; a reaction cuts in.
@@ -494,4 +495,4 @@ window.addEventListener('resize',()=>{syncExperimentPlayer();fitExperiment();});
 window.visualViewport?.addEventListener('resize',fitExperiment);
 document.fonts.ready.then(fitExperiment);
 // Shared with the modules split out of this file (2026-12-05): app-markup, app-views, app-dialogs, app-actions.
-export { set, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, missNote, finalStep, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
+export { set, forgetTries, syncHistory, voice, map, state, route, sound, render, app, work, mapView, activity, hintLevels, choiceLocks, lockSeen, lookHolds, rushedPick, playingUntil, EXPERIMENT_SPEEDS, experimentPlayer, idlePlayer, previewVisual, lastObject, challengeView, visualForce, caseTry, soundProblem, feedback, runStageIds, classicRun, runStageFailed, challengeDone, missNote, finalStep, notebook, openModal, modalRoot, navigate, closeModal, voiceChains, liveTimer, updateView, currentExperimentStep, autoSession, performExperimentStep, experimentPlan, stopExperiment, handOffExperiment, trail, configureSound, save, studentState, persistence, loaded, mapFailed, mapModuleFailed, enterMapStage, lockedNote, syncMapTravel, saveRecord, disposeNpc, voiceOn, showFeedback, syncAudioNotice, inputLockedUntil, heldByLock, finishInteraction, strikeAndCapture, runTrial, misses, missed, playVisualFor, caseTries, noiseLevel };
