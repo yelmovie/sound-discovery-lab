@@ -17,6 +17,7 @@ import { topic, mapViewLabel, playerLabel, lessonCue, header, home, mapPage, fin
 import { residentDialogue } from './app-dialogs.js';
 import { manipulationOptions, handleClick } from './app-actions.js';
 import { parts, roundOf } from './challenge-rules.js';
+import { bindFingerTaps } from './finger-taps.js';
 
 const app=document.querySelector('#app'),modalRoot=document.querySelector('#modal-root');
 let storage;try{storage=window.localStorage;}catch{storage={getItem(){throw Error();},setItem(){throw Error();}};}
@@ -444,6 +445,7 @@ app.addEventListener('change',e=>{
  app.querySelector('#ruler-length')?.focus({preventScroll:true});
 });
 
+bindFingerTaps(window);
 app.addEventListener('click',handleClick);modalRoot.addEventListener('click',handleClick);
 // Keyboard-only use starts the music too, and restarts it after a hidden tab. A key the browser does not count as
 // a user action (Escape, Shift alone) is skipped, so audio is never opened early; the next key or click tries again.

@@ -4,6 +4,7 @@ import { stages,mapReactionAssets } from './data.js';
 import { stageDone } from './model.js';
 import {paintSoundBuilding} from './map-renewal.js';
 import {mountMapNodes} from './map-nodes.js';
+import {TAP_SLIP} from './finger-taps.js';
 import { mapLayout,worldMap,distance,nearestRoad,findRoute,walkStep,canWalk,labelNudge,directionVector,returnPosition,createDoorTracker,buildingAt } from './map-world.js';
 
 const visits=new WeakMap();
@@ -423,7 +424,7 @@ export function mountMap(canvas,state,onArrive,options={}){
     pointers.set(event.pointerId,pointerLocal(event));
     if(pinch&&pointers.size>=2){const at=pinched();setHandZoom(pinch.zoom*at.gap/pinch.gap,pinch.point,at);return;}
     if(grab?.id!==event.pointerId)return;
-    const dx=event.clientX-grab.x,dy=event.clientY-grab.y;if(!dragged&&Math.hypot(dx,dy)<6)return;
+    const dx=event.clientX-grab.x,dy=event.clientY-grab.y;if(!dragged&&Math.hypot(dx,dy)<TAP_SLIP)return;
     if(!dragged){const start=grab;beginHand();grab=start;dragged=true;capture(event.pointerId);viewport.classList.add('grabbing');}
     free={x:grab.center.x-dx/(worldWidth*handZoom),y:grab.center.y-dy/(worldHeight*handZoom)};followCamera(true);
   },{signal});

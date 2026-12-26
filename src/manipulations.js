@@ -1,30 +1,32 @@
 import { rulerIllustration } from './illustrations.js';
+import { TAP_SLIP } from './finger-taps.js';
 /** Pointer Events provide the same manipulation on tablets, boards and mice.
  * Every drag also has the existing tap/keyboard path. Only pointerup commits.
+ * Each finger is followed on its own: the first one to travel far enough drags, and a resting palm or a passing finger changes nothing.
  */
 export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},dropped=()=>{}}){
- let drag=null,suppressUntil=0;
+ const held=new Map();let drag=null,suppressUntil=0;
  const clear=()=>{drag?.ghost?.remove();root.querySelectorAll('.drop-ready,.drag-source').forEach(e=>e.classList.remove('drop-ready','drag-source'));drag=null;};
  root.addEventListener('pointerdown',e=>{
-  if(e.button!==0||!e.isPrimary)return;
+  if(e.button!==0)return;
   const source=e.target.closest('[data-drag-kind]'),context=session();if(!source||!context||source.disabled)return;
-  unlock();drag={source,session:context,id:e.pointerId,kind:source.dataset.dragKind,value:source.dataset.value,x:e.clientX,y:e.clientY,moved:false};
+  unlock();held.set(e.pointerId,{source,session:context,id:e.pointerId,kind:source.dataset.dragKind,value:source.dataset.value,x:e.clientX,y:e.clientY});
   source.setPointerCapture(e.pointerId);
  });
  root.addEventListener('pointermove',e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<9)return;
+  const mine=held.get(e.pointerId);if(!mine||drag&&drag!==mine)return;
+  const started=drag===mine,dx=e.clientX-mine.x,dy=e.clientY-mine.y;if(!started&&(!mine.source.isConnected||Math.hypot(dx,dy)<(mine.kind==='strike'?9:TAP_SLIP)))return;
+  drag=mine;
   e.preventDefault();
   // The drum swipe shows its strength on the meter instead of a floating copy of the drum.
-  if(drag.kind==='strike'){drag.moved=true;drag.source.closest('.swipe-lab')?.setAttribute('data-swipe',String(strength(e.clientY-drag.y)));return;}
-  if(!drag.moved){drag.moved=true;pickup();drag.source.classList.add('drag-source');drag.ghost=drag.source.cloneNode(true);drag.ghost.removeAttribute('id');drag.ghost.setAttribute('aria-hidden','true');drag.ghost.className='drag-ghost';drag.ghost.style.width=`${Math.min(190,drag.source.getBoundingClientRect().width)}px`;document.body.append(drag.ghost);}
+  if(drag.kind==='strike'){drag.source.closest('.swipe-lab')?.setAttribute('data-swipe',String(strength(e.clientY-drag.y)));return;}
+  if(!started){pickup();drag.source.classList.add('drag-source');drag.ghost=drag.source.cloneNode(true);drag.ghost.removeAttribute('id');drag.ghost.setAttribute('aria-hidden','true');drag.ghost.className='drag-ghost';drag.ghost.style.width=`${Math.min(190,drag.source.getBoundingClientRect().width)}px`;document.body.append(drag.ghost);}
   drag.ghost.style.left=`${e.clientX}px`;drag.ghost.style.top=`${e.clientY}px`;
   root.querySelectorAll('[data-drop-kind]').forEach(el=>el.classList.toggle('drop-ready',el.dataset.dropKind===drag.kind&&inside(el,e)));
  });
  root.addEventListener('pointerup',e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  const current=drag;
-  if(current.moved){
+  const current=held.get(e.pointerId);held.delete(e.pointerId);
+  if(current&&drag===current){
    e.preventDefault();suppressUntil=Date.now()+500;
    const target=[...root.querySelectorAll('[data-drop-kind]')].find(el=>el.dataset.dropKind===current.kind&&inside(el,e));
    clear();
@@ -36,12 +38,13 @@ export function bindManipulations(root,{session,commit,unlock,pickup=()=>{},drop
     else if(current.kind==='solution')commit([{action:'challenge-solution',value:current.value}],current.session);
     else if(current.kind==='note')commit([{action:'challenge-note',value:current.value,slot:target.dataset.value}],current.session);
    }
-  }else clear();
+  }
  });
- for(const type of ['pointercancel','lostpointercapture'])root.addEventListener(type,()=>{if(drag)clear();});
- root.addEventListener('click',e=>{if(Date.now()<suppressUntil&&(e.target===root||e.target.closest('[data-drag-kind]'))){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation();}},true);
- root.addEventListener('keydown',e=>{if(e.key==='Escape')clear();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
+ for(const type of ['pointercancel','lostpointercapture'])root.addEventListener(type,e=>{held.delete(e.pointerId);if(drag?.id===e.pointerId)clear();});
+ // While one finger drags, another finger's tap is not an answer.
+ root.addEventListener('click',e=>{if(drag?.source.isConnected||Date.now()<suppressUntil&&(e.target===root||e.target.closest('[data-drag-kind]'))){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation();}},true);
+ root.addEventListener('keydown',e=>{if(e.key==='Escape'){held.clear();clear();}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){held.clear();clear();}});
 }
 // Short, medium and long swipes; wide bands so a child's quick flick lands where they meant.
 function strength(dy){const d=Math.abs(dy);return d<55?1:d<120?2:3;}
