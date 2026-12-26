@@ -305,7 +305,8 @@ body:has(dialog[open],.rc-layer) .tap-cue{display:none}
 .lesson-page .choice.selected.is-rethink{border-color:var(--orange-40);background:var(--cream-97);box-shadow:none}
 .lesson-page .choice.selected.is-rethink .answer-marker{background:var(--orange-40);border-color:var(--orange-40);color:var(--white)}
 .lesson-page .solution.is-rethink{border-color:var(--orange-40);background:var(--cream-97)}
-.lesson-page .solution.is-rethink small{color:var(--orange-40);white-space:nowrap}
+.lesson-page .solution.is-rethink small{color:var(--orange-40);font-size:1em;white-space:nowrap}
+.lesson-page .context-cards>.solution b{font-size:max(18px,var(--read-small))}
 /* The learner's own sentence at the end of a facility (my-sentence.js, 2026-12-25). */
 .experiment-content:has(>.sentence-board){display:grid;place-items:center}
 .sentence-board{width:min(100%,940px);display:grid;gap:12px;padding:16px 20px;border-radius:22px;background:var(--paper);box-shadow:0 10px 28px rgb(var(--ink-16b-rgb) / .188);min-width:0}

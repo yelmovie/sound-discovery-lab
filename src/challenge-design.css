@@ -305,3 +305,11 @@
  .puppet-react{width:36px}.cheer-gauge{min-height:40px;margin:4px 5px}.challenge-shell .cheer-hit,.challenge-shell .cheer-steps>.swipe-step{min-height:44px}
  .puppet>b,.gauge-zone{font-size:var(--read-small)}.gauge-zone .strength-art{width:26px}
 }
+/* 2026-12-26: a phone held sideways left the stage 4px high. The route strip shares the request's row and the hit button
+   sits beside the gauge, so the puppet to look at again is big enough to see and press. */
+@media(orientation:landscape) and (max-height:520px){
+ .challenge-shell[data-challenge="sort"]>.action-mission{grid-area:1/1}
+ .challenge-shell[data-challenge="sort"]>.challenge-workspace{grid-area:1/1/3/2}
+ .cheer-gauge{grid-column:1}.challenge-shell .cheer-hit{grid-column:2}
+ .cheer-relay{gap:3px}.cheer-relay .puppet-art{width:20px;height:20px}
+}

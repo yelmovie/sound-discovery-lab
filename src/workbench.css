@@ -462,6 +462,14 @@ dialog.volume-notice .modal-body p{margin:0;font-size:var(--read,20px);line-heig
 .experiment-audio-notice p{flex:1;min-width:0;margin:0;font-size:18px;line-height:1.35}
 @media(prefers-reduced-motion:reduce){.pulse .vibrating-part{animation:none!important}}
 @media(max-width:600px){.experiment-audio-notice{flex-wrap:wrap}.experiment-audio-notice p{flex-basis:100%}}
+/* 2026-12-26: on a phone held sideways the notice took the board's rows, so the picture to look at again after a miss had no
+   room and the lock could not be opened. Sound switched off (no 다시 듣기 to offer) goes unsaid there; a sound that failed
+   to play floats over the board until one of its two buttons is pressed. */
+@media(orientation:landscape) and (max-height:520px){
+ .activity-footer:has(.experiment-audio-notice:not([hidden])){position:relative;flex-wrap:nowrap}
+ .experiment-audio-notice{position:absolute;z-index:6;inset:auto 0 calc(100% + 4px);padding:4px 8px}
+ .experiment-audio-notice:has([data-action="audio-retry"][hidden]){display:none}
+}
 
 /* Keep the story clue legible after the fit-to-viewport zoom. */
 @media(min-width:601px),(orientation:landscape){
