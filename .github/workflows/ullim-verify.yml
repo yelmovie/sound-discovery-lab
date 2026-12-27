@@ -1,0 +1,71 @@
+name: Ullim tablet verification
+on:
+  push:
+    branches: ['codex/ullim-qa-20261227-b1d01c2']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [1280x800, 1024x768]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and unit tests
+        run: |
+          npm run -s check
+          npm run -s build
+          node --test tests/*.test.mjs > "$RUNNER_TEMP/tests.log" || { grep -A15 'not ok' "$RUNNER_TEMP/tests.log"; exit 1; }
+          tail -9 "$RUNNER_TEMP/tests.log"
+      - name: Prepare Chrome
+        run: |
+          command -v google-chrome
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Student path and speaker exit
+        env:
+          QA_VIEW: ${{ matrix.size }}
+          QA_TOUCH: '1'
+          QA_COLLECT: '1'
+          QA_FAIL_FAST: '1'
+          QA_PRIMARY_ONLY: '1'
+          QA_BASE: http://127.0.0.1:4186
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('scripts/qa-full-play.mjs')
+          s = p.read_text()
+          start = s.index('import {chromium}')
+          end = s.index(';',start)+1
+          s=s[:start]+"import {chromium} from 'playwright';"+s[end:]
+          s=s.replace("executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'", "channel:'chrome'").replace('setDefaultTimeout(12000)','setDefaultTimeout(30000)')
+          step="await click('dialog .modal-footer .primary','reward-next');await page.waitForTimeout(380);"
+          assert step in s
+          s=s.replace(step,step+"await page.waitForFunction(()=>![...document.querySelectorAll('.map-load-state')].some(e=>e.offsetParent));")
+          target="await click('.rc-take',"
+          assert s.count(target)==1
+          s=s.replace(target,'''const foe=page.locator('.map-encounter-foe[data-encounter="'+stage+'"]');
+           assert.ok(await foe.locator('.map-encounter-say').isVisible());
+           assert.ok(await foe.locator('.map-encounter-body').isVisible());
+           assert.equal(await foe.getAttribute('data-exited'),'false');
+           await page.locator('.rc-take').waitFor({state:'visible'});
+           assert.equal(await foe.locator('.map-encounter-say').isVisible(),false);
+           console.log('speaker and bubble before card',stage);
+           '''+target)
+          Path('scripts/qa-temporary.mjs').write_text(s)
+          PY
+          PORT=4186 node scripts/server.mjs --dist &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --silent --fail --retry 6 --retry-connrefused "$QA_BASE" >/dev/null
+          node scripts/qa-temporary.mjs final-tablet
+          node -e "const s=require('./.tmp/full-play-20261109/final-tablet/summary.json'); console.log(s.finalState.lastRoute,s.finalState.restored,s.runtime,s.issues); if(s.finalState.lastRoute!=='result'||!s.finalState.restored||s.runtime.length||s.issues.length)process.exit(1)"
