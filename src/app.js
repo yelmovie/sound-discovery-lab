@@ -78,6 +78,12 @@ const voice=createVoice({enabled:voiceOn,quiet:value=>sound.setQuiet(value),wait
  const dialog=modalRoot.querySelector('dialog.modal-npc');
  if(dialog)dialog.dataset.speaking=String(Boolean(id&&dialog.dataset.voiceLines?.split(',').includes(id)));
 }});
+function villainVoice(text){
+ const id=voiceFor(text);
+ if(!id)return;
+ voice.say(id);
+ return ()=>voice.hasLine(id);
+}
 const voiceChains={story:['story-1','story-2','story-3'],guide:['guide-1','guide-2','guide-3','guide-4'],final:['final-title','final-core'],ending:['ending-1','ending-2']};
 let voiceSeen={route:'',text:''};const heardMissions=new Set();
 let autoSession=0,previewVisual=null,autoplayDispatch=false,fitObserver=null,currentExperimentStep=null;
@@ -357,7 +363,7 @@ function openMap(stand){
   status.hidden=true;
   try{
    const clearStage=dialogueStage;dialogueStage=null;
-   map=world.mountMap(canvas,state,enterMapStage,{stand,clearStage,onMapHit:patch=>{const before=state.mapHits;state.mapHits={...before,...patch};save();awardRewardCards(before,state.mapHits);},encounterHold:rewardCardHold,encounterTone:(kind,hits)=>void(kind==='perfect'?sound.layer('perfect'):sound.effect(kind==='hit'?`hit${hits}`:kind==='contact'?'bump':kind==='victory'?'exit':kind)),mapEffect:name=>void sound.layer(name),onView:syncMapView,onTravel:syncMapTravel,onLoad:()=>{if(current()){mapFailed=false;status.hidden=true;}},onError:()=>fail(),onStep:()=>void sound.step(),residentLine:n=>stages[n].restored,onResidentNear:n=>voice.say(`restored-${n+1}`,300),villainVoice:text=>{const id=voiceFor(text);if(id)voice.say(id);},residentLabel:n=>stages[n].name+' 주민과 대화하기',onTalk:residentDialogue});
+   map=world.mountMap(canvas,state,enterMapStage,{stand,clearStage,onMapHit:patch=>{const before=state.mapHits;state.mapHits={...before,...patch};save();awardRewardCards(before,state.mapHits);},encounterHold:rewardCardHold,encounterTone:(kind,hits)=>void(kind==='perfect'?sound.layer('perfect'):sound.effect(kind==='hit'?`hit${hits}`:kind==='contact'?'bump':kind==='victory'?'exit':kind)),mapEffect:name=>void sound.layer(name),onView:syncMapView,onTravel:syncMapTravel,onLoad:()=>{if(current()){mapFailed=false;status.hidden=true;}},onError:()=>fail(),onStep:()=>void sound.step(),residentLine:n=>stages[n].restored,onResidentNear:n=>voice.say(`restored-${n+1}`,300),villainVoice,residentLabel:n=>stages[n].name+' 주민과 대화하기',onTalk:residentDialogue});
    map.setView(mapView);
    if(modalRoot.querySelector('dialog')){pendingMapTravel=null;map.pause();}
    if(pendingMapTravel!==null){const target=pendingMapTravel;pendingMapTravel=null;map.walk(target);}

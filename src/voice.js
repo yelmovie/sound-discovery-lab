@@ -411,9 +411,9 @@ export function voiceCue(id,requestComplete=false){return requestComplete&&['les
 const PATIENCE=2000;
 const isVillain=id=>String(id).startsWith('villain-');
 export function createVoice({enabled,quiet=()=>{},onSpeaking=()=>{},wait=()=>0}){
- let audio=null,chain=[],waiting=null,ticket=0,timer=null,current=null,held=null;
+ let audio=null,chain=[],waiting=null,ticket=0,timer=null,current=null,held=null,heldId=null;
  function release(){onSpeaking(null);if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio.removeAttribute('src');audio.load();audio=null;}}
- function drop(){if(held){const clip=held;held=null;clip.onended=null;clip.onerror=null;clip.pause();}}
+ function drop(){if(held){const clip=held;held=null;heldId=null;clip.onended=null;clip.onerror=null;clip.pause();}}
  function stop(){ticket++;clearTimeout(timer);timer=null;chain=[];waiting=null;current=null;drop();release();quiet(false);}
  function next(id){
   const line=voiceLines[id];if(!line)return finish();
@@ -438,7 +438,7 @@ export function createVoice({enabled,quiet=()=>{},onSpeaking=()=>{},wait=()=>0})
   }
   // A villain line already playing is handed over, not cut: the new line waits for it (at most 2 s).
   const handOver=!villain&&list.length&&enabled()&&speaking()&&isVillain(current);
-  if(handOver){drop();held=audio;audio=null;held.onerror=held.onended=()=>{held=null;};ticket++;clearTimeout(timer);timer=null;chain=[];current=null;onSpeaking(null);}
+  if(handOver){drop();held=audio;heldId=current;audio=null;held.onerror=held.onended=()=>{held=null;heldId=null;};ticket++;clearTimeout(timer);timer=null;chain=[];current=null;onSpeaking(null);}
   else stop();
   if(!list.length||!enabled()||typeof document!=='undefined'&&document.hidden){if(handOver)stop();return;}
   const mine=ticket,asked=Date.now();
@@ -456,5 +456,7 @@ export function createVoice({enabled,quiet=()=>{},onSpeaking=()=>{},wait=()=>0})
  function add(ids,delay=0){const queue=waiting||(speaking()?chain:null);if(!queue)return say(ids,delay);queue.push(...(Array.isArray(ids)?ids:[ids]).filter(id=>voiceLines[id]));}
  if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  if(typeof window!=='undefined')window.addEventListener('pagehide',stop);
- return {say,add,stop,get playing(){return current;}};
+ // While a guide waits for a villain to finish, the clip belongs to held, not current.
+ const hasLine=id=>Boolean(id&&(id===current||id===heldId||waiting?.includes(id)));
+ return {say,add,stop,hasLine,get playing(){return current;}};
 }

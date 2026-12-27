@@ -33,3 +33,27 @@ test('card pictures, sounds and code ship with the build and the offline cache',
   for(const file of ['map-reward-cards.js','reward-cards.js'])assert.ok(pkg.includes(`node --check src/${file}`),file);
   assert.match(shared,/export function createRewardCards/);
 });
+
+test('even the fifth card waits for the visible goodbye and never blocks the speech itself',async()=>{
+  const {connectRewardCards,awardRewardCards,rewardCardHold}=await import('../src/map-reward-cards.js?farewell');
+  let now=1000,scheduled;
+  const after={0:3,1:3,2:3,3:3,4:3};
+  const original={now:Date.now,timeout:globalThis.setTimeout,doc:globalThis.document};
+  const foe={hidden:false,dataset:{hit:'3'}};
+  try{
+    Date.now=()=>now;
+    globalThis.setTimeout=fn=>{scheduled=fn;};
+    globalThis.document={querySelector:selector=>selector.includes('data-encounter="4"')?foe:null};
+    connectRewardCards({hits:()=>after,masked:()=>false});
+    awardRewardCards({...after,4:2},after);
+    for(const ms of [120,1000,3000,4600]){
+      now=1000+ms;
+      const next=scheduled;scheduled=null;next();
+      assert.equal(typeof scheduled,'function');
+      assert.equal(rewardCardHold(),false);
+    }
+  }finally{
+    Date.now=original.now;globalThis.setTimeout=original.timeout;
+    if(original.doc===undefined)delete globalThis.document;else globalThis.document=original.doc;
+  }
+});

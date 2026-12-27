@@ -129,3 +129,14 @@ test('every line 삐오 can say in the other four facilities, the 3D run and the
 });
 test('a standing prompt waits for the line before it',async()=>{const h=harness();try{h.voice.add('story-1');await wait();assert.equal(h.voice.playing,'story-1');h.voice.add(['story-2','nothing']);assert.equal(h.voice.playing,'story-1');h.instances[0].finish();assert.equal(h.voice.playing,'story-2');h.instances[1].finish();assert.equal(h.voice.playing,null);}finally{h.restore();}
  const w=harness();try{w.voice.say('story-1',15);w.voice.add('story-2');await new Promise(resolve=>setTimeout(resolve,25));assert.equal(w.voice.playing,'story-1','a line still waiting to start is not replaced');w.instances[0].finish();assert.equal(w.voice.playing,'story-2');}finally{w.restore();}});
+
+test('the map can follow a specific voice through a guide handover and stop',async()=>{
+ const h=harness(),id='villain-1-5';
+ try{
+  h.voice.say(id);assert.equal(h.voice.hasLine(id),true);
+  await wait();assert.equal(h.voice.hasLine('villain-2-5'),false);
+  h.voice.say('mission-2');assert.equal(h.voice.hasLine(id),true);
+  h.instances[0].finish();assert.equal(h.voice.hasLine(id),false);
+  h.voice.stop();assert.equal(h.voice.hasLine('mission-2'),false);
+ }finally{h.restore();}
+});

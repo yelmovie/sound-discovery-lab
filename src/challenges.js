@@ -106,7 +106,7 @@ export function pitchScore(sequence, heard) {
       +(heard?`<image href="/image/generated/concepts/pio-fly.webp" x="${x+1}" y="${top-31}" width="34" height="32"/>`:`<text class="pitch-ask" x="${x+18}" y="${top-7}">?</text>`)
       +`<text class="pitch-no" x="${x+18}" y="99">${index+1}</text>`;
   };
-  return `<svg class="pitch-posts" viewBox="0 0 ${54+sequence.length*46} 102"
+  return `<svg class="pitch-posts" viewBox="0 -2 ${54+sequence.length*46} 106"
     role="img" aria-label="${heard?`목표 소리의 상대 높이: ${notes}`:'목표를 들으면 소리의 높이를 그림으로 볼 수 있어'}">
     <text class="pitch-end" x="24" y="16">높은</text><path class="pitch-arrow" d="M24 66V26m-6 7 6-7 6 7"/><text class="pitch-end" x="24" y="85">낮은</text>
     ${sequence.map(post).join('')}
