@@ -2,7 +2,7 @@
 import { certificateResult } from './certificate.js';
 import { art, badgeArt, rulerIllustration } from './illustrations.js';
 import { stages, achievements, titleLogo, LESSON_COUNT, lessons, stageLessons, props, backgrounds, finalTasks } from './data.js';
-import { stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson, checkFinal, predictionEcho } from './model.js';
+import { hasLearningProgress, stageDone, canLesson, canRoute, nextDiagnosisField, evidenceCount, checkLesson, checkFinal, predictionEcho } from './model.js';
 import { rewardSlotsHtml } from './map-reward-cards.js';
 import { settingsContent as copy } from './settings-content.js';
 import { concepts, emphasize, conceptTerms } from './concepts.js';
@@ -19,7 +19,7 @@ function rings(){return `<div class="rings badge-rings" aria-label="복구 배�
 function header(){const soundOff=state.settings.muted||!state.settings.bgm&&!state.settings.sfx&&!state.settings.experiments&&!state.settings.voice;return `<header class="topbar game-hud${route==='home'?' title-hud':''}">${route==='home'?'':`<nav class="nav-left" aria-label="화면 이동">${button(icon('home'),'home','aria-label="홈"','icon-btn')}${button(icon('back'),'back','aria-label="이전"','icon-btn')}${route==='map'?'':button(icon('map'),'goto','data-route="map" aria-label="지도"','icon-btn')}</nav>`}<nav class="nav-right" aria-label="소리 및 설정">${route==='map'?rewardSlotsHtml(state.mapHits):''}${button(icon(soundOff?'mute':'volume'),'mute',`aria-label="${soundOff?'소리 켜기':'소리 끄기'}" aria-pressed="${soundOff}"`,'icon-btn')}${button(icon('settings'),'settings','aria-label="설정"','icon-btn')}</nav></header>${state.settings.admin&&(route==='home'||route==='map')?'<div class="admin-banner">교사용 시연 · 학생 기록과 따로 진행 중</div>':''}`;}
 // The header sound button follows the switches without a full re-render (settings stay open over the screen).
 function syncMuteButton(){const b=app.querySelector('[data-action="mute"]');if(!b)return;const off=state.settings.muted||!state.settings.bgm&&!state.settings.sfx&&!state.settings.experiments&&!state.settings.voice;b.innerHTML=icon(off?'mute':'volume');b.setAttribute('aria-label',off?'소리 켜기':'소리 끄기');b.setAttribute('aria-pressed',String(off));}
-function hasSave(){return state.resumeLesson!==null||state.restored||[state.work,state.evidence,state.restoration,state.mapHits,state.finalAnswers].some(o=>Object.keys(o||{}).length>0);}
+function hasSave(){return hasLearningProgress(state);}
 function home(){
  const saved=hasSave();
  const action=saved?'resume':'start';

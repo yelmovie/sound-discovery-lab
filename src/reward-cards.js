@@ -281,15 +281,16 @@ export function createRewardCards(config) {
     layer.querySelector('.rc-sr').textContent = `${config.setName}를 모두 모았어요!`;
     sound('complete');
     if (fx) { fx.burst(innerWidth / 2, innerHeight * .45, 120, 1.6); fx.rain(110); setTimeout(() => fx.burst(innerWidth * .25, innerHeight * .5, 50, 1.1), 380); setTimeout(() => fx.burst(innerWidth * .75, innerHeight * .5, 50, 1.1), 620); }
-    await wait(rm ? 100 : 700);
-    ok.focus({ preventScroll: true });
-    await new Promise(done => {
-      const finish = () => { ok.removeEventListener('click', finish); layer.removeEventListener('keydown', onKey); removeEventListener('popstate', finish); done(); };
+    // Accept the first tap immediately, even while the last confetti is falling.
+    const confirmed = new Promise(done => {
+      const finish = () => { ok.disabled = true; ok.removeEventListener('click', finish); layer.removeEventListener('keydown', onKey); removeEventListener('popstate', finish); done(); };
       const onKey = event => { if (event.key === 'Escape') { event.preventDefault(); finish(); } };
       ok.addEventListener('click', finish);
       layer.addEventListener('keydown', onKey);
       addEventListener('popstate', finish);
     });
+    ok.focus({ preventScroll: true });
+    await Promise.all([confirmed, wait(rm ? 100 : 700)]);
     if (!rm) await layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'forwards' }).finished.catch(() => {});
   }
 

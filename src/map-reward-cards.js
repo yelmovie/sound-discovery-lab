@@ -29,33 +29,33 @@ export const rewardCardsOwned=hits=>CARDS.map(([id])=>hits?.[id]===3);
 export const newRewardCards=(before,after)=>CARDS.flatMap(([id],i)=>before?.[id]!==3&&after?.[id]===3?[i]:[]);
 export const rewardSlotsHtml=hits=>cards().slotsHtml(settled(rewardCardsOwned(hits)));
 
-// The villain leaves in about 0.7 s. Its parting line is still being spoken then, and effects stay silent
-// under a voice, so the card waits until no voice or experiment sound has played for CLEAR ms (a line that is
-// about to start counts too); PATIENCE caps that wait.
-const EXIT=760,EXIT_CALM=520,POLL=120,CLEAR=360,PATIENCE=8000,BUBBLE=2750;
+// Wait for the visible speaker to leave, including the silent reading interval.
+const POLL=120,CLEAR=360,PATIENCE=8200;
 let finaleHoldAt=0;
-// The map finale opens 2.92 s after the fifth villain's last hit. A card that is still waiting holds it
-// (map.js adds this to the encounters' blocked()) from the moment the villain's speech bubble has gone.
+// Only hold the map during the reveal. Blocking during speech hides the fifth bubble.
 export const rewardCardHold=(now=Date.now())=>finaleHoldAt>0&&now>=finaleHoldAt;
 const landed=i=>{flying.delete(i);if(!flying.size)finaleHoldAt=0;};
 // Call with the hit record before and after each save.
 export function awardRewardCards(before,after){
   for(const i of newRewardCards(before,after)){
-    const earned=Date.now(),ready=earned+(matchMedia('(prefers-reduced-motion: reduce)').matches?EXIT_CALM:EXIT);
+    const earned=Date.now();
     let clearSince=0;
     flying.add(i);
-    if(rewardCardsOwned(after).every(Boolean))finaleHoldAt=earned+BUBBLE;
     const show=()=>{
       const owned=rewardCardsOwned(host.hits());
       // Left the map, or the record was reset meanwhile: no reveal, the slot simply shows what is saved.
       if(!host.onMap()||!owned[i]){landed(i);cards().syncSlots(settled(owned));return;}
       const now=Date.now();
       clearSince=host.masked()?0:clearSince||now;
-      if(document.querySelector('dialog[open]')||now<ready||(!clearSince||now-clearSince<CLEAR)&&now-earned<PATIENCE){setTimeout(show,POLL);return;}
-      const foe=document.querySelector(`.map-encounter-foe[data-encounter="${CARDS[i][0]}"]`),box=foe&&!foe.hidden?foe.getBoundingClientRect():null;
+      const foe=document.querySelector(`.map-encounter-foe[data-encounter="${CARDS[i][0]}"]`);
+      const leaving=foe&&!foe.hidden&&foe.dataset.hit==='3';
+      const waiting=leaving||!clearSince||now-clearSince<CLEAR;
+      if(document.querySelector('dialog[open]')||(waiting&&now-earned<PATIENCE)){setTimeout(show,POLL);return;}
+      if(owned.every(Boolean))finaleHoldAt=now;
+      const box=foe&&!foe.hidden?foe.getBoundingClientRect():null;
       // An open card makes #app inert, which pauses the map and the villains, so the finale film follows the card.
       void cards().reveal(i,box?{x:box.left,y:box.top-30}:undefined,owned.map((has,k)=>has&&(k===i||!flying.has(k)))).finally(()=>landed(i));
     };
-    setTimeout(show,ready-CLEAR-earned);
+    setTimeout(show,POLL);
   }
 }

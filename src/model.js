@@ -66,6 +66,12 @@ export function normalize(raw) {
   base.resumeLesson=Number.isInteger(resume)&&canLesson(base,resume,false)?resume:null;
   return base;
 }
+// normalize supplies one empty list per stage even when only sound settings were saved.
+export function hasLearningProgress(state) {
+  return state.resumeLesson!==null || state.restored || Boolean(state.previousCompletion)
+    || Object.values(state.restoration??{}).some(notes=>notes.length>0)
+    || [state.work,state.evidence,state.mapHits,state.finalAnswers].some(o=>Object.keys(o??{}).length>0);
+}
 export function readState(storage) {
   let saved=null;
   try {

@@ -11,3 +11,16 @@ test('after it only the asked order completes, and a wrong bar changes nothing',
 test('a signal finished or half played in an old save goes on from there',()=>{const s=finished(0,1,2);s.restoration={0:[2,1,0],1:[1]};
  assert.equal(nextNote(s,0),null);assert.equal(strikeSignalNote(s,0,0),false);assert.deepEqual(s.restoration[0],[2,1,0]);
  assert.equal(strikeSignalNote(s,1,0),false);assert.equal(strikeSignalNote(s,1,2),true);assert.equal(strikeSignalNote(s,1,0),true);assert.equal(s.restoration[1].length,3);});
+
+test('settings and empty signal lists do not trigger a reset prompt, real attempts still do',async()=>{
+  const {hasLearningProgress}=await import('../src/model.js');
+  const saved=freshState();
+  saved.settings.muted=true;
+  saved.settings.allowAutoplay=true;
+  const state=normalize(saved);
+  assert.equal(hasLearningProgress(state),false);
+  assert.equal(hasLearningProgress({...state,restoration:{0:[0]}}),true);
+  for(const partial of [{previousCompletion:'2026-12-01T00:00:00Z'},{resumeLesson:0},{work:{0:{started:true}}},{evidence:{0:{}}},{mapHits:{0:1}},{finalAnswers:{0:0}},{restored:true}]){
+    assert.equal(hasLearningProgress({...state,...partial}),true);
+  }
+});
