@@ -56,3 +56,5 @@ body dialog.modal-concept.concept-playing .modal-footer .btn,body dialog.modal-c
  body dialog.modal-concept .concept-panel{top:62px;right:8px;width:min(400px,46vw);max-height:calc(100% - 62px - 66px);padding:10px;gap:8px}
  body dialog.modal-concept .concept-panel .concept-reward{padding:0}
 }
+
+body dialog.modal-concept.concept-playing .modal-footer .btn.primary{opacity:1!important;pointer-events:auto!important;visibility:visible;min-height:48px}

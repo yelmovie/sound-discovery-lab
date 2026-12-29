@@ -59,7 +59,9 @@ function showConcept(stage,next=null,reward=false){
  // and native controls step aside (panel text stays for screen readers); a tap pauses and brings them back.
  const dialog=modalRoot.querySelector('dialog'),panel=modalRoot.querySelector('.concept-panel');
  panel.prepend(...modalRoot.querySelectorAll('.concept-reward'));panel.append(...modalRoot.querySelectorAll('.learning-bridge'));
- const playing=on=>{dialog.classList.toggle('concept-playing',on);video.controls=!on;};
+ const advance=dialog.querySelector('.modal-footer .primary'),doneLabel=advance.innerHTML;
+ advance.textContent='건너뛰기';
+ const playing=on=>{dialog.classList.toggle('concept-playing',on);video.controls=!on;if(on)advance.textContent='건너뛰기';};
  video.addEventListener('playing',()=>playing(true));['pause','ended','error'].forEach(t=>video.addEventListener(t,()=>playing(false)));
  video.addEventListener('click',()=>{if(!video.controls&&!video.paused)video.pause();});
  video.addEventListener('keydown',e=>{if(!video.controls&&!video.paused&&(e.key===' '||e.key==='Enter')){e.preventDefault();video.pause();}});
@@ -67,10 +69,10 @@ function showConcept(stage,next=null,reward=false){
  let spokenCue=-1;const bridge=()=>{if(reward)voice.say(`bridge-${stage+1}`,300);};
  video.addEventListener('timeupdate',()=>{const active=Math.min(3,Math.floor(video.currentTime/4));modalRoot.querySelectorAll('[data-cue]').forEach(el=>el.classList.toggle('active',Number(el.dataset.cue)===active));if(!video.paused&&active!==spokenCue){spokenCue=active;voice.say(`concept-${c.id}-${active+1}`);}});
  video.addEventListener('pause',()=>{spokenCue=-1;if(!video.ended)voice.stop();});
- video.addEventListener('ended',()=>{void sound.effect('badge');modalRoot.querySelector('.modal-footer .primary')?.classList.add('ready-action');bridge();});
+ video.addEventListener('ended',()=>{advance.innerHTML=doneLabel;void sound.effect('badge');modalRoot.querySelector('.modal-footer .primary')?.classList.add('ready-action');bridge();});
  const failed=()=>{modalRoot.querySelector('.concept-fallback').hidden=false;modalRoot.querySelector('.concept-transcript').open=true;};
  video.addEventListener('error',failed);video.querySelector('source').addEventListener('error',failed);
- if(reward&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)void video.play().catch(bridge);else bridge();
+ if(reward)void video.play().catch(()=>{if(!dialog.open)return;video.muted=true;void video.play().catch(()=>{playing(false);});});else bridge();
 }
 
 export { introSeen, openIntro, showSettings, showConcept, openFinale, pioPortrait, completion, residentDialogue };
